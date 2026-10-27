@@ -40,6 +40,11 @@ import {
   SNAPSHOT_PLAN,
   measurementPoints,
   overlayStamp,
+  linkedLandmarks,
+  setLandmark,
+  deleteLandmark,
+  fillLinkedLandmarks,
+  LandmarkSet,
 } from "../model/scans3d";
 import { ScanFileStore } from "../storage/scan-file-store";
 import { FdiToothNumber } from "../model/types";
@@ -75,6 +80,16 @@ async function sha256Hex(blob: Blob): Promise<string> {
   return Array.from(new Uint8Array(digest))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+}
+
+/** "↔ Griz" after a point that is shared with another panel. */
+function linkNote(set: LandmarkSet, id: string): string {
+  const views = linkedLandmarks(set, id)
+    .map((l) => SCAN_VIEW_LABELS[l.view])
+    .filter((v, i, all) => all.indexOf(v) === i);
+  return views.length
+    ? ` <span class="s3-lm-link" title="Ista točka kot v panelu ${esc(views.join(", "))}; postavi se v obeh">↔ ${esc(views.join(", "))}</span>`
+    : "";
 }
 
 function formatCoord(p: Vec3): string {
@@ -271,6 +286,7 @@ export class Scans3DTabController implements TabController {
   }
 
   onActivate(): void {
+    this.fillLinks();
     this.render();
     // The canvas had no size while the tab was hidden
     this.viewer?.resize();
@@ -287,6 +303,15 @@ export class Scans3DTabController implements TabController {
 
   private record(): ScanRecord {
     return this.session.getScans3D()[this.kind];
+  }
+
+  /** Give placed points their partners in the other panels (lists or sessions from before the links). */
+  private fillLinks(): void {
+    if (!this.session.hasSession()) return;
+    for (const kind of SCAN_KINDS) {
+      const r = this.session.getScans3D()[kind];
+      r.landmarks = fillLinkedLandmarks(r.landmarks, activeSet(kind, r));
+    }
   }
 
   /** The landmark list the current record is measured with. */
@@ -404,6 +429,7 @@ export class Scans3DTabController implements TabController {
     r.stage = stage;
     r.cleft = cleft;
     r.landmarkSet = landmarkSetTag(this.set());
+    this.fillLinks();
     this.session.touch();
     this.ensureView();
     if (stage === "infant") this.placeMode = "landmarks";
@@ -811,7 +837,7 @@ export class Scans3DTabController implements TabController {
         return `
           <div class="s3-lm${active ? " active" : ""}${p ? " placed" : ""}" data-lm="${esc(l.id)}">
             <span class="s3-lm-abbr">${esc(l.abbr)}</span>
-            <span class="s3-lm-label">${esc(l.label)}</span>
+            <span class="s3-lm-label">${esc(l.label)}${linkNote(set, l.id)}</span>
             <span class="s3-lm-pos">${p ? esc(formatCoord(p)) : active ? "tapnite na model" : "—"}</span>
             ${p ? `<button class="btn btn-secondary btn-sm s3-lm-del" data-del="${esc(l.id)}" title="Izbriši točko">✕</button>` : ""}
           </div>`;
@@ -838,7 +864,7 @@ export class Scans3DTabController implements TabController {
     });
     this.landmarksEl.querySelectorAll<HTMLButtonElement>("[data-del]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        delete r.landmarks[btn.dataset.del as string];
+        deleteLandmark(r, set, btn.dataset.del as string);
         this.session.touch();
         this.renderViewBar();
         this.renderLandmarks();
@@ -849,8 +875,8 @@ export class Scans3DTabController implements TabController {
     const clearBtn = this.landmarksEl.querySelector("#s3-clear-lm") as HTMLButtonElement | null;
     if (clearBtn) {
       this.twoClick(clearBtn, "Izbriši točke", () => {
-        // Only this panel's points; the other panels keep theirs
-        for (const l of list) delete r.landmarks[l.id];
+        // Only this panel's points (and their linked partners); the other panels keep theirs
+        for (const l of list) deleteLandmark(r, set, l.id);
         this.activeLandmark = list[0]?.id || null;
         this.session.touch();
         this.renderViewBar();
@@ -1185,7 +1211,7 @@ export class Scans3DTabController implements TabController {
       return;
     }
     const r = this.record();
-    r.landmarks[this.activeLandmark] = roundCoord(point);
+    setLandmark(r, this.set(), this.activeLandmark, roundCoord(point));
     r.landmarkSet = landmarkSetTag(this.set());
     this.session.touch();
 

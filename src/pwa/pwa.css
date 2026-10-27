@@ -276,6 +276,7 @@
 .s3-lm-abbr { font-weight: 700; color: #1565c0; }
 .s3-lm.active .s3-lm-abbr { color: #e65100; }
 .s3-lm-pos { color: #605e5c; font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
+.s3-lm-link { color: #0078d4; font-size: 11px; white-space: nowrap; }
 .s3-lm-del { min-width: 36px; min-height: 36px; padding: 0; }
 
 .s3-m-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 13px; }

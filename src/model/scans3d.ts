@@ -623,7 +623,7 @@ export function normalizeScans3D(data: Partial<Scans3DData> | null | undefined):
       // Sessions from before the lists existed were measured on permanent teeth
       stage: DENTITION_STAGES.includes(r.stage as DentitionStage) ? (r.stage as DentitionStage) : "permanent",
       cleft: CLEFT_TYPES.includes(r.cleft as CleftType) ? (r.cleft as CleftType) : "none",
-      landmarks: r.landmarks && typeof r.landmarks === "object" ? r.landmarks : {},
+      landmarks: {},
       teeth: r.teeth && typeof r.teeth === "object" ? r.teeth : {},
       snapshots: r.snapshots && typeof r.snapshots === "object" ? r.snapshots : {},
       display: {
@@ -633,6 +633,8 @@ export function normalizeScans3D(data: Partial<Scans3DData> | null | undefined):
       },
       note: r.note || "",
     };
+    const placed = r.landmarks && typeof r.landmarks === "object" ? r.landmarks : {};
+    out[kind].landmarks = fillLinkedLandmarks(placed, activeSet(kind, out[kind]));
   }
   return out;
 }
@@ -878,6 +880,55 @@ export function partRole(kind: ScanKind, part: ScanPart): PartRole {
 
 export function landmarksInView(set: LandmarkSet, view: ScanView): LandmarkDef[] {
   return set.landmarks.filter((l) => l.view === view);
+}
+
+// ── Linked points ────────────────────────────────────────────────
+
+/**
+ * Points that name the same spot in different panels. The jaw scans share one
+ * coordinate frame, so a point placed in either panel is the same point in the
+ * other: placing, moving or deleting one does the same to its partners. A group
+ * links only the ids the record's list has (the deciduous list's midlines are
+ * other teeth than u_inc/l_inc).
+ */
+const LINKED_POINTS: string[][] = [
+  ["u16", "o_u16"],
+  ["u26", "o_u26"],
+  ["u_inc", "o_umid"],
+  ["l_inc", "o_lmid"],
+];
+
+/** The other ids of the list that share a point with `id`. */
+export function linkedLandmarks(set: LandmarkSet, id: string): LandmarkDef[] {
+  const group = LINKED_POINTS.find((g) => g.includes(id));
+  if (!group) return [];
+  return set.landmarks.filter((l) => l.id !== id && group.includes(l.id));
+}
+
+/** Place a point, and its partners in the other panels. */
+export function setLandmark(r: ScanRecord, set: LandmarkSet, id: string, p: Vec3): void {
+  r.landmarks[id] = p;
+  for (const l of linkedLandmarks(set, id)) r.landmarks[l.id] = p;
+}
+
+/** Delete a point, and its partners in the other panels. */
+export function deleteLandmark(r: ScanRecord, set: LandmarkSet, id: string): void {
+  delete r.landmarks[id];
+  for (const l of linkedLandmarks(set, id)) delete r.landmarks[l.id];
+}
+
+/**
+ * Give placed points their missing partners, for sessions from before the
+ * links. Partners already placed elsewhere keep their own position.
+ */
+export function fillLinkedLandmarks(landmarks: Record<string, Vec3>, set: LandmarkSet): Record<string, Vec3> {
+  const out = { ...landmarks };
+  for (const l of set.landmarks) {
+    const p = landmarks[l.id];
+    if (!p) continue;
+    for (const o of linkedLandmarks(set, l.id)) if (!out[o.id]) out[o.id] = p;
+  }
+  return out;
 }
 
 /** Panels worth showing: those with points to place or teeth to label. */
