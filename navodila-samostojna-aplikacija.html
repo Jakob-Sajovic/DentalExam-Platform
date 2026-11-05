@@ -376,6 +376,22 @@ kot kodo 2 vzame aproksimalni plak iz VPI, kot v epidemiološki študiji, zato g
 raziskavami CPITN. Oba sta v poročilu in v izvozu (stolpci <code>cpitn_…</code>, <code>cpitn_mod_…</code>, <code>calculus_S1</code>…<code>S6</code>,
 <code>api_teeth_pct</code>, <code>sbi_teeth_pct</code>). CPITN se računa samo pri stalnem zobovju.</p>
 
+<h3>Anamneza</h3>
+<p>Nov zavihek <em>Anamneza</em> je takoj za zavihkom <em>Preiskovanec</em> (tudi v Excel dodatku). Vnesite telesno višino in
+maso ter pri vsaki, ali je <strong>izmerjena</strong> ali <strong>po navedbi</strong> preiskovanca; aplikacija izračuna
+<strong>ITM (BMI)</strong>. Izobrazbo izberite po klasifikaciji <strong>KLASIUS-SRV</strong> (SURS), zatem zakonski stan,
+status zaposlitve in po želji poklic. Pri kajenju izberite <em>nikoli</em>, <em>kadi</em> ali <em>bivši kadilec</em>; glede na
+odgovor se pokažejo število cigaret na dan, leta kajenja in leta od prenehanja. Pri sladkorni bolezni se ob odgovoru
+<em>da</em> pokažejo tip, ali je sladkor urejen, ter neobvezna vrednost <strong>HbA1c</strong> z datumom; ob odgovoru
+<em>ne</em> vprašanje, ali si je preiskovanec kdaj izmeril krvni sladkor. Oznaka <strong>P</strong> pomeni podatek, ki ga navede
+preiskovanec.</p>
+<p>Kajenje izpolni <strong>vprašanje 3</strong> vprašalnika FDI (bivši kadilec = ne; kadilec potrebuje število cigaret na dan),
+sladkorna bolezen pa <strong>vprašanje 4</strong> (HbA1c &lt; 7 % = urejen, &#8805; 7 % = neurejen; brez HbA1c velja odgovor
+<em>urejen</em>). Odgovor na zavihku FDI lahko še vedno spremenite. Anamneza je prvi razdelek poročila (samo izpolnjene
+postavke). V izvozu so stolpci <code>anam_…</code>; izpeljani so <code>anam_bmi</code>, <code>anam_bmi_ge25</code>,
+<code>anam_bmi_ge30</code>, raven izobrazbe (<code>anam_education_level</code>) in kode študije Marhl
+(<code>anam_education_marhl</code> 1–6, <code>anam_occupation_marhl</code>, <code>anam_marital_marhl</code>).</p>
+
 <h3>Zavihek 3D</h3>
 <p>Novost te različice. Na voljo je samo v samostojni aplikaciji, ne v Excel dodatku.</p>
 <ul>

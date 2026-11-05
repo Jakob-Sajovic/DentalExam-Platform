@@ -96,7 +96,7 @@ export class FdiTabController implements TabController {
           <button class="btn btn-danger-outline btn-sm" id="fdi-reset-btn">Ponastavi FDI</button>
         </div>
         <p class="fdi-description">
-          Vprašalnik za profil parodontalne bolezni (FDI). Vprašanja 5–8 se lahko samodejno izračunajo iz podatkov drugih zavihkov.
+          Vprašalnik za profil parodontalne bolezni (FDI). Vprašanji 1–2 izpolni zavihek Preiskovanec, vprašanji 3–4 zavihek Anamneza (odgovor lahko tu spremenite). Vprašanja 5–8 se lahko samodejno izračunajo iz podatkov drugih zavihkov.
         </p>
         <div id="fdi-questions"></div>
         <div class="form-group" style="margin-top:12px;">

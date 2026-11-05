@@ -31,6 +31,7 @@ import { ALL_TEETH, SCHEMA_VERSION, ROOT_CARIES_ALL_TEETH, PROBING_ALL_SITES, ro
 import { isImplantCode } from "./tooth-status";
 import { Scans3DData, makeDefaultScans3D, normalizeScans3D } from "./scans3d";
 import { DemographicsData, makeDefaultDemographics, normalizeDemographics } from "./demographics";
+import { AnamnesisData, makeDefaultAnamnesis, normalizeAnamnesis } from "./anamnesis";
 import { Dentition, STORED_TEETH, sessionDentition, sessionTeeth } from "./dentition";
 import { stageForDentition } from "./scans3d";
 
@@ -204,6 +205,7 @@ function createBlankSession(): ExaminationSession {
     scans3d: makeDefaultScans3D(),
     demographics: makeDefaultDemographics(),
     calculus: makeDefaultCalculus(),
+    anamnesis: makeDefaultAnamnesis(),
   };
 }
 
@@ -331,6 +333,13 @@ export class SessionState {
     // Sessions saved before calculus was recorded
     if (!Array.isArray(s.calculus) || s.calculus.length !== 6) s.calculus = makeDefaultCalculus();
     return s.calculus;
+  }
+
+  getAnamnesis(): AnamnesisData {
+    const s = this.getSession();
+    // Sessions saved before the anamnesis existed (or restored in an older shape)
+    if (!s.anamnesis) s.anamnesis = normalizeAnamnesis(null);
+    return s.anamnesis;
   }
 
   getNotes(): NotesData {

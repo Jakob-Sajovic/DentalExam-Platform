@@ -28,6 +28,7 @@ import { PERIO_SUMMARY_COLUMNS, perioSummaryRow, computeBopStats, countPresentTe
 import { normalizeExamType } from "../model/exam";
 import { STORED_TEETH, sessionTeeth, sessionDentition, normalizeDentition } from "../model/dentition";
 import { normalizeDemographics, effectiveAge, Sex, Settlement, StatRegion } from "../model/demographics";
+import { ANAMNESIS_COLUMNS, anamnesisRow, anamnesisFromRow } from "../model/anamnesis";
 import {
   RADIOGRAPH_JAWS,
   normalizeRadiographs,
@@ -94,6 +95,9 @@ export function getColumnHeaders(): string[] {
   h.push("patient_date", "patient_firstName", "patient_lastName", "patient_code", "patient_checkup", "patient_examType");
   // Demographics; demo_age_years is the age used (from the birth date when given)
   h.push("demo_sex", "demo_birth_date", "demo_age_years", "demo_residence", "demo_settlement", "demo_region", "demo_dentition");
+  // Anamnesis: entered items (read back), then derived BMI bands, education
+  // level and Marhl codes, FDI Q3/Q4 answers (never read back)
+  h.push(...ANAMNESIS_COLUMNS);
 
   // Examiner
   h.push("examiner_firstName", "examiner_lastName");
@@ -206,6 +210,9 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   // Demographics
   const demo = normalizeDemographics(s.demographics);
   row.push(demo.sex || "", demo.birthDate, effectiveAge(demo), demo.residence, demo.settlement || "", demo.region || "", sessionDentition(s));
+
+  // Anamnesis
+  row.push(...anamnesisRow(s));
 
   // Examiner
   const examiner = s.examiner || { firstName: "", lastName: "" };
@@ -674,6 +681,7 @@ export function rowToSession(
       region: (str("demo_region") || null) as StatRegion | null,
       dentition: normalizeDentition(str("demo_dentition") || null),
     }),
+    anamnesis: anamnesisFromRow(str, num),
     plaque: {} as ExaminationSession["plaque"],
     bleeding: {} as ExaminationSession["bleeding"],
     icdas: {} as ExaminationSession["icdas"],

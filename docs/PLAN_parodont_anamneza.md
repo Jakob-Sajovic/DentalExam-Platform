@@ -1,6 +1,6 @@
 # Plan: periodontal summaries, recession/mobility/staging, clinical findings, anamnesis
 
-Status: **decided in the grill-me session (2026-11-05)**; slices below are the build order. Slices 1–2 built 2026-11-05.
+Status: **decided in the grill-me session (2026-11-05)**; slices below are the build order. Slices 1–3 built 2026-11-05.
 Scope agreed by Jakob: groups 1–4 from the Marhl study, medication with class
 checkboxes plus free-text names/notes; checked against two more study folders.
 

@@ -1713,6 +1713,22 @@ tr.furc-disabled {
 /* Patient tab: demographics, two columns when there is room */
 .demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); column-gap: 12px; }
 
+/* Anamnesis tab: section headings and the patient-reported marker */
+.anam-heading { font-size: 13px; color: #323130; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid #e0e0e0; }
+.anam-src {
+  display: inline-block;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #e8f1fb;
+  color: #0063b1;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  vertical-align: 1px;
+}
+
 /* Dentition: empty chart columns (primary rows have no molars 6–8) */
 .slot-empty { visibility: hidden; pointer-events: none; }
 .chart-jaw-caption { font-size: 10px; color: #605e5c; text-transform: uppercase; letter-spacing: 0.4px; margin: 6px 0 2px; }

@@ -1,5 +1,6 @@
 import { Scans3DData } from "./scans3d";
 import type { DemographicsData } from "./demographics";
+import type { AnamnesisData } from "./anamnesis";
 
 // All FDI tooth numbers (permanent dentition)
 export type FdiToothNumber =
@@ -229,4 +230,6 @@ export interface ExaminationSession {
   demographics: DemographicsData;
   /** Absent in sessions saved before it existed */
   calculus?: CalculusData;
+  /** Absent in sessions saved before the Anamneza tab existed */
+  anamnesis?: AnamnesisData;
 }

@@ -1,5 +1,6 @@
 /**
- * Report sections added by the platform: demographics in the header,
+ * Report sections added by the platform: demographics in the header, the
+ * anamnesis,
  * fillings, the periodontal wound and summaries, and the 3D scans (measurements, tooth
  * labels, snapshots). Each returns "" when there is nothing to show, so a
  * session without these data prints as before.
@@ -14,6 +15,20 @@ import {
   formatAge,
   normalizeDemographics,
 } from "../model/demographics";
+import {
+  KLASIUS_LEVELS,
+  OCCUPATION_LABELS,
+  MARITAL_LABELS,
+  SMOKING_LABELS,
+  DIABETES_TYPE_LABELS,
+  MEASURE_SOURCE_LABELS,
+  bmiBand,
+  computeBmi,
+  hasAnamnesis,
+  klasiusLabel,
+  klasiusLevel,
+  normalizeAnamnesis,
+} from "../model/anamnesis";
 import { RESTORATION_BRUSHES, SURFACE_ABBR, summarizeRestorations } from "../model/restorations";
 import { computePerioWound } from "../model/perio-wound";
 import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summary";
@@ -53,6 +68,51 @@ export function buildDemographicsMeta(s: ExaminationSession): string {
   if (d.settlement) items.push(["Okolje:", SETTLEMENT_LABELS[d.settlement]]);
   if (d.region) items.push(["Statistična regija:", d.region]);
   return items.map(([k, v]) => `<span><strong>${k}</strong> ${esc(v)}</span>`).join("");
+}
+
+// ── Anamnesis ─────────────────────────────────────────────────────
+
+/** Filled items only; "" when nothing was entered. */
+export function buildAnamnesisSection(s: ExaminationSession): string {
+  const a = normalizeAnamnesis(s.anamnesis);
+  if (!hasAnamnesis(a)) return "";
+  const rows: [string, string][] = [];
+  const short = (v: number) => (Number.isInteger(v) ? String(v) : num(v));
+  const src = (v: keyof typeof MEASURE_SOURCE_LABELS | null) => (v ? ` (${MEASURE_SOURCE_LABELS[v]})` : "");
+  if (a.heightCm !== null) rows.push(["Telesna višina", `${short(a.heightCm)} cm${src(a.heightSource)}`]);
+  if (a.weightKg !== null) rows.push(["Telesna masa", `${short(a.weightKg)} kg${src(a.weightSource)}`]);
+  const bmi = computeBmi(a);
+  if (bmi !== null) rows.push(["ITM (BMI)", `${num(bmi)} kg/m² — ${bmiBand(bmi)}`]);
+  if (a.education) {
+    const level = KLASIUS_LEVELS.find((l) => l.level === klasiusLevel(a.education));
+    rows.push(["Izobrazba", `${klasiusLabel(a.education)} (raven ${level?.level})`]);
+  }
+  if (a.occupationStatus || a.occupation) {
+    rows.push(["Zaposlitev", [a.occupationStatus ? OCCUPATION_LABELS[a.occupationStatus] : "", a.occupation].filter(Boolean).join(" — ")]);
+  }
+  if (a.maritalStatus) rows.push(["Zakonski stan", MARITAL_LABELS[a.maritalStatus]]);
+  if (a.smoking) {
+    const parts = [SMOKING_LABELS[a.smoking]];
+    if (a.cigarettesPerDay !== null) parts.push(`${num(a.cigarettesPerDay, 0)} cigaret na dan${a.smoking === "former" ? " (prej)" : ""}`);
+    if (a.smokingYears !== null) parts.push(`${num(a.smokingYears, 0)} let kajenja`);
+    if (a.yearsSinceQuit !== null) parts.push(`prenehal/-a pred ${short(a.yearsSinceQuit)} leti`);
+    rows.push(["Kajenje", parts.join(", ")]);
+  }
+  if (a.diabetes !== null) {
+    const parts = [a.diabetes ? "Da" : "Ne"];
+    if (a.diabetesType) parts.push(DIABETES_TYPE_LABELS[a.diabetesType]);
+    if (a.diabetesControlled !== null) parts.push(a.diabetesControlled ? "urejena" : "neurejena");
+    if (a.hba1cPct !== null) parts.push(`HbA1c ${num(a.hba1cPct)} %${a.hba1cDate ? ` (${a.hba1cDate})` : ""}`);
+    rows.push(["Sladkorna bolezen", parts.join(", ")]);
+  }
+  if (a.glucoseEverMeasured !== null) rows.push(["Krvni sladkor kdaj izmerjen", a.glucoseEverMeasured ? "Da" : "Ne"]);
+  return `
+  <section class="section">
+    <h2>Anamneza</h2>
+    <table class="pb-table"><tbody>
+      ${rows.map(([k, v]) => `<tr><td class="surface-label-cell">${k}</td><td style="text-align:left;">${esc(v)}</td></tr>`).join("")}
+    </tbody></table>
+  </section>`;
 }
 
 // ── Fillings ──────────────────────────────────────────────────────

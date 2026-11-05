@@ -161,6 +161,7 @@ export interface TabDefinition {
 export const TABS: TabDefinition[] = [
   { id: "landing", label: "Začetek", icon: "🏠" },
   { id: "patient", label: "Preiskovanec", icon: "👤" },
+  { id: "anamnesis", label: "Anamneza", icon: "🩺" },
   { id: "plaque-bleeding", label: "VPI/GBI", icon: "🦷" },
   { id: "icdas", label: "ICDAS", icon: "🔍" },
   { id: "fillings", label: "Zalivke", icon: "⬜" },

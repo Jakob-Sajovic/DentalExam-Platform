@@ -6,6 +6,7 @@ import { SessionState } from "../model/session";
 import { TabManager } from "../tabs/tab-manager";
 import { PwaLandingTabController } from "./tab-pwa-landing";
 import { PatientTabController } from "../tabs/tab-patient";
+import { AnamnesisTabController } from "../tabs/tab-anamnesis";
 import { PlaqueBleedingTabController } from "../tabs/tab-plaque-bleeding";
 import { ICDASTabController } from "../tabs/tab-icdas";
 import { FillingsTabController } from "../tabs/tab-fillings";
@@ -36,6 +37,7 @@ function initApp(): void {
 
   tabManager.registerController("landing", landingCtrl);
   tabManager.registerController("patient", new PatientTabController(session));
+  tabManager.registerController("anamnesis", new AnamnesisTabController(session));
   tabManager.registerController("plaque-bleeding", new PlaqueBleedingTabController(session));
   tabManager.registerController("icdas", new ICDASTabController(session));
   tabManager.registerController("fillings", new FillingsTabController(session));

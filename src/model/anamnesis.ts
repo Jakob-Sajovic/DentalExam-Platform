@@ -1,0 +1,351 @@
+/**
+ * Anamnesis, part I: body measures, social items, smoking and diabetes.
+ *
+ * - Height and weight, each measured or self-reported; BMI with the ≥ 25 and
+ *   ≥ 30 bands derived (plan decision Q-H6).
+ * - Education as a KLASIUS-SRV category (SURS), with the Marhl study's 1–6
+ *   code derived (Q-H4). Occupation and marital status use the Marhl study's
+ *   codes; occupation also has a free-text job.
+ * - Smoking fills FDI question 3 and diabetes FDI question 4, as the
+ *   demographics fill questions 1–2.
+ * - Every item is tagged patient-reported or clinician-entered (Q-A3), for a
+ *   later patient-filled mode.
+ *
+ * Pure module: no DOM.
+ */
+
+import type { ExaminationSession, FdiQuestionnaireData } from "./types";
+
+// ── Education: KLASIUS-SRV ────────────────────────────────────────
+
+/**
+ * KLASIUS-SRV levels and their 5-digit categories (the "d.n." remainders
+ * left out), as in the SURS dissemination variant KLASIUS-SRV_d1a. The level
+ * is the code's first two digits (third for 6/1–6/2 and 8/1–8/2).
+ */
+export const KLASIUS_LEVELS: { level: string; label: string; items: [string, string][] }[] = [
+  { level: "1", label: "Nepopolna osnovnošolska", items: [
+    ["11001", "Nepopolna nižja stopnja osnovnošolske"],
+    ["11002", "Popolna nižja stopnja osnovnošolske"],
+    ["11003", "Nepopolna višja stopnja osnovnošolske"],
+  ] },
+  { level: "2", label: "Osnovnošolska", items: [["12001", "Osnovnošolska"]] },
+  { level: "3", label: "Nižja poklicna", items: [["13001", "Nižja poklicna"]] },
+  { level: "4", label: "Srednja poklicna", items: [["14001", "Srednja poklicna"]] },
+  { level: "5", label: "Srednja strokovna, srednja splošna", items: [
+    ["15001", "Srednja strokovna"],
+    ["15002", "Srednja splošna (gimnazija)"],
+  ] },
+  { level: "6/1", label: "Višješolska, višja strokovna", items: [
+    ["16101", "Višja strokovna"],
+    ["16102", "Višješolska (prejšnja)"],
+  ] },
+  { level: "6/2", label: "Visokošolska 1. stopnje", items: [
+    ["16201", "Specializacija po višješolski izobrazbi (prejšnja)"],
+    ["16202", "Visokošolska strokovna (prejšnja)"],
+    ["16203", "Visokošolska strokovna (1. bolonjska stopnja)"],
+    ["16204", "Visokošolska univerzitetna (1. bolonjska stopnja)"],
+  ] },
+  { level: "7", label: "Visokošolska 2. stopnje", items: [
+    ["17001", "Specializacija po visokošolski strokovni izobrazbi (prejšnja)"],
+    ["17002", "Visokošolska univerzitetna (prejšnja)"],
+    ["17003", "Magistrska (2. bolonjska stopnja)"],
+  ] },
+  { level: "8/1", label: "Magisterij znanosti, specializacija", items: [
+    ["18101", "Specializacija po univerzitetni izobrazbi (prejšnja)"],
+    ["18102", "Magisterij znanosti (prejšnji)"],
+  ] },
+  { level: "8/2", label: "Doktorat znanosti", items: [
+    ["18201", "Doktorat znanosti (prejšnji)"],
+    ["18202", "Doktorat znanosti (3. bolonjska stopnja)"],
+  ] },
+];
+
+const KLASIUS_LABELS: Record<string, string> = Object.fromEntries(KLASIUS_LEVELS.flatMap((l) => l.items));
+
+export function klasiusLabel(code: string | null): string {
+  return code ? KLASIUS_LABELS[code] || code : "";
+}
+
+/** KLASIUS-SRV level of a category ("6/2" for 16203); null for an unknown code. */
+export function klasiusLevel(code: string | null): string | null {
+  return KLASIUS_LEVELS.find((l) => l.items.some(([c]) => c === code))?.level ?? null;
+}
+
+/** Marhl study's education code. */
+export const MARHL_EDUCATION_LABELS: Record<number, string> = {
+  1: "OŠ", 2: "srednja šola", 3: "višja šola", 4: "visoka šola", 5: "fakulteta", 6: "podiplomski",
+};
+
+/**
+ * Marhl's 1–6 from a KLASIUS-SRV category: primary (complete or not) 1;
+ * levels 3–5 2; 6/1 3; professional higher education (6/2 except the
+ * university first cycle) 4; university first cycle and level 7 5; level 8 6.
+ */
+export function marhlEducation(code: string | null): number | null {
+  const level = klasiusLevel(code);
+  if (!level) return null;
+  if (level === "1" || level === "2") return 1;
+  if (level === "3" || level === "4" || level === "5") return 2;
+  if (level === "6/1") return 3;
+  if (level === "6/2") return code === "16204" ? 5 : 4;
+  if (level === "7") return 5;
+  return 6;
+}
+
+// ── Occupation and marital status (Marhl codes) ───────────────────
+
+export type OccupationStatus = "student" | "employed" | "unemployed" | "retired" | "other";
+export const OCCUPATION_LABELS: Record<OccupationStatus, string> = {
+  student: "Študent/-ka, dijak/-inja",
+  employed: "Zaposlen/-a",
+  unemployed: "Brezposeln/-a",
+  retired: "Upokojen/-a",
+  other: "Drugo",
+};
+const OCCUPATION_MARHL: Record<OccupationStatus, number | null> = { student: 1, employed: 2, unemployed: 3, retired: 4, other: null };
+
+export type MaritalStatus = "single" | "partnered" | "divorced" | "widowed";
+export const MARITAL_LABELS: Record<MaritalStatus, string> = {
+  single: "Samski/-a",
+  partnered: "Poročen/-a ali v zvezi",
+  divorced: "Ločen/-a",
+  widowed: "Vdovec / vdova",
+};
+const MARITAL_MARHL: Record<MaritalStatus, number> = { single: 1, partnered: 2, divorced: 3, widowed: 4 };
+
+// ── Smoking and diabetes ──────────────────────────────────────────
+
+export type SmokingStatus = "never" | "current" | "former";
+export const SMOKING_LABELS: Record<SmokingStatus, string> = { never: "Nikoli ni kadil/-a", current: "Kadi", former: "Bivši kadilec/kadilka" };
+
+export type DiabetesType = "type1" | "type2" | "other" | "unknown";
+export const DIABETES_TYPE_LABELS: Record<DiabetesType, string> = {
+  type1: "Tip 1",
+  type2: "Tip 2",
+  other: "Drugo (npr. nosečnostna)",
+  unknown: "Ne ve",
+};
+
+export type MeasureSource = "measured" | "self";
+export const MEASURE_SOURCE_LABELS: Record<MeasureSource, string> = { measured: "izmerjeno", self: "po navedbi" };
+
+// ── Data ──────────────────────────────────────────────────────────
+
+export interface AnamnesisData {
+  heightCm: number | null;
+  heightSource: MeasureSource | null;
+  weightKg: number | null;
+  weightSource: MeasureSource | null;
+  /** KLASIUS-SRV 5-digit category */
+  education: string | null;
+  occupationStatus: OccupationStatus | null;
+  /** The job itself, free text */
+  occupation: string;
+  maritalStatus: MaritalStatus | null;
+  smoking: SmokingStatus | null;
+  /** Current smokers; for former smokers what they used to smoke */
+  cigarettesPerDay: number | null;
+  smokingYears: number | null;
+  /** Former smokers */
+  yearsSinceQuit: number | null;
+  diabetes: boolean | null;
+  diabetesType: DiabetesType | null;
+  diabetesControlled: boolean | null;
+  /** Optional, % (DCCT) */
+  hba1cPct: number | null;
+  /** ISO date of the HbA1c */
+  hba1cDate: string;
+  glucoseEverMeasured: boolean | null;
+}
+
+export type AnamnesisField = keyof AnamnesisData;
+
+/**
+ * Who gives each item (Q-A3). Height and weight follow their own
+ * measured/self-reported choice; the HbA1c comes from the medical record.
+ */
+export const ANAMNESIS_SOURCE: Record<AnamnesisField, "patient" | "clinician"> = {
+  heightCm: "clinician", heightSource: "clinician",
+  weightKg: "clinician", weightSource: "clinician",
+  education: "patient", occupationStatus: "patient", occupation: "patient", maritalStatus: "patient",
+  smoking: "patient", cigarettesPerDay: "patient", smokingYears: "patient", yearsSinceQuit: "patient",
+  diabetes: "patient", diabetesType: "patient", diabetesControlled: "patient",
+  hba1cPct: "clinician", hba1cDate: "clinician",
+  glucoseEverMeasured: "patient",
+};
+
+export function makeDefaultAnamnesis(): AnamnesisData {
+  return {
+    heightCm: null, heightSource: null, weightKg: null, weightSource: null,
+    education: null, occupationStatus: null, occupation: "", maritalStatus: null,
+    smoking: null, cigarettesPerDay: null, smokingYears: null, yearsSinceQuit: null,
+    diabetes: null, diabetesType: null, diabetesControlled: null, hba1cPct: null, hba1cDate: "",
+    glucoseEverMeasured: null,
+  };
+}
+
+const finite = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+const bool = (v: unknown): boolean | null => (typeof v === "boolean" ? v : null);
+const pick = <T extends string>(v: unknown, labels: Record<T, string>): T | null =>
+  typeof v === "string" && v in labels ? (v as T) : null;
+
+export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined): AnamnesisData {
+  const out = makeDefaultAnamnesis();
+  if (!a) return out;
+  out.heightCm = finite(a.heightCm);
+  out.heightSource = pick(a.heightSource, MEASURE_SOURCE_LABELS);
+  out.weightKg = finite(a.weightKg);
+  out.weightSource = pick(a.weightSource, MEASURE_SOURCE_LABELS);
+  out.education = typeof a.education === "string" && klasiusLevel(a.education) ? a.education : null;
+  out.occupationStatus = pick(a.occupationStatus, OCCUPATION_LABELS);
+  if (typeof a.occupation === "string") out.occupation = a.occupation;
+  out.maritalStatus = pick(a.maritalStatus, MARITAL_LABELS);
+  out.smoking = pick(a.smoking, SMOKING_LABELS);
+  out.cigarettesPerDay = finite(a.cigarettesPerDay);
+  out.smokingYears = finite(a.smokingYears);
+  out.yearsSinceQuit = finite(a.yearsSinceQuit);
+  out.diabetes = bool(a.diabetes);
+  out.diabetesType = pick(a.diabetesType, DIABETES_TYPE_LABELS);
+  out.diabetesControlled = bool(a.diabetesControlled);
+  out.hba1cPct = finite(a.hba1cPct);
+  if (typeof a.hba1cDate === "string") out.hba1cDate = a.hba1cDate;
+  out.glucoseEverMeasured = bool(a.glucoseEverMeasured);
+  // Follow-up items only stand with the answer that asks them (the tab hides the rest)
+  if (out.smoking !== "current" && out.smoking !== "former") {
+    out.cigarettesPerDay = null;
+    out.smokingYears = null;
+  }
+  if (out.smoking !== "former") out.yearsSinceQuit = null;
+  if (out.diabetes !== true) {
+    out.diabetesType = null;
+    out.diabetesControlled = null;
+    out.hba1cPct = null;
+    out.hba1cDate = "";
+  } else {
+    out.glucoseEverMeasured = null;
+  }
+  return out;
+}
+
+/** True when anything at all was entered. */
+export function hasAnamnesis(a: AnamnesisData): boolean {
+  const d = makeDefaultAnamnesis();
+  return (Object.keys(d) as AnamnesisField[]).some((k) => a[k] !== d[k]);
+}
+
+// ── Derived values ────────────────────────────────────────────────
+
+/** BMI in kg/m² to one decimal; null without both measures. */
+export function computeBmi(a: AnamnesisData): number | null {
+  if (!a.heightCm || !a.weightKg) return null;
+  const m = a.heightCm / 100;
+  return Math.round((a.weightKg / (m * m)) * 10) / 10;
+}
+
+export function bmiBand(bmi: number | null): string {
+  if (bmi === null) return "";
+  if (bmi < 18.5) return "podhranjenost";
+  if (bmi < 25) return "normalna";
+  if (bmi < 30) return "čezmerna";
+  return "debelost";
+}
+
+/**
+ * FDI question 3. Never and former smokers answer "no"; a current smoker
+ * needs the number of cigarettes per day, else null (left as it was).
+ */
+export function fdiSmokingFromAnamnesis(a: AnamnesisData): FdiQuestionnaireData["smoking"] {
+  if (a.smoking === "never" || a.smoking === "former") return "no";
+  if (a.smoking !== "current" || a.cigarettesPerDay === null) return null;
+  if (a.cigarettesPerDay < 10) return "lt10";
+  if (a.cigarettesPerDay <= 15) return "10to15";
+  return "gt15";
+}
+
+/**
+ * FDI question 4. With diabetes the HbA1c decides when given (< 7 %
+ * controlled), else the answer "controlled"; null when neither is known.
+ */
+export function fdiDiabetesFromAnamnesis(a: AnamnesisData): FdiQuestionnaireData["diabetes"] {
+  if (a.diabetes === false) return "no";
+  if (a.diabetes !== true) return null;
+  if (a.hba1cPct !== null) return a.hba1cPct < 7 ? "well_controlled" : "poorly_controlled";
+  if (a.diabetesControlled === null) return null;
+  return a.diabetesControlled ? "well_controlled" : "poorly_controlled";
+}
+
+/** Pass the anamnesis on to FDI questions 3–4 where it gives an answer. */
+export function applyAnamnesisToFdi(a: AnamnesisData, fdi: FdiQuestionnaireData): void {
+  const smoking = fdiSmokingFromAnamnesis(a);
+  if (smoking) fdi.smoking = smoking;
+  const diabetes = fdiDiabetesFromAnamnesis(a);
+  if (diabetes) fdi.diabetes = diabetes;
+}
+
+// ── Workbook columns ──────────────────────────────────────────────
+
+/** Entered items, read back on load. */
+export const ANAMNESIS_INPUT_COLUMNS = [
+  "anam_height_cm", "anam_height_source", "anam_weight_kg", "anam_weight_source",
+  "anam_education_klasius", "anam_occupation_status", "anam_occupation", "anam_marital",
+  "anam_smoking", "anam_cig_per_day", "anam_smoking_years", "anam_years_since_quit",
+  "anam_diabetes", "anam_diabetes_type", "anam_diabetes_controlled", "anam_hba1c_pct", "anam_hba1c_date",
+  "anam_glucose_measured",
+];
+
+/** Derived, never read back. */
+export const ANAMNESIS_COMPUTED_COLUMNS = [
+  "anam_bmi", "anam_bmi_ge25", "anam_bmi_ge30",
+  "anam_education_level", "anam_education_marhl", "anam_occupation_marhl", "anam_marital_marhl",
+  "anam_fdi_smoking", "anam_fdi_diabetes",
+];
+
+export const ANAMNESIS_COLUMNS = [...ANAMNESIS_INPUT_COLUMNS, ...ANAMNESIS_COMPUTED_COLUMNS];
+
+const flag = (v: boolean | null) => (v === true ? 1 : v === false ? 0 : null);
+
+export function anamnesisRow(s: ExaminationSession): (number | string | null)[] {
+  const a = normalizeAnamnesis(s.anamnesis);
+  const bmi = computeBmi(a);
+  return [
+    a.heightCm, a.heightSource || "", a.weightKg, a.weightSource || "",
+    a.education || "", a.occupationStatus || "", a.occupation, a.maritalStatus || "",
+    a.smoking || "", a.cigarettesPerDay, a.smokingYears, a.yearsSinceQuit,
+    flag(a.diabetes), a.diabetesType || "", flag(a.diabetesControlled), a.hba1cPct, a.hba1cDate,
+    flag(a.glucoseEverMeasured),
+    bmi, bmi === null ? null : flag(bmi >= 25), bmi === null ? null : flag(bmi >= 30),
+    klasiusLevel(a.education) || "", marhlEducation(a.education),
+    a.occupationStatus ? OCCUPATION_MARHL[a.occupationStatus] : null,
+    a.maritalStatus ? MARITAL_MARHL[a.maritalStatus] : null,
+    fdiSmokingFromAnamnesis(a) || "", fdiDiabetesFromAnamnesis(a) || "",
+  ];
+}
+
+/** Rebuild from the input columns; `str`/`num` read one cell by column name. */
+export function anamnesisFromRow(str: (name: string) => string, num: (name: string) => number | null): AnamnesisData {
+  const flagOf = (name: string) => {
+    const v = num(name);
+    return v === 1 ? true : v === 0 ? false : null;
+  };
+  return normalizeAnamnesis({
+    heightCm: num("anam_height_cm"),
+    heightSource: str("anam_height_source") as MeasureSource,
+    weightKg: num("anam_weight_kg"),
+    weightSource: str("anam_weight_source") as MeasureSource,
+    education: str("anam_education_klasius"),
+    occupationStatus: str("anam_occupation_status") as OccupationStatus,
+    occupation: str("anam_occupation"),
+    maritalStatus: str("anam_marital") as MaritalStatus,
+    smoking: str("anam_smoking") as SmokingStatus,
+    cigarettesPerDay: num("anam_cig_per_day"),
+    smokingYears: num("anam_smoking_years"),
+    yearsSinceQuit: num("anam_years_since_quit"),
+    diabetes: flagOf("anam_diabetes"),
+    diabetesType: str("anam_diabetes_type") as DiabetesType,
+    diabetesControlled: flagOf("anam_diabetes_controlled"),
+    hba1cPct: num("anam_hba1c_pct"),
+    hba1cDate: str("anam_hba1c_date"),
+    glucoseEverMeasured: flagOf("anam_glucose_measured"),
+  });
+}

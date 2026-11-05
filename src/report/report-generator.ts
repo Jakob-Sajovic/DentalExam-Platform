@@ -41,9 +41,11 @@ import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/
 import { isImplantTooth, isToothMissing } from "../model/tooth-status";
 import { examText, examFileTag } from "../model/exam";
 import { fdiBleedingFromBop } from "../model/perio-summary";
+import { fdiDiabetesFromAnamnesis, fdiSmokingFromAnamnesis, normalizeAnamnesis } from "../model/anamnesis";
 import { ChartJaw, ToothSlot, chartJaws, sessionDentition, sessionTeeth } from "../model/dentition";
 import {
   buildDemographicsMeta,
+  buildAnamnesisSection,
   buildFillingsSection,
   buildWoundSection,
   buildPerioSummarySection,
@@ -151,6 +153,7 @@ export function buildReportBody(s: ExaminationSession): string {
     </div>
   </header>
 
+  ${buildAnamnesisSection(s)}
   ${buildPBSection(s, "Indeks zobnih oblog — VPI", s.plaque, "#ffd335")}
   ${buildPBSection(s, "Indeks krvavitve dlesni — GBI", s.bleeding, "#ff6b6b")}
   ${buildICDASSection(s)}
@@ -825,6 +828,10 @@ function autoCalcFdi(s: ExaminationSession): FdiQuestionnaireData {
     : { gender: null, age: null, smoking: null, diabetes: null, toothLoss: null, plaque: null, bleeding: null, probingDepth: null, country: "" };
 
   const pbSurfaces: PBSurface[] = ["mesial", "distal", "buccal", "lingual"];
+
+  // Q3, Q4 - Smoking and diabetes, from the anamnesis
+  if (fdi.smoking === null) fdi.smoking = fdiSmokingFromAnamnesis(normalizeAnamnesis(s.anamnesis));
+  if (fdi.diabetes === null) fdi.diabetes = fdiDiabetesFromAnamnesis(normalizeAnamnesis(s.anamnesis));
 
   // Q5 - Tooth loss
   if (fdi.toothLoss === null) {
