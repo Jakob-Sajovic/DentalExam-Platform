@@ -354,6 +354,17 @@ svojimi stalnimi nasledniki. Vnesite še spol, datum rojstva ali starost (datum 
 sama starost pa datuma rojstva ne), kraj bivanja, okolje (mesto, predmestje, podeželje) in statistično regijo. Spol in starost izpolnita tudi prvi dve vprašanji vprašalnika FDI, spol pa določa tabelo
 za izračun parodontalne rane na zavihku <em>Globine</em>. Vse se izpiše v glavi poročila.</p>
 
+<h3>Parodontalni povzetek</h3>
+<p>Pod kartami na zavihku <em>Globine</em> aplikacija sproti izračuna povprečno in največjo globino sondiranja ter
+število in delež mest po globini: &lt; 4 mm, 4 do &lt; 6 mm in &#8805; 6 mm, poleg tega še &#8805; 5 mm in &#8805; 5,5 mm.
+Šteje tudi vhode razcepišč po stopnjah in molarje s prizadetostjo ter zobe — vse in brez tretjih molarjev (osnova 28 zob,
+samo pri stalnem zobovju). Mesta na manjkajočih zobeh in vsadkih niso šteta. Povzetek je v poročilu in v izvozu (stolpci
+<code>perio_…</code>, <code>teeth_present_28</code>, <code>teeth_missing_28</code>); stolpec <code>probing_&lt;zob&gt;_furcation</code>
+zdaj vsebuje najvišjo stopnjo razcepišča tega zoba.</p>
+<p><strong>Sprememba pri FDI:</strong> vprašanje 7 (krvavitev ob sondiranju) se zdaj izračuna iz krvavitve ob sondiranju (BOP)
+na zavihku <em>Globine</em>, ne več iz indeksa krvavitve dlesni (GBI). Če sondiranja ni, ostane neodgovorjeno.
+Starejši izvozi imajo pri tem vprašanju vrednost iz GBI.</p>
+
 <h3>Zavihek 3D</h3>
 <p>Novost te različice. Na voljo je samo v samostojni aplikaciji, ne v Excel dodatku.</p>
 <ul>

@@ -1716,3 +1716,19 @@ tr.furc-disabled {
 /* Dentition: empty chart columns (primary rows have no molars 6–8) */
 .slot-empty { visibility: hidden; pointer-events: none; }
 .chart-jaw-caption { font-size: 10px; color: #605e5c; text-transform: uppercase; letter-spacing: 0.4px; margin: 6px 0 2px; }
+
+/* Probing tab: periodontal summaries under the wound */
+.perio-summary-box {
+  margin-top: 8px;
+  background: #f4faf9;
+  border: 1px solid #cfe5e2;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #323130;
+  line-height: 1.5;
+}
+.perio-summary-box:empty { display: none; }
+.perio-band-table { width: 100%; border-collapse: collapse; margin: 4px 0; table-layout: fixed; }
+.perio-band-table td { padding: 3px 4px; text-align: center; border: 1px solid #e1efed; background: #fff; }
+.perio-band-label { display: block; font-size: 11px; color: #605e5c; }

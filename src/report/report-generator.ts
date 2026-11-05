@@ -40,11 +40,13 @@ import {
 import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/tooth-outlines";
 import { isImplantTooth, isToothMissing } from "../model/tooth-status";
 import { examText, examFileTag } from "../model/exam";
+import { fdiBleedingFromBop } from "../model/perio-summary";
 import { ChartJaw, ToothSlot, chartJaws, sessionDentition, sessionTeeth } from "../model/dentition";
 import {
   buildDemographicsMeta,
   buildFillingsSection,
   buildWoundSection,
+  buildPerioSummarySection,
   buildScans3DSection,
   REPORT_PLATFORM_CSS,
 } from "./report-platform";
@@ -157,6 +159,7 @@ export function buildReportBody(s: ExaminationSession): string {
   ${buildProbingSection(s)}
   ${buildBOPSection(s)}
   ${buildWoundSection(s)}
+  ${buildPerioSummarySection(s)}
   ${buildFurcationSection(s)}
   ${buildNotesSection(s)}
   ${buildRadiographSection(s)}
@@ -842,16 +845,8 @@ function autoCalcFdi(s: ExaminationSession): FdiQuestionnaireData {
     fdi.plaque = pct < 10 ? "lt10" : pct <= 50 ? "10to50" : "gt50";
   }
 
-  // Q7 - Bleeding
-  if (fdi.bleeding === null) {
-    let total = 0, active = 0;
-    for (const t of sessionTeeth(s)) {
-      if (!s.bleeding[t].present) continue;
-      for (const sf of pbSurfaces) { total++; if (s.bleeding[t][sf]) active++; }
-    }
-    const pct = total > 0 ? (active / total) * 100 : 0;
-    fdi.bleeding = pct < 10 ? "lt10" : pct <= 50 ? "10to50" : "gt50";
-  }
+  // Q7 - Bleeding on probing, from BOP (no GBI fallback)
+  if (fdi.bleeding === null) fdi.bleeding = fdiBleedingFromBop(s);
 
   // Q8 - Probing depth
   if (fdi.probingDepth === null && s.probing) {

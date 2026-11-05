@@ -6,7 +6,6 @@ import {
   PROBING_LINGUAL_SITES,
   PROBING_SITE_LABELS,
   PROBING_DEPTH_COLORS,
-  PROBING_ALL_SITES,
   FURCATION_GRADES,
   ROOT_CARIES_UPPER_TEETH,
   ROOT_CARIES_LOWER_TEETH,
@@ -18,8 +17,9 @@ import {
 import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/tooth-outlines";
 import { isImplantTooth } from "../model/tooth-status";
 import { computePerioWound } from "../model/perio-wound";
+import { computeBopStats, computePerioSummary } from "../model/perio-summary";
 import { Dentition, ToothSlot, ChartJaw, chartJaws } from "../model/dentition";
-import { sessionDentition, sessionTeeth } from "../model/session";
+import { sessionDentition } from "../model/session";
 
 function getDepthColor(avg: number): string {
   for (const tier of PROBING_DEPTH_COLORS) {
@@ -62,6 +62,7 @@ export class ProbingTabController implements TabController {
         <div id="probing-detail"></div>
         <div id="bop-summary" class="bop-summary-bar" style="margin-top:12px;"></div>
         <div id="perio-wound" class="perio-wound-bar"></div>
+        <div id="perio-summary" class="perio-summary-box"></div>
         <div id="furcation-section">
           <h2 style="margin-top:24px;">Prizadetost razcepišč</h2>
           <p class="icdas-help-text">
@@ -491,24 +492,42 @@ export class ProbingTabController implements TabController {
     const s = this.session.getSession();
     if (!s.bop || !s.probing) return;
 
-    let totalSites = 0;
-    let bleedingSites = 0;
-
-    for (const t of sessionTeeth(s)) {
-      if (!s.probing[t].present) continue;
-      const bopTooth = s.bop[t];
-      if (!bopTooth) continue;
-      for (const site of PROBING_ALL_SITES) {
-        totalSites++;
-        if (bopTooth[site as keyof typeof bopTooth]) bleedingSites++;
-      }
-    }
-
-    const pct = totalSites > 0 ? ((bleedingSites / totalSites) * 100).toFixed(1) : "0.0";
+    const bop = computeBopStats(s);
     this.bopSummaryEl.innerHTML = `
-      <strong>Krvavitev ob sondiranju (BOP):</strong> ${pct}% (${bleedingSites} od ${totalSites} mest)
+      <strong>Krvavitev ob sondiranju (BOP, FMBS):</strong> ${bop.pct.toFixed(1).replace(".", ",")} % (${bop.bleedingSites} od ${bop.totalSites} mest)
     `;
     this.refreshWound();
+    this.refreshPerioSummary();
+  }
+
+  /** PPD bands, furcation counts and tooth counts, under the wound. */
+  private refreshPerioSummary(): void {
+    const el = this.panel?.querySelector("#perio-summary") as HTMLElement | null;
+    if (!el || !this.session.hasSession()) return;
+    const p = computePerioSummary(this.session.getSession());
+    const dec = (v: number) => String(v).replace(".", ",");
+    const parts: string[] = [];
+    if (p.sitesMeasured > 0) {
+      const b = p.bands;
+      const cell = (label: string, x: { count: number; pct: number }) =>
+        `<td><span class="perio-band-label">${label}</span>${x.count} <small>(${dec(x.pct)} %)</small></td>`;
+      parts.push(`
+        <div><strong>Globine sondiranja:</strong> povprečje ${dec(p.ppdMean as number)} mm · največ ${dec(p.ppdMax as number)} mm
+          · izmerjenih ${p.sitesMeasured} od ${p.sitesPossible} mest</div>
+        <table class="perio-band-table"><tr>
+          ${cell("&lt; 4 mm", b.lt4)}${cell("4–&lt;6 mm", b.from4to6)}${cell("&#8805; 6 mm", b.ge6)}
+        </tr><tr>
+          ${cell("&#8805; 5 mm", b.ge5)}${cell("&#8805; 5,5 mm", b.ge5_5)}<td></td>
+        </tr></table>`);
+    }
+    const f = p.furcation;
+    if (f.teethAffected > 0) {
+      parts.push(`<div><strong>Razcepišča:</strong> vhodov st. 1: ${f.grade1} · st. 2: ${f.grade2} · st. 3: ${f.grade3}
+        · zob s prizadetostjo: ${f.teethAffected}</div>`);
+    }
+    const t28 = p.teethPresent28 !== null ? ` · brez tretjih molarjev (28): ${p.teethPresent28} prisotnih, ${p.teethMissing28} manjka` : "";
+    parts.push(`<div><strong>Zobje:</strong> ${p.teethPresent} prisotnih${t28}</div>`);
+    el.innerHTML = parts.join("");
   }
 
   /** Periodontal wound (Skalerič 2012), shown under the BOP summary. */
@@ -590,6 +609,7 @@ export class ProbingTabController implements TabController {
       }
       fiData[tooth]![entry] = value;
       this.session.touch();
+      this.refreshPerioSummary();
 
       // Update selected state
       group.querySelectorAll(".rc-radio-btn").forEach(btn => btn.classList.remove("selected"));

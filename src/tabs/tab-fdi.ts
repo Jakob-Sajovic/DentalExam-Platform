@@ -1,4 +1,5 @@
 import { TabController } from "./tab-manager";
+import { fdiBleedingFromBop } from "../model/perio-summary";
 import { SessionState } from "../model/session";
 import { FdiQuestionnaireData, PBSurface, ProbingSite } from "../model/types";
 import { PROBING_ALL_SITES } from "../model/constants";
@@ -103,7 +104,7 @@ export class FdiTabController implements TabController {
           <input type="text" id="fdi-country" class="form-input" placeholder="npr. Slovenija" />
         </div>
         <p class="tab-help-footer">
-          Kliknite »Samodejni izračun« za izpolnitev vprašanj 5–8 na podlagi podatkov iz zavihkov VPI/GBI in Globine sondiranja.
+          Kliknite »Samodejni izračun« za izpolnitev vprašanj 5–8 na podlagi podatkov iz zavihkov VPI/GBI in Globine sondiranja. Vprašanje 7 se izračuna iz krvavitve ob sondiranju (BOP); brez sondiranja ostane neodgovorjeno.
         </p>
       </div>
     `;
@@ -267,21 +268,9 @@ export class FdiTabController implements TabController {
     return "gt50";
   }
 
-  private calcBleedingPct(): "lt10" | "10to50" | "gt50" {
-    const bleeding = this.session.getBleeding();
-    let total = 0;
-    let active = 0;
-    for (const t of sessionTeeth(this.session.getSession())) {
-      if (!bleeding[t].present) continue;
-      for (const s of PB_SURFACES) {
-        total++;
-        if (bleeding[t][s]) active++;
-      }
-    }
-    const pct = total > 0 ? (active / total) * 100 : 0;
-    if (pct < 10) return "lt10";
-    if (pct <= 50) return "10to50";
-    return "gt50";
+  /** From BOP on the probing tab (not GBI); null when nothing was probed. */
+  private calcBleedingPct(): "lt10" | "10to50" | "gt50" | null {
+    return fdiBleedingFromBop(this.session.getSession());
   }
 
   private calcProbingDepth(): "lt4" | "4to5" | "localized_gt5" | "generalized_gt5" {

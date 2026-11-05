@@ -1,6 +1,6 @@
 /**
  * Report sections added by the platform: demographics in the header,
- * fillings, the periodontal wound and the 3D scans (measurements, tooth
+ * fillings, the periodontal wound and summaries, and the 3D scans (measurements, tooth
  * labels, snapshots). Each returns "" when there is nothing to show, so a
  * session without these data prints as before.
  */
@@ -16,6 +16,7 @@ import {
 } from "../model/demographics";
 import { RESTORATION_BRUSHES, SURFACE_ABBR, summarizeRestorations } from "../model/restorations";
 import { computePerioWound } from "../model/perio-wound";
+import { computePerioSummary, BandCount } from "../model/perio-summary";
 import {
   SCAN_KINDS,
   SCAN_KIND_LABELS,
@@ -102,6 +103,41 @@ export function buildWoundSection(s: ExaminationSession): string {
     </tbody></table>
     <p class="report-note">${basis} Izmerjenih ${w.sitesMeasured} od ${w.sitesPossible} mest. Metoda: Skalerič E, Petelin M,
       Gašpirc B, Skalerič U. Acta Odontol Scand 2012;70:520–528.</p>
+  </section>`;
+}
+
+// ── Periodontal summaries ─────────────────────────────────────────
+
+export function buildPerioSummarySection(s: ExaminationSession): string {
+  const p = computePerioSummary(s);
+  const f = p.furcation;
+  if (p.sitesMeasured === 0 && f.teethAffected === 0) return "";
+  const band = (label: string, x: BandCount) =>
+    `<tr><td class="surface-label-cell">${label}</td><td>${x.count}</td><td>${num(x.pct)} %</td></tr>`;
+  const ppd =
+    p.sitesMeasured > 0
+      ? `
+    <p class="score">Povprečna globina <strong>${num(p.ppdMean as number, 2)} mm</strong> · največja <strong>${num(p.ppdMax as number)} mm</strong>
+      · izmerjenih ${p.sitesMeasured} od ${p.sitesPossible} mest · BOP (FMBS) ${num(p.bop.pct)} %</p>
+    <table><thead><tr><th>Globina sondiranja</th><th>Mest</th><th>Delež</th></tr></thead><tbody>
+      ${band("&lt; 4 mm", p.bands.lt4)}
+      ${band("4 do &lt; 6 mm", p.bands.from4to6)}
+      ${band("&#8805; 6 mm", p.bands.ge6)}
+      ${band("&#8805; 5 mm", p.bands.ge5)}
+      ${band("&#8805; 5,5 mm (CPITN 4)", p.bands.ge5_5)}
+    </tbody></table>`
+      : "";
+  const furc = f.teethAffected
+    ? `<p class="score">Razcepišča: vhodov stopnje 1: <strong>${f.grade1}</strong> · stopnje 2: <strong>${f.grade2}</strong>
+      · stopnje 3: <strong>${f.grade3}</strong> · zob s prizadetostjo: <strong>${f.teethAffected}</strong></p>`
+    : "";
+  const t28 = p.teethPresent28 !== null ? ` · brez tretjih molarjev (osnova 28): ${p.teethPresent28} prisotnih, ${p.teethMissing28} manjka` : "";
+  return `
+  <section class="section">
+    <h2>Parodontalni povzetek</h2>
+    ${ppd}
+    ${furc}
+    <p class="report-note">Zobje: ${p.teethPresent} prisotnih${t28}. Mesta na manjkajočih zobeh in vsadkih niso šteta.</p>
   </section>`;
 }
 

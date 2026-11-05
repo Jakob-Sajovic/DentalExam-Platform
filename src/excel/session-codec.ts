@@ -22,8 +22,8 @@ import {
   LegacyRadiographImage,
 } from "../model/types";
 import { ALL_TEETH, SCHEMA_VERSION, PROBING_ALL_SITES, ROOT_CARIES_ALL_TEETH, rootCariesEntryCount, LEGACY_RADIOGRAPH_SLOTS } from "../model/constants";
-import { isToothMissing } from "../model/tooth-status";
 import { computePerioWound } from "../model/perio-wound";
+import { PERIO_SUMMARY_COLUMNS, perioSummaryRow, computeBopStats, countPresentTeeth, legacyFurcationGrade } from "../model/perio-summary";
 import { normalizeExamType } from "../model/exam";
 import { STORED_TEETH, sessionTeeth, sessionDentition, normalizeDentition } from "../model/dentition";
 import { normalizeDemographics, effectiveAge, Sex, Settlement, StatRegion } from "../model/demographics";
@@ -100,6 +100,8 @@ export function getColumnHeaders(): string[] {
   h.push("vpi_score_pct", "gbi_score_pct", "bop_score_pct", "ohip_total", "present_teeth_count");
   // Periodontal wound (Skalerič 2012), mm² — computed, never read back
   h.push("perio_wound_mm2", "perio_burden_mm2", "perio_bleeding_wound_mm2", "perio_wound_sex_basis");
+  // Periodontal summaries (PPD bands, furcation, 28-tooth basis) — computed, never read back
+  h.push(...PERIO_SUMMARY_COLUMNS);
 
   // Plaque per tooth
   for (const t of STORED_TEETH) {
@@ -203,9 +205,10 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(examiner.firstName, examiner.lastName);
 
   // Computed scores
-  row.push(calcPBPct(s, s.plaque), calcPBPct(s, s.bleeding), calcBOPPct(s), calcOhipTotal(s.ohip), calcPresentTeeth(s));
+  row.push(calcPBPct(s, s.plaque), calcPBPct(s, s.bleeding), computeBopStats(s).pct, calcOhipTotal(s.ohip), countPresentTeeth(s));
   const wound = computePerioWound(s);
   row.push(wound ? wound.total : null, wound ? wound.burden : null, wound ? wound.bleeding : null, wound ? wound.basis : "");
+  row.push(...perioSummaryRow(s));
 
   // Plaque
   for (const t of STORED_TEETH) {
@@ -236,7 +239,8 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
     const pt = s.probing[t];
     row.push(pt.present);
     for (const site of PROBING_ALL_SITES) row.push(pt[site]);
-    row.push(pt.furcation);
+    // Legacy column: the highest furcation entrance grade
+    row.push(legacyFurcationGrade(s, t));
   }
 
   // Root caries (legacy)
@@ -407,33 +411,12 @@ function calcPBPct(s: ExaminationSession, data: Record<FdiToothNumber, PBToothDa
   return total > 0 ? Math.round((active / total) * 1000) / 10 : 0;
 }
 
-function calcBOPPct(s: ExaminationSession): number {
-  if (!s.bop || !s.probing) return 0;
-  let total = 0;
-  let active = 0;
-  for (const t of sessionTeeth(s)) {
-    if (!s.probing[t].present) continue;
-    for (const site of PROBING_ALL_SITES) {
-      total++;
-      if ((s.bop[t] as Record<string, boolean>)[site]) active++;
-    }
-  }
-  return total > 0 ? Math.round((active / total) * 1000) / 10 : 0;
-}
-
 function calcOhipTotal(ohip: (number | null)[]): number {
   let total = 0;
   for (const v of ohip) { if (v !== null) total += v; }
   return total;
 }
 
-function calcPresentTeeth(s: ExaminationSession): number {
-  let present = 0;
-  for (const t of sessionTeeth(s)) {
-    if (!isToothMissing(s, t)) present++;
-  }
-  return present;
-}
 // ── Radiograph images: chunked base64 on a dedicated sheet ────────
 // Each image is keyed in the "slot" column: "C" for the composite image,
 // "U<n>" / "L<n>" for the n-th position (1-based, skipped positions counted)

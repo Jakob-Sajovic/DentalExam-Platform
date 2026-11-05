@@ -28,21 +28,21 @@ output from either without changes.
 
 ## Features
 
-- **Patient data** — date, checkup number (1–10), name, surname, anonymized code, examiner
-- **Plaque index (VPI)** — interactive dental chart with 4-surface toggle per tooth, explicit missing-tooth buttons (✕), auto-calculated percentage
-- **Bleeding index (GBI)** — same chart layout, separate data, auto-calculated percentage; missing tooth state synced from VPI
-- **ICDAS assessment** — 5-surface cross-pattern chart, two dropdowns per surface (restoration + caries codes), special case codes for missing/unerupted teeth; code 60 (Popolna prevleka) preserves plaque/bleeding/probing data; implant codes 90/91 keep the tooth counted as missing while VPI, GBI and surface codes stay recordable on the implant (probing, furcation and root caries are disabled); bulk-set applies independently per code type
-- **Probing depths** — 6-site measurements per tooth with color-coded area charts, furcation grading
-- **Radiographs (RTG)** — 10-film full-mouth periapical mount (2×5, viewer-left = patient-right), bulk import sorted by file name with capture-time fallback, per-slot rotate/replace/caption, free-text radiographic opinion; images downscaled to 1400 px / JPEG q0.82 and stored outside the data row
-- **Root caries** — per-tooth root caries assessment
-- **FDI questionnaire** — FDI Periodontal Disease Profile (8 questions); Q5–Q8 auto-calculated from existing clinical data (tooth loss, VPI%, GBI%, probing depths)
-- **OHIP-49 questionnaire** — 49-item oral health quality of life survey, 7 domains, Likert 0–4, auto-scored
-- **3D scans** (standalone app only) — Artec head scans (OBJ+MTL+texture, or STL) and TRIOS intraoral scans (STL/PLY) in a three.js viewer with free rotation (drag, plus turn/tilt/roll buttons in 1–90° steps); intraoral scans have separate *upper jaw*, *lower jaw* and *occlusion* panels; preset landmarks are placed by tapping and distances/angles are computed and saved as `s3_*` columns. Mesh files stay on the device (IndexedDB, keyed by SHA-256) and are never written into the `.xlsx`. Landmark lists are placeholders pending the clinical team.
-- **Notes** — free-text diagnostic and qualitative observations
-- **Cross-tab sync** — marking a tooth missing in VPI automatically updates bleeding, probing, and ICDAS (defaults to special code 97)
-- **Reset with confirmation** — all reset buttons use two-click confirmation (no browser dialogs)
-- **Persistence** — structured save/load to worksheet rows with JSON backup column (add-in), or IndexedDB + `.xlsx` export (standalone)
-- **PDF reports** — print-friendly HTML report with dental charts, tables, radiographs, FDI summary, and signature fields
+- **Patient data** — date, name, surname, anonymized code, examiner; **exam type** (kontrolni, ortodontski specialistični, kirurški specialistični, začetni, celostni) and an optional exam number
+- **Demographics** — sex, birth date (fills the age), residence, settlement type, statistical region; **dentition** (infant / primary / mixed / permanent) set once per patient drives every chart, index and the 3D landmark list
+- **Plaque index (VPI)** and **bleeding index (GBI)** — 4-surface tooth charts, auto-calculated percentages, missing-tooth sync
+- **ICDAS assessment** — 5-surface cross-pattern chart, restoration + caries codes, whole-tooth special codes (missing, implant 90/91, code 60 full crown)
+- **Fillings (Zalivke)** — brush editor over the ICDAS restoration codes
+- **Probing depths** — 6 sites per tooth, BOP, furcation per entrance, colour-coded charts; **periodontal wound** by the Skalerič 2012 method (total, inflammatory burden, bleeding wound); **periodontal summaries** (PPD mean/max, sites by band <4 / 4–<6 / ≥6 plus ≥5 and ≥5.5 mm, furcation entrances by grade, teeth present also on the 28-tooth basis)
+- **Radiographs (RTG)** — composite or partial mode with tooth-range picker per film and radiographic opinion
+- **Root caries**, **notes**, **FDI questionnaire** (Q1–2 from demographics, Q5–8 auto-calculated; Q7 from BOP), **OHIP-49**
+- **3D scans** (standalone app only) — Artec head scans and TRIOS intraoral scans in a three.js viewer; landmark lists by dentition and cleft taken from the group's studies (head list still a placeholder); distances, angles, point-to-line and occlusal-frame bite measures, drawn as coloured lines; FDI **tooth labels** linked with missing teeth; **linked points** shared between the jaw and bite panels; mesh files stay on the device (IndexedDB, SHA-256)
+- **Report pictures** — fixed views of each scan with the visible points, lines and tooth labels, retaken automatically
+- **Examination bundle (.dentx)** — one file with the workbook and all scan files, optional AES-256 password
+- **Persistence** — worksheet rows with a split JSON backup (`_json` … `_json_6`), or IndexedDB + `.xlsx` export
+- **PDF reports** — all sections above plus demographics, fillings, wound, periodontal summary and 3D pictures
+
+**Planned next:** periodontal summaries and staging, an anamnesis tab, a clinical-findings tab (with trismus and xerostomia), an oncology tab for head-and-neck cancer, then telerentgen and photo measurement — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
 
 ## Architecture
 
