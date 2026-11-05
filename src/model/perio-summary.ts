@@ -13,6 +13,13 @@
  * Sites are counted on teeth whose probing is switched on: missing teeth and
  * implants (ICDAS 90/91) have it switched off.
  *
+ * API and SBI follow the epidemiology study's per-tooth marks (% of teeth):
+ *   API  a tooth with plaque on its mesial or distal VPI surface
+ *        (approximal plaque, after Lange)
+ *   SBI  a tooth with any GBI surface bleeding (a yes/no reading of the
+ *        sulcus bleeding index, not Mühlemann's graded score)
+ * Denominator: the teeth present on that chart, as for VPI and GBI.
+ *
  * Pure module: no DOM.
  */
 
@@ -52,11 +59,20 @@ export interface PerioSummary {
     teethAffected: number;
   };
   bop: BopStats;
+  /** % of teeth, one decimal; null when no tooth is charted */
+  api: ToothShare | null;
+  sbi: ToothShare | null;
   /** All charted teeth that are not missing (implants count as missing) */
   teethPresent: number;
   /** Permanent teeth without third molars; null unless the dentition is permanent */
   teethPresent28: number | null;
   teethMissing28: number | null;
+}
+
+export interface ToothShare {
+  teeth: number;
+  of: number;
+  pct: number;
 }
 
 export interface BopStats {
@@ -83,6 +99,32 @@ export function computeBopStats(s: ExaminationSession): BopStats {
     }
   }
   return { bleedingSites, totalSites, pct: pct1(bleedingSites, totalSites) };
+}
+
+/** API mark: plaque on the tooth's mesial or distal VPI surface. */
+export function hasApproximalPlaque(s: ExaminationSession, t: FdiToothNumber): boolean {
+  const p = s.plaque?.[t];
+  return !!p && p.present && (p.mesial || p.distal);
+}
+
+function toothShare(s: ExaminationSession, marked: (t: FdiToothNumber) => boolean, present: (t: FdiToothNumber) => boolean): ToothShare | null {
+  const teeth = sessionTeeth(s).filter(present);
+  if (!teeth.length) return null;
+  const n = teeth.filter(marked).length;
+  return { teeth: n, of: teeth.length, pct: pct1(n, teeth.length) };
+}
+
+export function computeApi(s: ExaminationSession): ToothShare | null {
+  return toothShare(s, (t) => hasApproximalPlaque(s, t), (t) => !!s.plaque?.[t]?.present);
+}
+
+export function computeSbi(s: ExaminationSession): ToothShare | null {
+  const g = (t: FdiToothNumber) => s.bleeding?.[t];
+  return toothShare(
+    s,
+    (t) => { const b = g(t); return !!b && (b.mesial || b.distal || b.buccal || b.lingual); },
+    (t) => !!g(t)?.present
+  );
 }
 
 export function countPresentTeeth(s: ExaminationSession): number {
@@ -198,6 +240,8 @@ export function computePerioSummary(s: ExaminationSession): PerioSummary {
     },
     furcation,
     bop: computeBopStats(s),
+    api: computeApi(s),
+    sbi: computeSbi(s),
     teethPresent: countPresentTeeth(s),
     teethPresent28,
     teethMissing28,
@@ -214,6 +258,7 @@ export const PERIO_SUMMARY_COLUMNS = [
   "perio_ppd_ge5_5_n", "perio_ppd_ge5_5_pct",
   "perio_furc_grade1_n", "perio_furc_grade2_n", "perio_furc_grade3_n", "perio_furc_teeth_n",
   "teeth_present_28", "teeth_missing_28",
+  "api_teeth_pct", "sbi_teeth_pct",
 ];
 
 export function perioSummaryRow(s: ExaminationSession): (number | null)[] {
@@ -226,5 +271,6 @@ export function perioSummaryRow(s: ExaminationSession): (number | null)[] {
     ...b(p.bands.lt4), ...b(p.bands.from4to6), ...b(p.bands.ge6), ...b(p.bands.ge5), ...b(p.bands.ge5_5),
     p.furcation.grade1, p.furcation.grade2, p.furcation.grade3, p.furcation.teethAffected,
     p.teethPresent28, p.teethMissing28,
+    p.api ? p.api.pct : null, p.sbi ? p.sbi.pct : null,
   ];
 }

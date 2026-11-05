@@ -1732,3 +1732,16 @@ tr.furc-disabled {
 .perio-band-table { width: 100%; border-collapse: collapse; margin: 4px 0; table-layout: fixed; }
 .perio-band-table td { padding: 3px 4px; text-align: center; border: 1px solid #e1efed; background: #fff; }
 .perio-band-label { display: block; font-size: 11px; color: #605e5c; }
+
+/* Probing tab: CPITN sextants (upper row S1–S3, lower row S6–S4 as on the chart) */
+.cpitn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cpitn-cell { border: 1px solid #cfe5e2; border-radius: 6px; padding: 6px; background: #fff; text-align: center; font-size: 12px; }
+.cpitn-cell-head { font-weight: 600; }
+.cpitn-cell-head span { font-weight: 400; color: #605e5c; }
+.cpitn-codes { display: flex; justify-content: center; gap: 8px; margin: 4px 0; flex-wrap: wrap; }
+.cpitn-codes strong { font-size: 14px; }
+.cpitn-calc-btn { width: 100%; min-height: 44px; border: 1px solid #c8c6c4; border-radius: 4px; background: #faf9f8; font-size: 12px; cursor: pointer; }
+.cpitn-calc-btn.no { background: #e8f5e9; border-color: #a5d6a7; }
+.cpitn-calc-btn.yes { background: #fff3e0; border-color: #ffb74d; font-weight: 600; }
+.cpitn-rest-btn { margin-top: 8px; min-height: 44px; }
+.cpitn-result { margin-top: 8px; font-size: 13px; line-height: 1.5; }

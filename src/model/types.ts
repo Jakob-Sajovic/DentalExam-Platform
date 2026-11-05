@@ -104,6 +104,10 @@ export type RootCariesData = Partial<Record<FdiToothNumber, (RootCariesScore | n
 export type FurcationScore = 0 | 1 | 2 | 3;
 export type FurcationInvolvementData = Partial<Record<FdiToothNumber, (FurcationScore | null)[]>>;
 
+// Calculus (zobni kamen) or another plaque-retentive factor, per CPITN sextant
+// S1–S6 (see model/cpitn.ts); null = not recorded
+export type CalculusData = (boolean | null)[];
+
 // Bleeding on Probing (BOP) — checkbox per probing site
 export interface BOPToothData {
   distoBuccal: boolean;
@@ -223,4 +227,6 @@ export interface ExaminationSession {
   fdiQuestionnaire: FdiQuestionnaireData;
   scans3d: Scans3DData;
   demographics: DemographicsData;
+  /** Absent in sessions saved before it existed */
+  calculus?: CalculusData;
 }

@@ -23,6 +23,7 @@ import {
   OhipExtraData,
   NotesData,
   RadiographData,
+  CalculusData,
   SpecialCaseCode,
 } from "./types";
 import { makeDefaultRadiographs as createDefaultRadiographs, normalizeRadiographs } from "./radiographs";
@@ -202,7 +203,13 @@ function createBlankSession(): ExaminationSession {
     fdiQuestionnaire: createDefaultFdiQuestionnaire(),
     scans3d: makeDefaultScans3D(),
     demographics: makeDefaultDemographics(),
+    calculus: makeDefaultCalculus(),
   };
+}
+
+/** Calculus per CPITN sextant S1–S6, none recorded. */
+export function makeDefaultCalculus(): CalculusData {
+  return [null, null, null, null, null, null];
 }
 
 /**
@@ -317,6 +324,13 @@ export class SessionState {
 
   getICDASRootCaries(): ICDASRootCariesData {
     return this.getSession().icdasRootCaries;
+  }
+
+  getCalculus(): CalculusData {
+    const s = this.getSession();
+    // Sessions saved before calculus was recorded
+    if (!Array.isArray(s.calculus) || s.calculus.length !== 6) s.calculus = makeDefaultCalculus();
+    return s.calculus;
   }
 
   getNotes(): NotesData {

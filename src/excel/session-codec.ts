@@ -23,6 +23,7 @@ import {
 } from "../model/types";
 import { ALL_TEETH, SCHEMA_VERSION, PROBING_ALL_SITES, ROOT_CARIES_ALL_TEETH, rootCariesEntryCount, LEGACY_RADIOGRAPH_SLOTS } from "../model/constants";
 import { computePerioWound } from "../model/perio-wound";
+import { CPITN_COLUMNS, CPITN_SEXTANTS, cpitnRow } from "../model/cpitn";
 import { PERIO_SUMMARY_COLUMNS, perioSummaryRow, computeBopStats, countPresentTeeth, legacyFurcationGrade } from "../model/perio-summary";
 import { normalizeExamType } from "../model/exam";
 import { STORED_TEETH, sessionTeeth, sessionDentition, normalizeDentition } from "../model/dentition";
@@ -44,6 +45,7 @@ import {
   makeDefaultICDASRootCariesData,
   makeDefaultRadiographs,
   makeDefaultOhipExtra,
+  makeDefaultCalculus,
 } from "../model/session";
 import {
   SCAN_KINDS,
@@ -102,6 +104,8 @@ export function getColumnHeaders(): string[] {
   h.push("perio_wound_mm2", "perio_burden_mm2", "perio_bleeding_wound_mm2", "perio_wound_sex_basis");
   // Periodontal summaries (PPD bands, furcation, 28-tooth basis) — computed, never read back
   h.push(...PERIO_SUMMARY_COLUMNS);
+  // CPITN per sextant, modified (code 2 from API) and true (from calculus) — computed, never read back
+  h.push(...CPITN_COLUMNS);
 
   // Plaque per tooth
   for (const t of STORED_TEETH) {
@@ -146,6 +150,9 @@ export function getColumnHeaders(): string[] {
     const count = rootCariesEntryCount(t);
     for (let i = 0; i < count; i++) h.push(`furcation_${t}_${i}`);
   }
+
+  // Calculus per CPITN sextant: 1 / 0 / empty = not recorded
+  for (const sx of CPITN_SEXTANTS) h.push(`calculus_${sx.id}`);
 
   // ICDAS root caries per tooth (6 sites each)
   for (const t of STORED_TEETH) {
@@ -209,6 +216,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   const wound = computePerioWound(s);
   row.push(wound ? wound.total : null, wound ? wound.burden : null, wound ? wound.bleeding : null, wound ? wound.basis : "");
   row.push(...perioSummaryRow(s));
+  row.push(...cpitnRow(s));
 
   // Plaque
   for (const t of STORED_TEETH) {
@@ -267,6 +275,10 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
     const entries = fi[t] || new Array(count).fill(0);
     for (let i = 0; i < count; i++) row.push(entries[i]);
   }
+
+  // Calculus
+  const calc = Array.isArray(s.calculus) ? s.calculus : makeDefaultCalculus();
+  for (let i = 0; i < CPITN_SEXTANTS.length; i++) row.push(calc[i] === true ? 1 : calc[i] === false ? 0 : null);
 
   // ICDAS root caries
   const icRC = s.icdasRootCaries || {};
@@ -815,6 +827,12 @@ export function rowToSession(
       session.furcationInvolvement[t] = entries as FurcationScore[];
     }
   }
+
+  // Calculus
+  session.calculus = CPITN_SEXTANTS.map((sx) => {
+    const v = num(`calculus_${sx.id}`);
+    return v === 1 ? true : v === 0 ? false : null;
+  });
 
   // ICDAS root caries
   for (const t of STORED_TEETH) {

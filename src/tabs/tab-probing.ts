@@ -1,5 +1,5 @@
 import { TabController } from "./tab-manager";
-import { SessionState, makeDefaultProbingData, makeDefaultBOPData, makeDefaultFurcationInvolvementData } from "../model/session";
+import { SessionState, makeDefaultProbingData, makeDefaultBOPData, makeDefaultFurcationInvolvementData, makeDefaultCalculus } from "../model/session";
 import { FdiToothNumber, ProbingSite, ProbingData, FurcationScore } from "../model/types";
 import {
   PROBING_BUCCAL_SITES,
@@ -18,6 +18,7 @@ import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/
 import { isImplantTooth } from "../model/tooth-status";
 import { computePerioWound } from "../model/perio-wound";
 import { computeBopStats, computePerioSummary } from "../model/perio-summary";
+import { CPITN_SEXTANTS, CpitnCode, CpitnResult, computeCpitn } from "../model/cpitn";
 import { Dentition, ToothSlot, ChartJaw, chartJaws } from "../model/dentition";
 import { sessionDentition } from "../model/session";
 
@@ -70,6 +71,15 @@ export class ProbingTabController implements TabController {
           </p>
           <div id="furcation-content"></div>
         </div>
+        <div id="cpitn-section">
+          <h2 style="margin-top:24px;">CPITN</h2>
+          <p class="icdas-help-text">
+            Koda sekstanta je najvišja ugotovitev: 4 = žep &#8805; 5,5 mm, 3 = žep 4–5,4 mm, 2 = obloge, 1 = krvavitev ob sondiranju, 0 = nič.
+            Za pravi CPITN označite zobni kamen ali drug zadrževalni dejavnik (npr. previsni rob zalivke) v vsakem sekstantu.
+            Prirejeni CPITN kot kodo 2 vzame aproksimalni plak iz VPI (kot epidemiološka študija).
+          </p>
+          <div id="cpitn-panel"></div>
+        </div>
         <p class="tab-help-footer">
           Za vsak zob vnesite globine sondiranja v milimetrih.
           Graf se posodobi sproti.
@@ -85,6 +95,7 @@ export class ProbingTabController implements TabController {
     this.chartHost = chartContainer;
     this.buildChart(chartContainer, "permanent");
     this.buildFurcationUI();
+    this.bindCpitnPanel();
 
     // Reset button with two-click confirmation
     const resetBtn = panel.querySelector("#probing-reset-btn") as HTMLButtonElement;
@@ -477,6 +488,7 @@ export class ProbingTabController implements TabController {
     session.probing = makeDefaultProbingData();
     session.bop = makeDefaultBOPData();
     session.furcationInvolvement = makeDefaultFurcationInvolvementData();
+    session.calculus = makeDefaultCalculus();
     this.session.touch();
     this.closeDetail();
     this.refreshAllCharts();
@@ -498,6 +510,82 @@ export class ProbingTabController implements TabController {
     `;
     this.refreshWound();
     this.refreshPerioSummary();
+    this.refreshCpitn();
+  }
+
+  // ── CPITN ───────────────────────────────────────────────────────
+
+  /** Calculus buttons cycle not recorded → no → yes; one listener for the whole panel. */
+  private bindCpitnPanel(): void {
+    const el = this.panel?.querySelector("#cpitn-panel") as HTMLElement | null;
+    el?.addEventListener("click", (e: Event) => {
+      if (!this.session.hasSession()) return;
+      const target = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
+      if (!target) return;
+      const calc = this.session.getCalculus();
+      if (target.dataset.calc !== undefined) {
+        const i = parseInt(target.dataset.calc, 10);
+        calc[i] = calc[i] === null ? false : calc[i] === false ? true : null;
+      } else if (target.id === "cpitn-calc-rest-no") {
+        for (let i = 0; i < calc.length; i++) if (calc[i] === null) calc[i] = false;
+      } else return;
+      this.session.touch();
+      this.refreshCpitn();
+    });
+  }
+
+  private refreshCpitn(): void {
+    const section = this.panel?.querySelector("#cpitn-section") as HTMLElement | null;
+    const el = this.panel?.querySelector("#cpitn-panel") as HTMLElement | null;
+    if (!section || !el || !this.session.hasSession()) return;
+    const s = this.session.getSession();
+    // Sextants are defined on permanent teeth
+    section.hidden = sessionDentition(s) !== "permanent";
+    if (section.hidden) return;
+    const calc = this.session.getCalculus();
+    const c = computeCpitn(s);
+    const codeText = (r: CpitnResult | null | undefined, i: number) => {
+      if (!c || !r) return "–";
+      const v = r.sextants[i];
+      return v === null ? "X" : String(v);
+    };
+    const cell = (i: number, label: string) => {
+      const v = calc[i];
+      const calcText = v === null ? "ni vneseno" : v ? "da" : "ne";
+      return `
+        <div class="cpitn-cell" data-sextant="${CPITN_SEXTANTS[i].id}">
+          <div class="cpitn-cell-head">${CPITN_SEXTANTS[i].id} <span>${label}</span></div>
+          <div class="cpitn-codes">
+            <span title="Prirejeni CPITN">prir. <strong>${codeText(c?.modified, i)}</strong></span>
+            <span title="CPITN z zobnim kamnom">pravi <strong>${codeText(c?.true, i)}</strong></span>
+          </div>
+          <button type="button" class="cpitn-calc-btn${v === true ? " yes" : v === false ? " no" : ""}" data-calc="${i}">Kamen: ${calcText}</button>
+        </div>`;
+    };
+    const TN_TEXT: Record<string, string> = {
+      "TN 0": "TN 0 — ni potrebe po zdravljenju",
+      "TN 1": "TN 1 — navodila za ustno higieno",
+      "TN 2": "TN 2 — navodila in odstranjevanje oblog in kamna",
+      "TN 3": "TN 3 — kompleksno parodontalno zdravljenje",
+    };
+    const line = (label: string, r: CpitnResult | null | undefined, missing: string) =>
+      `<div><strong>${label}:</strong> ${
+        r && r.max !== null ? `najvišja koda ${r.max as CpitnCode} · ${TN_TEXT[r.tn as string]}` : missing
+      }</div>`;
+    const notes: string[] = [];
+    if (c && c.reassigned) notes.push(`${c.reassigned} osamljen${c.reassigned === 1 ? "i zob pripisan" : "a zoba pripisana"} sosednjemu sekstantu (pravilo WHO).`);
+    if (c && c.validSextants < 6) notes.push(`X = sekstant z manj kot 2 zoboma.`);
+    el.innerHTML = `
+      <div class="cpitn-grid">
+        ${cell(0, "17–14")}${cell(1, "13–23")}${cell(2, "24–27")}
+        ${cell(5, "47–44")}${cell(4, "43–33")}${cell(3, "34–37")}
+      </div>
+      <button type="button" class="btn btn-sm cpitn-rest-btn" id="cpitn-calc-rest-no"${calc.some((v) => v === null) ? "" : " disabled"}>Ostali sekstanti brez kamna</button>
+      <div class="cpitn-result">
+        ${line("CPITN (zobni kamen)", c?.true, c ? "vnesite zobni kamen za vse sekstante z zobmi" : "brez sondiranja")}
+        ${line("Prirejeni CPITN (koda 2 iz aproksimalnega plaka)", c?.modified, "brez sondiranja")}
+        ${notes.length ? `<div class="perio-wound-note">${notes.join(" ")}</div>` : ""}
+      </div>`;
   }
 
   /** PPD bands, furcation counts and tooth counts, under the wound. */
@@ -524,6 +612,10 @@ export class ProbingTabController implements TabController {
     if (f.teethAffected > 0) {
       parts.push(`<div><strong>Razcepišča:</strong> vhodov st. 1: ${f.grade1} · st. 2: ${f.grade2} · st. 3: ${f.grade3}
         · zob s prizadetostjo: ${f.teethAffected}</div>`);
+    }
+    if (p.api || p.sbi) {
+      const share = (x: { teeth: number; of: number; pct: number } | null) => (x ? `${dec(x.pct)} % (${x.teeth} od ${x.of} zob)` : "–");
+      parts.push(`<div><strong>API</strong> (aproksimalni plak, iz VPI): ${share(p.api)} · <strong>SBI</strong> (zobje s krvavitvijo dlesni, iz GBI): ${share(p.sbi)}</div>`);
     }
     const t28 = p.teethPresent28 !== null ? ` · brez tretjih molarjev (28): ${p.teethPresent28} prisotnih, ${p.teethMissing28} manjka` : "";
     parts.push(`<div><strong>Zobje:</strong> ${p.teethPresent} prisotnih${t28}</div>`);

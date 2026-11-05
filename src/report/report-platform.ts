@@ -16,7 +16,8 @@ import {
 } from "../model/demographics";
 import { RESTORATION_BRUSHES, SURFACE_ABBR, summarizeRestorations } from "../model/restorations";
 import { computePerioWound } from "../model/perio-wound";
-import { computePerioSummary, BandCount } from "../model/perio-summary";
+import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summary";
+import { computeCpitn, CpitnResult, CPITN_SEXTANTS } from "../model/cpitn";
 import {
   SCAN_KINDS,
   SCAN_KIND_LABELS,
@@ -111,7 +112,8 @@ export function buildWoundSection(s: ExaminationSession): string {
 export function buildPerioSummarySection(s: ExaminationSession): string {
   const p = computePerioSummary(s);
   const f = p.furcation;
-  if (p.sitesMeasured === 0 && f.teethAffected === 0) return "";
+  const marked = (x: ToothShare | null) => !!x && x.teeth > 0;
+  if (p.sitesMeasured === 0 && f.teethAffected === 0 && !marked(p.api) && !marked(p.sbi)) return "";
   const band = (label: string, x: BandCount) =>
     `<tr><td class="surface-label-cell">${label}</td><td>${x.count}</td><td>${num(x.pct)} %</td></tr>`;
   const ppd =
@@ -131,14 +133,48 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
     ? `<p class="score">Razcepišča: vhodov stopnje 1: <strong>${f.grade1}</strong> · stopnje 2: <strong>${f.grade2}</strong>
       · stopnje 3: <strong>${f.grade3}</strong> · zob s prizadetostjo: <strong>${f.teethAffected}</strong></p>`
     : "";
+  const share = (x: ToothShare | null) => (x ? `<strong>${num(x.pct)} %</strong> (${x.teeth} od ${x.of} zob)` : "–");
+  const apiSbi =
+    p.api || p.sbi
+      ? `<p class="score">API (aproksimalni plak, iz VPI): ${share(p.api)} · SBI (zobje s krvavitvijo dlesni, iz GBI): ${share(p.sbi)}</p>`
+      : "";
   const t28 = p.teethPresent28 !== null ? ` · brez tretjih molarjev (osnova 28): ${p.teethPresent28} prisotnih, ${p.teethMissing28} manjka` : "";
   return `
   <section class="section">
     <h2>Parodontalni povzetek</h2>
     ${ppd}
     ${furc}
+    ${apiSbi}
+    ${buildCpitnBlock(s)}
     <p class="report-note">Zobje: ${p.teethPresent} prisotnih${t28}. Mesta na manjkajočih zobeh in vsadkih niso šteta.</p>
   </section>`;
+}
+
+const TN_TEXT: Record<string, string> = {
+  "TN 0": "TN 0 (ni potrebe)",
+  "TN 1": "TN 1 (navodila za ustno higieno)",
+  "TN 2": "TN 2 (navodila, odstranjevanje oblog in kamna)",
+  "TN 3": "TN 3 (kompleksno zdravljenje)",
+};
+
+function buildCpitnBlock(s: ExaminationSession): string {
+  const c = computeCpitn(s);
+  if (!c) return "";
+  const code = (r: CpitnResult | null, i: number) => (r ? (r.sextants[i] === null ? "X" : String(r.sextants[i])) : "–");
+  const cell = (i: number, label: string) =>
+    `<td><strong>${CPITN_SEXTANTS[i].id}</strong> ${label}<br>pravi ${code(c.true, i)} · prir. ${code(c.modified, i)}</td>`;
+  const person = (r: CpitnResult | null, missing: string) => (r && r.max !== null ? `koda ${r.max}, ${TN_TEXT[r.tn as string]}` : missing);
+  return `
+    <h3>CPITN</h3>
+    <table><tbody>
+      <tr>${cell(0, "17–14")}${cell(1, "13–23")}${cell(2, "24–27")}</tr>
+      <tr>${cell(5, "47–44")}${cell(4, "43–33")}${cell(3, "34–37")}</tr>
+    </tbody></table>
+    <p class="score">CPITN (zobni kamen): <strong>${person(c.true, "zobni kamen ni vnesen za vse sekstante")}</strong>
+      · prirejeni CPITN: <strong>${person(c.modified, "–")}</strong></p>
+    <p class="report-note">Prirejeni CPITN kot kodo 2 vzame aproksimalni plak (API) namesto zobnega kamna, kot v epidemiološki študiji;
+      zato ga ni mogoče neposredno primerjati z objavljenimi raziskavami CPITN. Koda 4 = žep &#8805; 5,5 mm, 3 = 4–5,4 mm;
+      X = sekstant z manj kot 2 zoboma${c.reassigned ? `; osamljeni zobje, pripisani sosednjemu sekstantu (pravilo WHO): ${c.reassigned}` : ""}.</p>`;
 }
 
 // ── 3D scans ──────────────────────────────────────────────────────
