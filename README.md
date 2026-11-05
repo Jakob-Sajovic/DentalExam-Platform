@@ -30,7 +30,7 @@ output from either without changes.
 
 - **Patient data** — date, name, surname, anonymized code, examiner; **exam type** (kontrolni, ortodontski specialistični, kirurški specialistični, začetni, celostni) and an optional exam number
 - **Demographics** — sex, birth date (fills the age), residence, settlement type, statistical region; **dentition** (infant / primary / mixed / permanent) set once per patient drives every chart, index and the 3D landmark list
-- **Anamnesis (Anamneza)** — height and weight (measured or self-reported) with BMI and the ≥25 / ≥30 bands; education as a KLASIUS-SRV category (level and the Marhl study's 1–6 derived); occupation status and job; marital status; smoking (status, cigarettes per day, years, years since quitting) filling FDI Q3; diabetes (type, controlled, optional HbA1c + date, ever measured glucose) filling FDI Q4; each item tagged patient-reported or clinician
+- **Anamnesis (Anamneza)** — height and weight (measured or self-reported) with BMI and the ≥25 / ≥30 bands; education as a KLASIUS-SRV category (level and the Marhl study's 1–6 derived); occupation status and job; marital status; smoking (status, cigarettes per day, years, years since quitting) filling FDI Q3; diabetes (type, controlled, optional HbA1c + date, ever measured glucose) filling FDI Q4; other systemic diseases and pregnancy (yes/no each, Marhl's any-disease flag derived); medication (yes/no, count with 0/1/2+ derived, 15 class boxes with MRONJ and gingival-overgrowth warnings, names and doses, notes); each item tagged patient-reported or clinician
 - **Plaque index (VPI)** and **bleeding index (GBI)** — 4-surface tooth charts, auto-calculated percentages, missing-tooth sync
 - **ICDAS assessment** — 5-surface cross-pattern chart, restoration + caries codes, whole-tooth special codes (missing, implant 90/91, code 60 full crown)
 - **Fillings (Zalivke)** — brush editor over the ICDAS restoration codes
@@ -43,7 +43,7 @@ output from either without changes.
 - **Persistence** — worksheet rows with a split JSON backup (`_json` … `_json_6`), or IndexedDB + `.xlsx` export
 - **PDF reports** — all sections above plus demographics, anamnesis, fillings, wound, periodontal summary and 3D pictures
 
-**Planned next:** the rest of the anamnesis (systemic diseases, medication, oral hygiene), recession/CAL, mobility and staging, a clinical-findings tab (with trismus and xerostomia), an oncology tab for head-and-neck cancer, then telerentgen and photo measurement — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
+**Planned next:** the rest of the anamnesis (oral hygiene and care), recession/CAL, mobility and staging, a clinical-findings tab (with trismus and xerostomia), an oncology tab for head-and-neck cancer, then telerentgen and photo measurement — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
 
 ## Architecture
 
@@ -170,7 +170,7 @@ DentalExam/
       tab-manager.ts         — tab switching & lifecycle
       tab-landing.ts         — session management (new/load/close), takes a SessionStore
       tab-patient.ts         — patient demographics
-      tab-anamnesis.ts       — anamnesis: body, social, smoking, diabetes (fills FDI Q3–4)
+      tab-anamnesis.ts       — anamnesis: body, social, smoking, diabetes (fills FDI Q3–4), diseases, medication
       tab-plaque-bleeding.ts — VPI & GBI charts with missing-tooth buttons
       tab-icdas.ts           — ICDAS assessment with special codes & code 60
       tab-probing.ts         — probing depths & furcation

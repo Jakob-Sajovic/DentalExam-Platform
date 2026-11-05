@@ -22,6 +22,11 @@ import {
   SMOKING_LABELS,
   DIABETES_TYPE_LABELS,
   MEASURE_SOURCE_LABELS,
+  SYSTEMIC_CONDITIONS,
+  SYSTEMIC_LABELS,
+  MEDICATION_CLASSES,
+  MEDICATION_LABELS,
+  MEDICATION_WARNINGS,
   bmiBand,
   computeBmi,
   hasAnamnesis,
@@ -106,6 +111,21 @@ export function buildAnamnesisSection(s: ExaminationSession): string {
     rows.push(["Sladkorna bolezen", parts.join(", ")]);
   }
   if (a.glucoseEverMeasured !== null) rows.push(["Krvni sladkor kdaj izmerjen", a.glucoseEverMeasured ? "Da" : "Ne"]);
+  const yes = SYSTEMIC_CONDITIONS.filter((c) => a.conditions[c] === true).map((c) => SYSTEMIC_LABELS[c]);
+  const no = SYSTEMIC_CONDITIONS.filter((c) => a.conditions[c] === false).map((c) => SYSTEMIC_LABELS[c].toLowerCase());
+  if (yes.length) rows.push(["Sistemske bolezni", yes.join(", ")]);
+  if (no.length) rows.push([yes.length ? "Zanika" : "Sistemske bolezni", no.length === SYSTEMIC_CONDITIONS.length ? "Ne (nobene od naštetih)" : `Ne: ${no.join(", ")}`]);
+  if (a.pregnant !== null) rows.push(["Nosečnost", a.pregnant ? "Da" : "Ne"]);
+  if (a.otherDiseases.trim()) rows.push(["Druge bolezni", a.otherDiseases.trim()]);
+  if (a.medications !== null) {
+    rows.push(["Zdravila", a.medications ? `Da${a.medicationCount !== null ? `, število: ${short(a.medicationCount)}` : ""}` : "Ne"]);
+    const classes = MEDICATION_CLASSES.filter((c) => a.medicationClasses[c]);
+    if (classes.length) {
+      rows.push(["Skupine zdravil", classes.map((c) => MEDICATION_LABELS[c] + (MEDICATION_WARNINGS[c] ? ` (pozor: ${MEDICATION_WARNINGS[c]})` : "")).join(", ")]);
+    }
+    if (a.medicationNames.trim()) rows.push(["Imena in odmerki", a.medicationNames.trim()]);
+  }
+  if (a.medicationNotes.trim()) rows.push(["Opombe o zdravilih", a.medicationNotes.trim()]);
   return `
   <section class="section">
     <h2>Anamneza</h2>

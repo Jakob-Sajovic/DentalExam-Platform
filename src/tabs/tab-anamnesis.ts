@@ -10,6 +10,13 @@ import {
   SMOKING_LABELS,
   DIABETES_TYPE_LABELS,
   MEASURE_SOURCE_LABELS,
+  SYSTEMIC_CONDITIONS,
+  SYSTEMIC_LABELS,
+  MEDICATION_CLASSES,
+  MEDICATION_LABELS,
+  MEDICATION_WARNINGS,
+  MedicationClass,
+  SystemicCondition,
   applyAnamnesisToFdi,
   bmiBand,
   computeBmi,
@@ -53,7 +60,19 @@ const FIELDS: { id: string; key: AnamnesisField; kind: "num" | "text" | "choice"
   { id: "anam-hba1c", key: "hba1cPct", kind: "num" },
   { id: "anam-hba1c-date", key: "hba1cDate", kind: "text" },
   { id: "anam-glucose", key: "glucoseEverMeasured", kind: "flag" },
+  { id: "anam-other-diseases", key: "otherDiseases", kind: "text" },
+  { id: "anam-meds", key: "medications", kind: "flag" },
+  { id: "anam-meds-count", key: "medicationCount", kind: "num" },
+  { id: "anam-meds-names", key: "medicationNames", kind: "text" },
+  { id: "anam-meds-notes", key: "medicationNotes", kind: "text" },
 ];
+
+/** A yes/no row; tapping the chosen answer again clears it. */
+function ynRow(attr: string, value: string, text: string): string {
+  return `<div class="anam-yn-row" data-row="${value}"><span class="anam-yn-label">${text}</span>
+    <button type="button" class="fdi-option-btn" ${attr}="${value}" data-val="1">Da</button>
+    <button type="button" class="fdi-option-btn" ${attr}="${value}" data-val="0">Ne</button></div>`;
+}
 
 /** Marks an item the patient gives (Q-A3); a patient-filled mode comes later. */
 function label(id: string, key: AnamnesisField, text: string, hint = ""): string {
@@ -119,11 +138,38 @@ export class AnamnesisTabController implements TabController {
           ${sel("anam-glucose", "glucoseEverMeasured", "Si je kdaj izmeril/-a krvni sladkor", options(YES_NO))}
         </div>
 
+        <h3 class="anam-heading">Druge sistemske bolezni <span class="anam-src" title="Navede preiskovanec">P</span></h3>
+        <div id="anam-conditions">
+          ${SYSTEMIC_CONDITIONS.map((c) => ynRow("data-cond", c, SYSTEMIC_LABELS[c])).join("")}
+          ${ynRow("data-preg", "pregnant", "Nosečnost")}
+        </div>
+        <button type="button" class="btn btn-sm" id="anam-cond-rest-no" style="margin-top:8px;">Ostale bolezni: ne</button>
+        <div class="form-group" style="margin-top:12px;">${label("anam-other-diseases", "otherDiseases", "Druge bolezni", "(opis)")}
+          <input type="text" id="anam-other-diseases" class="form-input" autocomplete="off" /></div>
+
+        <h3 class="anam-heading">Zdravila</h3>
+        <div class="demo-grid">
+          ${sel("anam-meds", "medications", "Jemlje zdravila", options(YES_NO))}
+          ${num("anam-meds-count", "medicationCount", "Število zdravil", 'min="0" max="50" step="1"')}
+        </div>
+        <div data-field="anam-meds-classes">
+          ${label("anam-med-classes", "medicationClasses", "Skupine zdravil")}
+          <div class="anam-chips" id="anam-med-classes">
+            ${MEDICATION_CLASSES.map((c) => `<button type="button" class="fdi-option-btn" data-med="${c}">${MEDICATION_LABELS[c]}</button>`).join("")}
+          </div>
+          <div id="anam-med-warn" class="anam-warn"></div>
+          <div class="form-group" style="margin-top:12px;" data-field="anam-meds-names">${label("anam-meds-names", "medicationNames", "Imena in odmerki")}
+            <textarea id="anam-meds-names" class="form-input" rows="2"></textarea></div>
+        </div>
+        <div class="form-group">${label("anam-meds-notes", "medicationNotes", "Opombe o zdravilih")}
+          <textarea id="anam-meds-notes" class="form-input" rows="2"></textarea></div>
+
         <div id="anam-fdi" class="perio-summary-box"></div>
         <p class="tab-help-footer">
           Kajenje izpolni vprašanje 3 in sladkorna bolezen vprašanje 4 vprašalnika FDI (HbA1c &lt; 7 % = urejen; brez HbA1c velja odgovor
           »urejen«). Pri kadilcu je za vprašanje 3 potrebno število cigaret na dan. Izobrazba se v tabeli zapiše tudi kot raven
-          KLASIUS-SRV in koda 1–6 (OŠ … podiplomski).
+          KLASIUS-SRV in koda 1–6 (OŠ … podiplomski). Pri boleznih ponoven dotik izbranega odgovora odgovor izbriše;
+          nosečnost se pri moškem spolu ne prikaže.
         </p>
       </div>
     `;
@@ -132,6 +178,25 @@ export class AnamnesisTabController implements TabController {
       const el = this.field<HTMLInputElement>(f.id);
       el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => this.write());
     }
+
+    panel.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
+      if (!btn || !this.session.hasSession()) return;
+      const a = this.session.getAnamnesis();
+      const val = btn.dataset.val === "1";
+      if (btn.dataset.cond) {
+        const c = btn.dataset.cond as SystemicCondition;
+        a.conditions[c] = a.conditions[c] === val ? null : val;
+      } else if (btn.dataset.preg) {
+        a.pregnant = a.pregnant === val ? null : val;
+      } else if (btn.dataset.med) {
+        const c = btn.dataset.med as MedicationClass;
+        a.medicationClasses[c] = !a.medicationClasses[c];
+      } else if (btn.id === "anam-cond-rest-no") {
+        for (const c of SYSTEMIC_CONDITIONS) if (a.conditions[c] === null) a.conditions[c] = false;
+      } else return;
+      this.write();
+    });
   }
 
   private field<T extends HTMLElement>(id: string): T {
@@ -141,7 +206,13 @@ export class AnamnesisTabController implements TabController {
   /** Read the whole form, keep only what the answers ask, and pass smoking/diabetes on to the FDI questionnaire. */
   private write(): void {
     if (!this.session.hasSession()) return;
-    const raw: Record<string, unknown> = {};
+    const a = this.session.getAnamnesis();
+    // Buttons write straight into the model; the form fields are read here
+    const raw: Record<string, unknown> = {
+      conditions: a.conditions,
+      pregnant: this.session.getDemographics().sex === "male" ? null : a.pregnant,
+      medicationClasses: a.medicationClasses,
+    };
     for (const f of FIELDS) {
       const v = this.field<HTMLInputElement>(f.id).value.trim();
       if (f.kind === "num") {
@@ -151,7 +222,6 @@ export class AnamnesisTabController implements TabController {
       else if (f.kind === "choice") raw[f.key] = v || null;
       else raw[f.key] = v;
     }
-    const a = this.session.getAnamnesis();
     Object.assign(a, normalizeAnamnesis(raw as Partial<AnamnesisData>));
     applyAnamnesisToFdi(a, this.session.getFdiQuestionnaire());
     this.session.touch();
@@ -181,10 +251,24 @@ export class AnamnesisTabController implements TabController {
       "anam-hba1c": diabetes === "1",
       "anam-hba1c-date": diabetes === "1",
       "anam-glucose": diabetes !== "1",
+      "anam-meds-count": val("anam-meds") === "1",
+      "anam-meds-classes": val("anam-meds") === "1",
     };
     for (const [id, on] of Object.entries(show)) {
       (this.panel?.querySelector(`[data-field="${id}"]`) as HTMLElement).style.display = on ? "" : "none";
     }
+    (this.panel?.querySelector('[data-row="pregnant"]') as HTMLElement).style.display =
+      this.session.getDemographics().sex === "male" ? "none" : "";
+    this.panel?.querySelectorAll<HTMLElement>("[data-cond], [data-preg]").forEach((b) => {
+      const v = b.dataset.cond ? a.conditions[b.dataset.cond as SystemicCondition] : a.pregnant;
+      b.classList.toggle("selected", v === (b.dataset.val === "1"));
+    });
+    this.panel?.querySelectorAll<HTMLElement>("[data-med]").forEach((b) =>
+      b.classList.toggle("selected", a.medicationClasses[b.dataset.med as MedicationClass])
+    );
+    this.field<HTMLElement>("anam-med-warn").innerHTML = MEDICATION_CLASSES.filter((c) => a.medicationClasses[c] && MEDICATION_WARNINGS[c])
+      .map((c) => `⚠ ${MEDICATION_LABELS[c]}: ${MEDICATION_WARNINGS[c]}`)
+      .join("<br>");
     this.field<HTMLElement>("anam-cpd").previousElementSibling!.firstChild!.textContent =
       smoking === "former" ? "Cigaret na dan (prej)" : "Cigaret na dan";
 

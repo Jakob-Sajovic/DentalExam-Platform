@@ -1,5 +1,6 @@
 /**
- * Anamnesis, part I: body measures, social items, smoking and diabetes.
+ * Anamnesis: body measures, social items, smoking, diabetes and the other
+ * systemic diseases, pregnancy, and medication.
  *
  * - Height and weight, each measured or self-reported; BMI with the ≥ 25 and
  *   ≥ 30 bands derived (plan decision Q-H6).
@@ -8,6 +9,10 @@
  *   codes; occupation also has a free-text job.
  * - Smoking fills FDI question 3 and diabetes FDI question 4, as the
  *   demographics fill questions 1–2.
+ * - Systemic diseases and pregnancy are yes / no / not recorded; Marhl's "any
+ *   systemic disease" flag is derived.
+ * - Medication: yes/no, an entered count with Marhl's 0 / 1 / 2+ derived
+ *   (Q-A1), class boxes (their sum derived), names and doses, notes.
  * - Every item is tagged patient-reported or clinician-entered (Q-A3), for a
  *   later patient-filled mode.
  *
@@ -127,6 +132,51 @@ export const DIABETES_TYPE_LABELS: Record<DiabetesType, string> = {
   unknown: "Ne ve",
 };
 
+// ── Systemic diseases and medication ─────────────────────────────
+
+export type SystemicCondition =
+  | "hypertension" | "hyperlipidaemia" | "cardiovascular" | "rheumatic"
+  | "depression" | "osteoporosis" | "immuneCompromised";
+export const SYSTEMIC_LABELS: Record<SystemicCondition, string> = {
+  hypertension: "Arterijska hipertenzija",
+  hyperlipidaemia: "Hiperlipidemija",
+  cardiovascular: "Bolezni srca in ožilja",
+  rheumatic: "Revmatske bolezni",
+  depression: "Depresija",
+  osteoporosis: "Osteoporoza / osteopenija",
+  immuneCompromised: "Imunska oslabelost (bolezen ali zdravljenje)",
+};
+export const SYSTEMIC_CONDITIONS = Object.keys(SYSTEMIC_LABELS) as SystemicCondition[];
+
+export type MedicationClass =
+  | "antidiabetics" | "antihypertensives" | "statins" | "antidepressants" | "nsaids"
+  | "analgesics" | "anticoagulants" | "ppi" | "thyroid" | "corticosteroids"
+  | "immunosuppressants" | "antiepileptics" | "antiresorptives" | "calciumChannelBlockers" | "other";
+export const MEDICATION_LABELS: Record<MedicationClass, string> = {
+  antidiabetics: "Antidiabetiki",
+  antihypertensives: "Antihipertenzivi",
+  statins: "Statini",
+  antidepressants: "Antidepresivi",
+  nsaids: "NSAR / protivnetna",
+  analgesics: "Analgetiki",
+  anticoagulants: "Antikoagulanti / antiagregacijska",
+  ppi: "Zaviralci protonske črpalke",
+  thyroid: "Zdravila za ščitnico",
+  corticosteroids: "Kortikosteroidi",
+  immunosuppressants: "Imunosupresivi",
+  antiepileptics: "Antiepileptiki",
+  antiresorptives: "Antiresorptivi (bisfosfonati, denosumab)",
+  calciumChannelBlockers: "Kalcijevi antagonisti",
+  other: "Drugo",
+};
+export const MEDICATION_CLASSES = Object.keys(MEDICATION_LABELS) as MedicationClass[];
+
+/** Classes with a direct dental consequence, shown beside the box and in the report. */
+export const MEDICATION_WARNINGS: Partial<Record<MedicationClass, string>> = {
+  antiresorptives: "tveganje za MRONJ (osteonekroza čeljusti)",
+  calciumChannelBlockers: "lahko povzročijo povečanje dlesni",
+};
+
 export type MeasureSource = "measured" | "self";
 export const MEASURE_SOURCE_LABELS: Record<MeasureSource, string> = { measured: "izmerjeno", self: "po navedbi" };
 
@@ -157,6 +207,17 @@ export interface AnamnesisData {
   /** ISO date of the HbA1c */
   hba1cDate: string;
   glucoseEverMeasured: boolean | null;
+  /** Systemic diseases other than diabetes */
+  conditions: Record<SystemicCondition, boolean | null>;
+  pregnant: boolean | null;
+  otherDiseases: string;
+  medications: boolean | null;
+  /** Number of medicines taken, as entered (Q-A1) */
+  medicationCount: number | null;
+  medicationClasses: Record<MedicationClass, boolean>;
+  /** Names and doses, free text */
+  medicationNames: string;
+  medicationNotes: string;
 }
 
 export type AnamnesisField = keyof AnamnesisData;
@@ -173,6 +234,9 @@ export const ANAMNESIS_SOURCE: Record<AnamnesisField, "patient" | "clinician"> =
   diabetes: "patient", diabetesType: "patient", diabetesControlled: "patient",
   hba1cPct: "clinician", hba1cDate: "clinician",
   glucoseEverMeasured: "patient",
+  conditions: "patient", pregnant: "patient", otherDiseases: "patient",
+  medications: "patient", medicationCount: "patient", medicationClasses: "patient", medicationNames: "patient",
+  medicationNotes: "clinician",
 };
 
 export function makeDefaultAnamnesis(): AnamnesisData {
@@ -182,6 +246,11 @@ export function makeDefaultAnamnesis(): AnamnesisData {
     smoking: null, cigarettesPerDay: null, smokingYears: null, yearsSinceQuit: null,
     diabetes: null, diabetesType: null, diabetesControlled: null, hba1cPct: null, hba1cDate: "",
     glucoseEverMeasured: null,
+    conditions: Object.fromEntries(SYSTEMIC_CONDITIONS.map((c) => [c, null])) as Record<SystemicCondition, boolean | null>,
+    pregnant: null, otherDiseases: "",
+    medications: null, medicationCount: null,
+    medicationClasses: Object.fromEntries(MEDICATION_CLASSES.map((c) => [c, false])) as Record<MedicationClass, boolean>,
+    medicationNames: "", medicationNotes: "",
   };
 }
 
@@ -211,6 +280,14 @@ export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined)
   out.hba1cPct = finite(a.hba1cPct);
   if (typeof a.hba1cDate === "string") out.hba1cDate = a.hba1cDate;
   out.glucoseEverMeasured = bool(a.glucoseEverMeasured);
+  for (const c of SYSTEMIC_CONDITIONS) out.conditions[c] = bool(a.conditions?.[c]);
+  out.pregnant = bool(a.pregnant);
+  if (typeof a.otherDiseases === "string") out.otherDiseases = a.otherDiseases;
+  out.medications = bool(a.medications);
+  out.medicationCount = finite(a.medicationCount);
+  for (const c of MEDICATION_CLASSES) out.medicationClasses[c] = a.medicationClasses?.[c] === true;
+  if (typeof a.medicationNames === "string") out.medicationNames = a.medicationNames;
+  if (typeof a.medicationNotes === "string") out.medicationNotes = a.medicationNotes;
   // Follow-up items only stand with the answer that asks them (the tab hides the rest)
   if (out.smoking !== "current" && out.smoking !== "former") {
     out.cigarettesPerDay = null;
@@ -225,13 +302,18 @@ export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined)
   } else {
     out.glucoseEverMeasured = null;
   }
+  if (out.medications !== true) {
+    out.medicationCount = null;
+    for (const c of MEDICATION_CLASSES) out.medicationClasses[c] = false;
+    out.medicationNames = "";
+  }
   return out;
 }
 
 /** True when anything at all was entered. */
 export function hasAnamnesis(a: AnamnesisData): boolean {
   const d = makeDefaultAnamnesis();
-  return (Object.keys(d) as AnamnesisField[]).some((k) => a[k] !== d[k]);
+  return (Object.keys(d) as AnamnesisField[]).some((k) => JSON.stringify(a[k]) !== JSON.stringify(d[k]));
 }
 
 // ── Derived values ────────────────────────────────────────────────
@@ -275,6 +357,28 @@ export function fdiDiabetesFromAnamnesis(a: AnamnesisData): FdiQuestionnaireData
   return a.diabetesControlled ? "well_controlled" : "poorly_controlled";
 }
 
+/**
+ * Marhl's "systemic diseases" flag: 1 with any disease (diabetes included,
+ * pregnancy not) or other diseases written in; 0 when every listed one is
+ * answered no; null otherwise.
+ */
+export function anySystemicDisease(a: AnamnesisData): boolean | null {
+  const answers = [a.diabetes, ...SYSTEMIC_CONDITIONS.map((c) => a.conditions[c])];
+  if (answers.includes(true) || a.otherDiseases.trim()) return true;
+  return answers.every((v) => v === false) ? false : null;
+}
+
+/** Marhl's medication code: 0 none, 1 one, 2 two or more; null without a count. */
+export function medicationBand(a: AnamnesisData): 0 | 1 | 2 | null {
+  if (a.medications === false) return 0;
+  if (a.medications !== true || a.medicationCount === null) return null;
+  return a.medicationCount >= 2 ? 2 : (a.medicationCount as 0 | 1);
+}
+
+export function medicationClassCount(a: AnamnesisData): number {
+  return MEDICATION_CLASSES.filter((c) => a.medicationClasses[c]).length;
+}
+
 /** Pass the anamnesis on to FDI questions 3–4 where it gives an answer. */
 export function applyAnamnesisToFdi(a: AnamnesisData, fdi: FdiQuestionnaireData): void {
   const smoking = fdiSmokingFromAnamnesis(a);
@@ -292,6 +396,8 @@ export const ANAMNESIS_INPUT_COLUMNS = [
   "anam_smoking", "anam_cig_per_day", "anam_smoking_years", "anam_years_since_quit",
   "anam_diabetes", "anam_diabetes_type", "anam_diabetes_controlled", "anam_hba1c_pct", "anam_hba1c_date",
   "anam_glucose_measured",
+  ...SYSTEMIC_CONDITIONS.map((c) => `anam_${c}`), "anam_pregnant", "anam_other_diseases",
+  "anam_meds", "anam_meds_count", ...MEDICATION_CLASSES.map((c) => `anam_med_${c}`), "anam_meds_names", "anam_meds_notes",
 ];
 
 /** Derived, never read back. */
@@ -299,6 +405,7 @@ export const ANAMNESIS_COMPUTED_COLUMNS = [
   "anam_bmi", "anam_bmi_ge25", "anam_bmi_ge30",
   "anam_education_level", "anam_education_marhl", "anam_occupation_marhl", "anam_marital_marhl",
   "anam_fdi_smoking", "anam_fdi_diabetes",
+  "anam_systemic_any", "anam_meds_band", "anam_meds_class_count",
 ];
 
 export const ANAMNESIS_COLUMNS = [...ANAMNESIS_INPUT_COLUMNS, ...ANAMNESIS_COMPUTED_COLUMNS];
@@ -308,18 +415,31 @@ const flag = (v: boolean | null) => (v === true ? 1 : v === false ? 0 : null);
 export function anamnesisRow(s: ExaminationSession): (number | string | null)[] {
   const a = normalizeAnamnesis(s.anamnesis);
   const bmi = computeBmi(a);
-  return [
-    a.heightCm, a.heightSource || "", a.weightKg, a.weightSource || "",
-    a.education || "", a.occupationStatus || "", a.occupation, a.maritalStatus || "",
-    a.smoking || "", a.cigarettesPerDay, a.smokingYears, a.yearsSinceQuit,
-    flag(a.diabetes), a.diabetesType || "", flag(a.diabetesControlled), a.hba1cPct, a.hba1cDate,
-    flag(a.glucoseEverMeasured),
-    bmi, bmi === null ? null : flag(bmi >= 25), bmi === null ? null : flag(bmi >= 30),
-    klasiusLevel(a.education) || "", marhlEducation(a.education),
-    a.occupationStatus ? OCCUPATION_MARHL[a.occupationStatus] : null,
-    a.maritalStatus ? MARITAL_MARHL[a.maritalStatus] : null,
-    fdiSmokingFromAnamnesis(a) || "", fdiDiabetesFromAnamnesis(a) || "",
-  ];
+  const v: Record<string, number | string | null> = {
+    anam_height_cm: a.heightCm, anam_height_source: a.heightSource || "",
+    anam_weight_kg: a.weightKg, anam_weight_source: a.weightSource || "",
+    anam_education_klasius: a.education || "", anam_occupation_status: a.occupationStatus || "",
+    anam_occupation: a.occupation, anam_marital: a.maritalStatus || "",
+    anam_smoking: a.smoking || "", anam_cig_per_day: a.cigarettesPerDay,
+    anam_smoking_years: a.smokingYears, anam_years_since_quit: a.yearsSinceQuit,
+    anam_diabetes: flag(a.diabetes), anam_diabetes_type: a.diabetesType || "",
+    anam_diabetes_controlled: flag(a.diabetesControlled), anam_hba1c_pct: a.hba1cPct, anam_hba1c_date: a.hba1cDate,
+    anam_glucose_measured: flag(a.glucoseEverMeasured),
+    anam_pregnant: flag(a.pregnant), anam_other_diseases: a.otherDiseases,
+    anam_meds: flag(a.medications), anam_meds_count: a.medicationCount,
+    anam_meds_names: a.medicationNames, anam_meds_notes: a.medicationNotes,
+    anam_bmi: bmi, anam_bmi_ge25: bmi === null ? null : flag(bmi >= 25), anam_bmi_ge30: bmi === null ? null : flag(bmi >= 30),
+    anam_education_level: klasiusLevel(a.education) || "", anam_education_marhl: marhlEducation(a.education),
+    anam_occupation_marhl: a.occupationStatus ? OCCUPATION_MARHL[a.occupationStatus] : null,
+    anam_marital_marhl: a.maritalStatus ? MARITAL_MARHL[a.maritalStatus] : null,
+    anam_fdi_smoking: fdiSmokingFromAnamnesis(a) || "", anam_fdi_diabetes: fdiDiabetesFromAnamnesis(a) || "",
+    anam_systemic_any: flag(anySystemicDisease(a)), anam_meds_band: medicationBand(a),
+    anam_meds_class_count: a.medications === true ? medicationClassCount(a) : null,
+  };
+  for (const c of SYSTEMIC_CONDITIONS) v[`anam_${c}`] = flag(a.conditions[c]);
+  // Class boxes: 1/0 once medication is answered yes, empty otherwise
+  for (const c of MEDICATION_CLASSES) v[`anam_med_${c}`] = a.medications === true ? flag(a.medicationClasses[c]) : null;
+  return ANAMNESIS_COLUMNS.map((c) => v[c]);
 }
 
 /** Rebuild from the input columns; `str`/`num` read one cell by column name. */
@@ -347,5 +467,13 @@ export function anamnesisFromRow(str: (name: string) => string, num: (name: stri
     hba1cPct: num("anam_hba1c_pct"),
     hba1cDate: str("anam_hba1c_date"),
     glucoseEverMeasured: flagOf("anam_glucose_measured"),
+    conditions: Object.fromEntries(SYSTEMIC_CONDITIONS.map((c) => [c, flagOf(`anam_${c}`)])) as Record<SystemicCondition, boolean | null>,
+    pregnant: flagOf("anam_pregnant"),
+    otherDiseases: str("anam_other_diseases"),
+    medications: flagOf("anam_meds"),
+    medicationCount: num("anam_meds_count"),
+    medicationClasses: Object.fromEntries(MEDICATION_CLASSES.map((c) => [c, num(`anam_med_${c}`) === 1])) as Record<MedicationClass, boolean>,
+    medicationNames: str("anam_meds_names"),
+    medicationNotes: str("anam_meds_notes"),
   });
 }
