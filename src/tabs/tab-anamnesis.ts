@@ -10,6 +10,8 @@ import {
   SMOKING_LABELS,
   DIABETES_TYPE_LABELS,
   MEASURE_SOURCE_LABELS,
+  FREQUENCY_LABELS,
+  FLUORIDE_LABELS,
   SYSTEMIC_CONDITIONS,
   SYSTEMIC_LABELS,
   MEDICATION_CLASSES,
@@ -65,6 +67,16 @@ const FIELDS: { id: string; key: AnamnesisField; kind: "num" | "text" | "choice"
   { id: "anam-meds-count", key: "medicationCount", kind: "num" },
   { id: "anam-meds-names", key: "medicationNames", kind: "text" },
   { id: "anam-meds-notes", key: "medicationNotes", kind: "text" },
+  { id: "anam-brushing", key: "brushingPerDay", kind: "num" },
+  { id: "anam-fluoride", key: "fluorideToothpaste", kind: "choice" },
+  { id: "anam-mouthwash", key: "mouthwash", kind: "choice" },
+  { id: "anam-idbrush", key: "interdentalBrush", kind: "choice" },
+  { id: "anam-floss", key: "floss", kind: "choice" },
+  { id: "anam-dentist", key: "dentistVisitsPerYear", kind: "num" },
+  { id: "anam-cleanings", key: "cleaningsPerYear", kind: "num" },
+  { id: "anam-perio-before", key: "periodontistBefore", kind: "flag" },
+  { id: "anam-gp", key: "gpVisitsPerYear", kind: "num" },
+  { id: "anam-complaints", key: "complaintYears", kind: "num" },
 ];
 
 /** A yes/no row; tapping the chosen answer again clears it. */
@@ -164,12 +176,29 @@ export class AnamnesisTabController implements TabController {
         <div class="form-group">${label("anam-meds-notes", "medicationNotes", "Opombe o zdravilih")}
           <textarea id="anam-meds-notes" class="form-input" rows="2"></textarea></div>
 
+        <h3 class="anam-heading">Ustna higiena in oskrba</h3>
+        <div class="demo-grid">
+          ${num("anam-brushing", "brushingPerDay", "Umivanje zob na dan", 'min="0" max="5" step="1"')}
+          ${sel("anam-fluoride", "fluorideToothpaste", "Zobna pasta s fluoridom", options(FLUORIDE_LABELS))}
+          ${sel("anam-mouthwash", "mouthwash", "Ustna voda", options(FREQUENCY_LABELS))}
+          ${sel("anam-idbrush", "interdentalBrush", "Medzobna ščetka", options(FREQUENCY_LABELS))}
+          ${sel("anam-floss", "floss", "Zobna nitka", options(FREQUENCY_LABELS))}
+          ${num("anam-dentist", "dentistVisitsPerYear", "Obiski zobozdravnika na leto", 'min="0" max="24" step="0.5"')}
+          <div class="form-group">${label("anam-dentist-need", "dentistOnlyWhenNeeded", "Zobozdravnik")}
+            <button type="button" class="fdi-option-btn" id="anam-dentist-need">Samo ob težavah</button></div>
+          ${num("anam-cleanings", "cleaningsPerYear", "Profesionalna čiščenja na leto", 'min="0" max="12" step="0.5"')}
+          ${sel("anam-perio-before", "periodontistBefore", "Že zdravljen/-a pri parodontologu", options(YES_NO))}
+          ${num("anam-gp", "gpVisitsPerYear", "Obiski družinskega zdravnika na leto", 'min="0" max="52" step="0.5"')}
+          ${num("anam-complaints", "complaintYears", "Trajanje težav (let)", 'min="0" max="90" step="0.5"')}
+        </div>
+
         <div id="anam-fdi" class="perio-summary-box"></div>
         <p class="tab-help-footer">
           Kajenje izpolni vprašanje 3 in sladkorna bolezen vprašanje 4 vprašalnika FDI (HbA1c &lt; 7 % = urejen; brez HbA1c velja odgovor
           »urejen«). Pri kadilcu je za vprašanje 3 potrebno število cigaret na dan. Izobrazba se v tabeli zapiše tudi kot raven
           KLASIUS-SRV in koda 1–6 (OŠ … podiplomski). Pri boleznih ponoven dotik izbranega odgovora odgovor izbriše;
-          nosečnost se pri moškem spolu ne prikaže.
+          nosečnost se pri moškem spolu ne prikaže. Obiske na leto lahko vpišete tudi z decimalko (0,5 = vsako drugo leto);
+          »Samo ob težavah« nadomesti število obiskov zobozdravnika.
         </p>
       </div>
     `;
@@ -192,6 +221,9 @@ export class AnamnesisTabController implements TabController {
       } else if (btn.dataset.med) {
         const c = btn.dataset.med as MedicationClass;
         a.medicationClasses[c] = !a.medicationClasses[c];
+      } else if (btn.id === "anam-dentist-need") {
+        a.dentistOnlyWhenNeeded = !a.dentistOnlyWhenNeeded;
+        if (a.dentistOnlyWhenNeeded) this.field<HTMLInputElement>("anam-dentist").value = "";
       } else if (btn.id === "anam-cond-rest-no") {
         for (const c of SYSTEMIC_CONDITIONS) if (a.conditions[c] === null) a.conditions[c] = false;
       } else return;
@@ -212,6 +244,7 @@ export class AnamnesisTabController implements TabController {
       conditions: a.conditions,
       pregnant: this.session.getDemographics().sex === "male" ? null : a.pregnant,
       medicationClasses: a.medicationClasses,
+      dentistOnlyWhenNeeded: a.dentistOnlyWhenNeeded,
     };
     for (const f of FIELDS) {
       const v = this.field<HTMLInputElement>(f.id).value.trim();
@@ -253,6 +286,7 @@ export class AnamnesisTabController implements TabController {
       "anam-glucose": diabetes !== "1",
       "anam-meds-count": val("anam-meds") === "1",
       "anam-meds-classes": val("anam-meds") === "1",
+      "anam-dentist": !a.dentistOnlyWhenNeeded,
     };
     for (const [id, on] of Object.entries(show)) {
       (this.panel?.querySelector(`[data-field="${id}"]`) as HTMLElement).style.display = on ? "" : "none";
@@ -263,6 +297,7 @@ export class AnamnesisTabController implements TabController {
       const v = b.dataset.cond ? a.conditions[b.dataset.cond as SystemicCondition] : a.pregnant;
       b.classList.toggle("selected", v === (b.dataset.val === "1"));
     });
+    this.field<HTMLElement>("anam-dentist-need").classList.toggle("selected", a.dentistOnlyWhenNeeded);
     this.panel?.querySelectorAll<HTMLElement>("[data-med]").forEach((b) =>
       b.classList.toggle("selected", a.medicationClasses[b.dataset.med as MedicationClass])
     );

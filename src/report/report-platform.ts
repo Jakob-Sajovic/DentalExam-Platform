@@ -27,6 +27,8 @@ import {
   MEDICATION_CLASSES,
   MEDICATION_LABELS,
   MEDICATION_WARNINGS,
+  FREQUENCY_LABELS,
+  FLUORIDE_LABELS,
   bmiBand,
   computeBmi,
   hasAnamnesis,
@@ -126,6 +128,17 @@ export function buildAnamnesisSection(s: ExaminationSession): string {
     if (a.medicationNames.trim()) rows.push(["Imena in odmerki", a.medicationNames.trim()]);
   }
   if (a.medicationNotes.trim()) rows.push(["Opombe o zdravilih", a.medicationNotes.trim()]);
+  if (a.brushingPerDay !== null) rows.push(["Umivanje zob", `${short(a.brushingPerDay)}x na dan`]);
+  if (a.fluorideToothpaste) rows.push(["Zobna pasta s fluoridom", FLUORIDE_LABELS[a.fluorideToothpaste]]);
+  if (a.mouthwash) rows.push(["Ustna voda", FREQUENCY_LABELS[a.mouthwash]]);
+  if (a.interdentalBrush) rows.push(["Medzobna ščetka", FREQUENCY_LABELS[a.interdentalBrush]]);
+  if (a.floss) rows.push(["Zobna nitka", FREQUENCY_LABELS[a.floss]]);
+  if (a.dentistOnlyWhenNeeded) rows.push(["Obiski zobozdravnika", "samo ob težavah"]);
+  else if (a.dentistVisitsPerYear !== null) rows.push(["Obiski zobozdravnika", `${short(a.dentistVisitsPerYear)}x na leto`]);
+  if (a.cleaningsPerYear !== null) rows.push(["Profesionalna čiščenja", `${short(a.cleaningsPerYear)}x na leto`]);
+  if (a.periodontistBefore !== null) rows.push(["Že zdravljen/-a pri parodontologu", a.periodontistBefore ? "Da" : "Ne"]);
+  if (a.gpVisitsPerYear !== null) rows.push(["Obiski družinskega zdravnika", `${short(a.gpVisitsPerYear)}x na leto`]);
+  if (a.complaintYears !== null) rows.push(["Trajanje težav", `${short(a.complaintYears)} let`]);
   return `
   <section class="section">
     <h2>Anamneza</h2>

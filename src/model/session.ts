@@ -339,6 +339,8 @@ export class SessionState {
     const s = this.getSession();
     // Sessions saved before the anamnesis existed (or restored in an older shape)
     if (!s.anamnesis) s.anamnesis = normalizeAnamnesis(null);
+    // ... or saved before a later slice added items
+    else if (Object.keys(makeDefaultAnamnesis()).some((k) => !(k in s.anamnesis!))) s.anamnesis = normalizeAnamnesis(s.anamnesis);
     return s.anamnesis;
   }
 

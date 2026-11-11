@@ -1,6 +1,6 @@
 /**
  * Anamnesis: body measures, social items, smoking, diabetes and the other
- * systemic diseases, pregnancy, and medication.
+ * systemic diseases, pregnancy, medication, and oral hygiene and care.
  *
  * - Height and weight, each measured or self-reported; BMI with the ≥ 25 and
  *   ≥ 30 bands derived (plan decision Q-H6).
@@ -13,6 +13,11 @@
  *   systemic disease" flag is derived.
  * - Medication: yes/no, an entered count with Marhl's 0 / 1 / 2+ derived
  *   (Q-A1), class boxes (their sum derived), names and doses, notes.
+ * - Oral hygiene and care: brushing per day, fluoride toothpaste, mouthwash,
+ *   interdental brushes and floss (Marhl's 0 / 1 / 2 = no / yes / sometimes,
+ *   and the two combined as the epidemiology study asks them), dentist,
+ *   cleaning and family-doctor visits per year (with the epidemiology study's
+ *   visit band), periodontist before, and how long the complaints have lasted.
  * - Every item is tagged patient-reported or clinician-entered (Q-A3), for a
  *   later patient-filled mode.
  *
@@ -177,6 +182,20 @@ export const MEDICATION_WARNINGS: Partial<Record<MedicationClass, string>> = {
   calciumChannelBlockers: "lahko povzročijo povečanje dlesni",
 };
 
+// ── Oral hygiene and care ─────────────────────────────────────────
+
+export type Frequency = "yes" | "no" | "sometimes";
+export const FREQUENCY_LABELS: Record<Frequency, string> = { yes: "Da", no: "Ne", sometimes: "Občasno" };
+/** Marhl's coding of interdental brushes and floss */
+const FREQUENCY_MARHL: Record<Frequency, number> = { no: 0, yes: 1, sometimes: 2 };
+
+export type FluorideAnswer = "yes" | "no" | "unknown";
+export const FLUORIDE_LABELS: Record<FluorideAnswer, string> = { yes: "Da", no: "Ne", unknown: "Ne ve" };
+
+/** The epidemiology study's visit bands (its Q5), spelt as in its dataset. */
+export const VISIT_BANDS = ["< 1x / leto", "1x / leto", ">= 2x / leto", "samo ob tezavah"] as const;
+export type VisitBand = (typeof VISIT_BANDS)[number];
+
 export type MeasureSource = "measured" | "self";
 export const MEASURE_SOURCE_LABELS: Record<MeasureSource, string> = { measured: "izmerjeno", self: "po navedbi" };
 
@@ -218,6 +237,20 @@ export interface AnamnesisData {
   /** Names and doses, free text */
   medicationNames: string;
   medicationNotes: string;
+  brushingPerDay: number | null;
+  fluorideToothpaste: FluorideAnswer | null;
+  mouthwash: Frequency | null;
+  interdentalBrush: Frequency | null;
+  floss: Frequency | null;
+  /** May be a fraction: 0.5 = every two years */
+  dentistVisitsPerYear: number | null;
+  /** Goes to the dentist only when in trouble; then no count */
+  dentistOnlyWhenNeeded: boolean;
+  cleaningsPerYear: number | null;
+  periodontistBefore: boolean | null;
+  gpVisitsPerYear: number | null;
+  /** How long the complaints have lasted, in years */
+  complaintYears: number | null;
 }
 
 export type AnamnesisField = keyof AnamnesisData;
@@ -237,6 +270,9 @@ export const ANAMNESIS_SOURCE: Record<AnamnesisField, "patient" | "clinician"> =
   conditions: "patient", pregnant: "patient", otherDiseases: "patient",
   medications: "patient", medicationCount: "patient", medicationClasses: "patient", medicationNames: "patient",
   medicationNotes: "clinician",
+  brushingPerDay: "patient", fluorideToothpaste: "patient", mouthwash: "patient", interdentalBrush: "patient", floss: "patient",
+  dentistVisitsPerYear: "patient", dentistOnlyWhenNeeded: "patient", cleaningsPerYear: "patient",
+  periodontistBefore: "patient", gpVisitsPerYear: "patient", complaintYears: "patient",
 };
 
 export function makeDefaultAnamnesis(): AnamnesisData {
@@ -251,6 +287,9 @@ export function makeDefaultAnamnesis(): AnamnesisData {
     medications: null, medicationCount: null,
     medicationClasses: Object.fromEntries(MEDICATION_CLASSES.map((c) => [c, false])) as Record<MedicationClass, boolean>,
     medicationNames: "", medicationNotes: "",
+    brushingPerDay: null, fluorideToothpaste: null, mouthwash: null, interdentalBrush: null, floss: null,
+    dentistVisitsPerYear: null, dentistOnlyWhenNeeded: false, cleaningsPerYear: null,
+    periodontistBefore: null, gpVisitsPerYear: null, complaintYears: null,
   };
 }
 
@@ -288,6 +327,17 @@ export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined)
   for (const c of MEDICATION_CLASSES) out.medicationClasses[c] = a.medicationClasses?.[c] === true;
   if (typeof a.medicationNames === "string") out.medicationNames = a.medicationNames;
   if (typeof a.medicationNotes === "string") out.medicationNotes = a.medicationNotes;
+  out.brushingPerDay = finite(a.brushingPerDay);
+  out.fluorideToothpaste = pick(a.fluorideToothpaste, FLUORIDE_LABELS);
+  out.mouthwash = pick(a.mouthwash, FREQUENCY_LABELS);
+  out.interdentalBrush = pick(a.interdentalBrush, FREQUENCY_LABELS);
+  out.floss = pick(a.floss, FREQUENCY_LABELS);
+  out.dentistVisitsPerYear = finite(a.dentistVisitsPerYear);
+  out.dentistOnlyWhenNeeded = a.dentistOnlyWhenNeeded === true;
+  out.cleaningsPerYear = finite(a.cleaningsPerYear);
+  out.periodontistBefore = bool(a.periodontistBefore);
+  out.gpVisitsPerYear = finite(a.gpVisitsPerYear);
+  out.complaintYears = finite(a.complaintYears);
   // Follow-up items only stand with the answer that asks them (the tab hides the rest)
   if (out.smoking !== "current" && out.smoking !== "former") {
     out.cigarettesPerDay = null;
@@ -307,6 +357,7 @@ export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined)
     for (const c of MEDICATION_CLASSES) out.medicationClasses[c] = false;
     out.medicationNames = "";
   }
+  if (out.dentistOnlyWhenNeeded) out.dentistVisitsPerYear = null;
   return out;
 }
 
@@ -379,6 +430,28 @@ export function medicationClassCount(a: AnamnesisData): number {
   return MEDICATION_CLASSES.filter((c) => a.medicationClasses[c]).length;
 }
 
+/**
+ * The epidemiology study's band of visits per year: under 1, 1 (up to but
+ * not including 2), 2 or more; "only when in trouble" is its own band.
+ */
+export function visitBand(perYear: number | null, onlyWhenNeeded = false): VisitBand | null {
+  if (onlyWhenNeeded) return "samo ob tezavah";
+  if (perYear === null) return null;
+  return perYear < 1 ? "< 1x / leto" : perYear < 2 ? "1x / leto" : ">= 2x / leto";
+}
+
+/**
+ * Interdental brush and floss as one question (as the epidemiology study
+ * asks it): yes if either is yes, sometimes if either is sometimes, no only
+ * when both are no; null while that is undecided.
+ */
+export function interdentalAny(a: AnamnesisData): Frequency | null {
+  const both = [a.interdentalBrush, a.floss];
+  if (both.includes("yes")) return "yes";
+  if (both.includes("sometimes")) return "sometimes";
+  return both.every((v) => v === "no") ? "no" : null;
+}
+
 /** Pass the anamnesis on to FDI questions 3–4 where it gives an answer. */
 export function applyAnamnesisToFdi(a: AnamnesisData, fdi: FdiQuestionnaireData): void {
   const smoking = fdiSmokingFromAnamnesis(a);
@@ -398,6 +471,9 @@ export const ANAMNESIS_INPUT_COLUMNS = [
   "anam_glucose_measured",
   ...SYSTEMIC_CONDITIONS.map((c) => `anam_${c}`), "anam_pregnant", "anam_other_diseases",
   "anam_meds", "anam_meds_count", ...MEDICATION_CLASSES.map((c) => `anam_med_${c}`), "anam_meds_names", "anam_meds_notes",
+  "anam_brushing_per_day", "anam_fluoride_paste", "anam_mouthwash", "anam_interdental_brush", "anam_floss",
+  "anam_dentist_per_year", "anam_dentist_only_when_needed", "anam_cleanings_per_year", "anam_periodontist_before",
+  "anam_gp_per_year", "anam_complaint_years",
 ];
 
 /** Derived, never read back. */
@@ -406,11 +482,14 @@ export const ANAMNESIS_COMPUTED_COLUMNS = [
   "anam_education_level", "anam_education_marhl", "anam_occupation_marhl", "anam_marital_marhl",
   "anam_fdi_smoking", "anam_fdi_diabetes",
   "anam_systemic_any", "anam_meds_band", "anam_meds_class_count",
+  "anam_mouthwash_marhl", "anam_interdental_brush_marhl", "anam_floss_marhl", "anam_interdental_any_marhl",
+  "anam_dentist_band", "anam_gp_band",
 ];
 
 export const ANAMNESIS_COLUMNS = [...ANAMNESIS_INPUT_COLUMNS, ...ANAMNESIS_COMPUTED_COLUMNS];
 
 const flag = (v: boolean | null) => (v === true ? 1 : v === false ? 0 : null);
+const marhlFrequency = (v: Frequency | null) => (v ? FREQUENCY_MARHL[v] : null);
 
 export function anamnesisRow(s: ExaminationSession): (number | string | null)[] {
   const a = normalizeAnamnesis(s.anamnesis);
@@ -435,6 +514,15 @@ export function anamnesisRow(s: ExaminationSession): (number | string | null)[] 
     anam_fdi_smoking: fdiSmokingFromAnamnesis(a) || "", anam_fdi_diabetes: fdiDiabetesFromAnamnesis(a) || "",
     anam_systemic_any: flag(anySystemicDisease(a)), anam_meds_band: medicationBand(a),
     anam_meds_class_count: a.medications === true ? medicationClassCount(a) : null,
+    anam_brushing_per_day: a.brushingPerDay, anam_fluoride_paste: a.fluorideToothpaste || "",
+    anam_mouthwash: a.mouthwash || "", anam_interdental_brush: a.interdentalBrush || "", anam_floss: a.floss || "",
+    anam_dentist_per_year: a.dentistVisitsPerYear, anam_dentist_only_when_needed: a.dentistOnlyWhenNeeded ? 1 : null,
+    anam_cleanings_per_year: a.cleaningsPerYear, anam_periodontist_before: flag(a.periodontistBefore),
+    anam_gp_per_year: a.gpVisitsPerYear, anam_complaint_years: a.complaintYears,
+    anam_mouthwash_marhl: marhlFrequency(a.mouthwash), anam_interdental_brush_marhl: marhlFrequency(a.interdentalBrush),
+    anam_floss_marhl: marhlFrequency(a.floss), anam_interdental_any_marhl: marhlFrequency(interdentalAny(a)),
+    anam_dentist_band: visitBand(a.dentistVisitsPerYear, a.dentistOnlyWhenNeeded) || "",
+    anam_gp_band: visitBand(a.gpVisitsPerYear) || "",
   };
   for (const c of SYSTEMIC_CONDITIONS) v[`anam_${c}`] = flag(a.conditions[c]);
   // Class boxes: 1/0 once medication is answered yes, empty otherwise
@@ -475,5 +563,16 @@ export function anamnesisFromRow(str: (name: string) => string, num: (name: stri
     medicationClasses: Object.fromEntries(MEDICATION_CLASSES.map((c) => [c, num(`anam_med_${c}`) === 1])) as Record<MedicationClass, boolean>,
     medicationNames: str("anam_meds_names"),
     medicationNotes: str("anam_meds_notes"),
+    brushingPerDay: num("anam_brushing_per_day"),
+    fluorideToothpaste: str("anam_fluoride_paste") as FluorideAnswer,
+    mouthwash: str("anam_mouthwash") as Frequency,
+    interdentalBrush: str("anam_interdental_brush") as Frequency,
+    floss: str("anam_floss") as Frequency,
+    dentistVisitsPerYear: num("anam_dentist_per_year"),
+    dentistOnlyWhenNeeded: num("anam_dentist_only_when_needed") === 1,
+    cleaningsPerYear: num("anam_cleanings_per_year"),
+    periodontistBefore: flagOf("anam_periodontist_before"),
+    gpVisitsPerYear: num("anam_gp_per_year"),
+    complaintYears: num("anam_complaint_years"),
   });
 }
