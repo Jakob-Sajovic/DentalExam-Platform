@@ -1,8 +1,7 @@
 import { TabController } from "./tab-manager";
-import { fdiBleedingFromBop } from "../model/perio-summary";
+import { fdiBleedingFromBop, fdiProbingDepthFromProbing } from "../model/perio-summary";
 import { SessionState } from "../model/session";
-import { FdiQuestionnaireData, PBSurface, ProbingSite } from "../model/types";
-import { PROBING_ALL_SITES } from "../model/constants";
+import { FdiQuestionnaireData, PBSurface } from "../model/types";
 import { sessionTeeth } from "../model/dentition";
 import { isToothMissing } from "../model/tooth-status";
 
@@ -104,7 +103,7 @@ export class FdiTabController implements TabController {
           <input type="text" id="fdi-country" class="form-input" placeholder="npr. Slovenija" />
         </div>
         <p class="tab-help-footer">
-          Kliknite »Samodejni izračun« za izpolnitev vprašanj 5–8 na podlagi podatkov iz zavihkov VPI/GBI in Globine sondiranja. Vprašanje 7 se izračuna iz krvavitve ob sondiranju (BOP); brez sondiranja ostane neodgovorjeno.
+          Kliknite »Samodejni izračun« za izpolnitev vprašanj 5–8 na podlagi podatkov iz zavihkov VPI/GBI in Globine sondiranja. Vprašanje 7 se izračuna iz krvavitve ob sondiranju (BOP), vprašanje 8 iz izmerjenih globin; brez sondiranja ostaneta neodgovorjeni.
         </p>
       </div>
     `;
@@ -273,32 +272,8 @@ export class FdiTabController implements TabController {
     return fdiBleedingFromBop(this.session.getSession());
   }
 
-  private calcProbingDepth(): "lt4" | "4to5" | "localized_gt5" | "generalized_gt5" {
-    const probing = this.session.getProbing();
-    let maxDepth = 0;
-    let teethWithGt5 = 0;
-    let presentTeeth = 0;
-
-    for (const t of sessionTeeth(this.session.getSession())) {
-      const td = probing[t];
-      if (!td.present) continue;
-      presentTeeth++;
-      let toothHasGt5 = false;
-
-      for (const site of PROBING_ALL_SITES) {
-        const v = td[site as ProbingSite];
-        if (v !== null && v > maxDepth) maxDepth = v;
-        if (v !== null && v > 5) toothHasGt5 = true;
-      }
-      if (toothHasGt5) teethWithGt5++;
-    }
-
-    if (maxDepth < 4) return "lt4";
-    if (maxDepth <= 5) return "4to5";
-
-    // > 5mm exists; localized vs generalized (threshold: 30% of present teeth)
-    const pctGt5 = presentTeeth > 0 ? (teethWithGt5 / presentTeeth) * 100 : 0;
-    if (pctGt5 < 30) return "localized_gt5";
-    return "generalized_gt5";
+  /** Null when no depth was measured. */
+  private calcProbingDepth(): "lt4" | "4to5" | "localized_gt5" | "generalized_gt5" | null {
+    return fdiProbingDepthFromProbing(this.session.getSession());
   }
 }

@@ -36,7 +36,7 @@ output from either without changes.
 - **Fillings (Zalivke)** — brush editor over the ICDAS restoration codes
 - **Probing depths** — 6 sites per tooth, BOP, furcation per entrance, colour-coded charts; **periodontal wound** by the Skalerič 2012 method (total, inflammatory burden, bleeding wound); **periodontal summaries** (PPD mean/max, sites by band <4 / 4–<6 / ≥6 plus ≥5 and ≥5.5 mm, furcation entrances by grade, teeth present also on the 28-tooth basis); **API, SBI and CPITN** (true, with calculus per sextant, and the epidemiology study's modified version)
 - **Radiographs (RTG)** — composite or partial mode with tooth-range picker per film and radiographic opinion
-- **Root caries**, **notes**, **FDI questionnaire** (Q1–2 from demographics, Q3–4 from the anamnesis, Q5–8 auto-calculated; Q7 from BOP), **OHIP-49**
+- **Root caries**, **notes**, **FDI questionnaire** (Q1–2 from demographics, Q3–4 from the anamnesis, Q5–8 auto-calculated; Q7 from BOP, Q7–8 unanswered without probing), **OHIP-49**
 - **3D scans** (standalone app only) — Artec head scans and TRIOS intraoral scans in a three.js viewer; landmark lists by dentition and cleft taken from the group's studies (head list still a placeholder); distances, angles, point-to-line and occlusal-frame bite measures, drawn as coloured lines; FDI **tooth labels** linked with missing teeth; **linked points** shared between the jaw and bite panels; mesh files stay on the device (IndexedDB, SHA-256)
 - **Report pictures** — fixed views of each scan with the visible points, lines and tooth labels, retaken automatically
 - **Examination bundle (.dentx)** — one file with the workbook and all scan files, optional AES-256 password

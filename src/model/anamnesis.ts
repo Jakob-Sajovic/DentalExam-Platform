@@ -90,7 +90,8 @@ export const MARHL_EDUCATION_LABELS: Record<number, string> = {
 /**
  * Marhl's 1–6 from a KLASIUS-SRV category: primary (complete or not) 1;
  * levels 3–5 2; 6/1 3; professional higher education (6/2 except the
- * university first cycle) 4; university first cycle and level 7 5; level 8 6.
+ * university first cycle) 4; university first cycle and level 7 5, except the
+ * Bologna master (17003) 6; level 8 6. Confirmed by Jakob 2026-11-11.
  */
 export function marhlEducation(code: string | null): number | null {
   const level = klasiusLevel(code);
@@ -99,7 +100,7 @@ export function marhlEducation(code: string | null): number | null {
   if (level === "3" || level === "4" || level === "5") return 2;
   if (level === "6/1") return 3;
   if (level === "6/2") return code === "16204" ? 5 : 4;
-  if (level === "7") return 5;
+  if (level === "7") return code === "17003" ? 6 : 5;
   return 6;
 }
 

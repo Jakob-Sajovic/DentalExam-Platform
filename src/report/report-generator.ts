@@ -40,7 +40,7 @@ import {
 import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/tooth-outlines";
 import { isImplantTooth, isToothMissing } from "../model/tooth-status";
 import { examText, examFileTag } from "../model/exam";
-import { fdiBleedingFromBop } from "../model/perio-summary";
+import { fdiBleedingFromBop, fdiProbingDepthFromProbing } from "../model/perio-summary";
 import { fdiDiabetesFromAnamnesis, fdiSmokingFromAnamnesis, normalizeAnamnesis } from "../model/anamnesis";
 import { ChartJaw, ToothSlot, chartJaws, sessionDentition, sessionTeeth } from "../model/dentition";
 import {
@@ -855,28 +855,8 @@ function autoCalcFdi(s: ExaminationSession): FdiQuestionnaireData {
   // Q7 - Bleeding on probing, from BOP (no GBI fallback)
   if (fdi.bleeding === null) fdi.bleeding = fdiBleedingFromBop(s);
 
-  // Q8 - Probing depth
-  if (fdi.probingDepth === null && s.probing) {
-    let maxDepth = 0, teethGt5 = 0, presentTeeth = 0;
-    for (const t of sessionTeeth(s)) {
-      const td = s.probing[t];
-      if (!td.present) continue;
-      presentTeeth++;
-      let hasGt5 = false;
-      for (const site of PROBING_ALL_SITES) {
-        const v = td[site as ProbingSite];
-        if (v !== null && v > maxDepth) maxDepth = v;
-        if (v !== null && v > 5) hasGt5 = true;
-      }
-      if (hasGt5) teethGt5++;
-    }
-    if (maxDepth < 4) fdi.probingDepth = "lt4";
-    else if (maxDepth <= 5) fdi.probingDepth = "4to5";
-    else {
-      const pctGt5 = presentTeeth > 0 ? (teethGt5 / presentTeeth) * 100 : 0;
-      fdi.probingDepth = pctGt5 < 30 ? "localized_gt5" : "generalized_gt5";
-    }
-  }
+  // Q8 - Probing depth (stays unanswered when no depth was measured)
+  if (fdi.probingDepth === null) fdi.probingDepth = fdiProbingDepthFromProbing(s);
 
   return fdi;
 }

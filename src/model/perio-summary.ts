@@ -158,6 +158,34 @@ export function fdiBleedingFromBop(s: ExaminationSession): "lt10" | "10to50" | "
 }
 
 /**
+ * FDI Q8 from the probing depths: the deepest site, and above 5 mm whether
+ * such teeth are under 30 % of the probed-on teeth (localised) or not.
+ * Null when no depth was measured, so an unprobed mouth is not read as healthy.
+ */
+export function fdiProbingDepthFromProbing(s: ExaminationSession): "lt4" | "4to5" | "localized_gt5" | "generalized_gt5" | null {
+  if (!s.probing) return null;
+  let measured = 0, maxDepth = 0, teethGt5 = 0, presentTeeth = 0;
+  for (const t of sessionTeeth(s)) {
+    const pd = s.probing[t];
+    if (!pd.present) continue;
+    presentTeeth++;
+    let hasGt5 = false;
+    for (const site of PROBING_ALL_SITES) {
+      const v = pd[site];
+      if (v === null || v === undefined) continue;
+      measured++;
+      if (v > maxDepth) maxDepth = v;
+      if (v > 5) hasGt5 = true;
+    }
+    if (hasGt5) teethGt5++;
+  }
+  if (!measured) return null;
+  if (maxDepth < 4) return "lt4";
+  if (maxDepth <= 5) return "4to5";
+  return (teethGt5 / presentTeeth) * 100 < 30 ? "localized_gt5" : "generalized_gt5";
+}
+
+/**
  * The legacy per-tooth `probing_<t>_furcation` value (Q-X3): the highest
  * furcation entrance grade on a present molar, otherwise what the tooth held.
  */

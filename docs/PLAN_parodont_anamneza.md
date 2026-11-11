@@ -153,6 +153,8 @@ Questions: Q-C2 HNC as its own tab vs a section of Klinični izvid; Q-C3 exam ty
 | Q-S4 | Recession **may be negative** (−5…+15 mm) |
 | Staging UI | Panel on the **probing tab** under the summaries |
 | Q-X1 | FDI Q7 **from BOP** (changelog note) |
+| Q-X1b | FDI Q8 **stays unanswered when no depth is measured** (was "< 4 mm"); decided 2026-11-11 |
+| Education | KLASIUS → Marhl 1–6 confirmed 2026-11-11: 16204 and level 7 → 5, **Bologna master 17003 → 6**, rest of 6/2 → 4 |
 | Q-X2 | **API, SBI-like %, CPITN, and calculus per sextant** (true CPITN when calculus is recorded; plaque-based modified CPITN always, for the epidemiology study) |
 | Q-X3 | Legacy per-tooth furcation column **filled with the highest entrance grade** |
 | Q-C1 | Findings **mixed**: per tooth for fracture, non-vital, wear 0–3, inadequate prosthetics; per patient for the rest |
