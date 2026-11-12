@@ -11,6 +11,8 @@ import { RESTORATION_LABELS } from "../model/constants";
 import {
   SEX_LABELS,
   SETTLEMENT_LABELS,
+  SURS_SETTLEMENT_TYPE_LABELS,
+  DEGURBA_LABELS,
   effectiveAge,
   formatAge,
   normalizeDemographics,
@@ -72,8 +74,11 @@ export function buildDemographicsMeta(s: ExaminationSession): string {
   if (d.sex) items.push(["Spol:", SEX_LABELS[d.sex]]);
   if (age !== null) items.push(["Starost:", formatAge(age)]);
   if (d.residence) items.push(["Kraj bivanja:", d.residence]);
+  if (d.municipality) items.push(["Občina:", d.municipality]);
   if (d.settlement) items.push(["Okolje:", SETTLEMENT_LABELS[d.settlement]]);
   if (d.region) items.push(["Statistična regija:", d.region]);
+  if (d.sursType) items.push(["Tip naselja:", SURS_SETTLEMENT_TYPE_LABELS[d.sursType]]);
+  if (d.degurba) items.push(["Stopnja urbanizacije:", DEGURBA_LABELS[d.degurba]]);
   return items.map(([k, v]) => `<span><strong>${k}</strong> ${esc(v)}</span>`).join("");
 }
 

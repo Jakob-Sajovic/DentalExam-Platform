@@ -353,6 +353,19 @@ to določa zobe na vseh kartah (VPI/GBI, ICDAS, globine, zalivke) in seznam toč
 svojimi stalnimi nasledniki. Vnesite še spol, datum rojstva ali starost (datum rojstva izpolni starost na današnji dan,
 sama starost pa datuma rojstva ne), kraj bivanja, okolje (mesto, predmestje, podeželje) in statistično regijo. Spol in starost izpolnita tudi prvi dve vprašanji vprašalnika FDI, spol pa določa tabelo
 za izračun parodontalne rane na zavihku <em>Globine</em>. Vse se izpiše v glavi poročila.</p>
+<p><strong>Kraj bivanja</strong> je iskalno polje: po dveh vpisanih črkah se pokaže seznam naselij Slovenije (tudi brez
+šumnikov, npr. »crnomelj«), ob imenu sta občina in statistična regija, ker ima več naselij isto ime. Izbira naselja
+izpolni <strong>občino</strong>, <strong>statistično regijo</strong>, <strong>stopnjo urbanizacije občine</strong> (DEGURBA:
+gosto poseljeno območje, območje srednje gostote, redko poseljeno območje) in <strong>tip naselja</strong>; vse lahko popravite. Pod poljem piše, ali je kraj
+izbran s seznama (s šifro naselja) ali vpisan prosto. Kraj v tujini vpišite prosto in izberite regijo »Tujina«.
+<strong>Tip naselja (SURS)</strong> ima pet razredov in je ob vsakem naselju v seznamu. Aplikacija ga izračuna iz podatkov za leto 2026:
+Ljubljana; mesta z vsaj 10.000 prebivalci; večja urbana naselja (na seznamu mestnih naselij SURS, 3.000–9.999 prebivalcev);
+manjša urbana naselja (na tem seznamu, pod 3.000); neurbana naselja (vsa druga). SURS meje med manjšimi in večjimi urbanimi
+naselji ne objavlja; 3.000 prebivalcev je prvi kriterij SURS za mestno naselje in zakonski prag za mesto. Ker se število prebivalcev
+spreminja, se tip s časom lahko spremeni; izvoz zato zapiše tudi leto podatkov (<code>demo_settlement_data_year</code>), seznam pa
+bo treba ob novih podatkih SURS posodobiti. Seznam deluje tudi brez povezave. Vir: SURS (naselja, občine in prebivalstvo
+1. 1. 2026, seznam mestnih naselij), Eurostat (statistična regija in stopnja urbanizacije občin, LAU 2024); podatki so združeni
+v eno tabelo, tip naselja je preračun.</p>
 
 <h3>Parodontalni povzetek</h3>
 <p>Pod kartami na zavihku <em>Globine</em> aplikacija sproti izračuna povprečno in največjo globino sondiranja ter

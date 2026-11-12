@@ -387,6 +387,8 @@ export class SessionState {
         dentition: stage === "infant" ? "infant" : stage === "deciduous" ? "primary" : "permanent",
       });
     }
+    // Sessions saved before the settlement lookup: add its fields
+    if (s.demographics.municipality === undefined) s.demographics = normalizeDemographics(s.demographics);
     return s.demographics;
   }
 

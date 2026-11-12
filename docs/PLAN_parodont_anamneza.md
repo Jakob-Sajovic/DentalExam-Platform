@@ -1,6 +1,6 @@
 # Plan: periodontal summaries, recession/mobility/staging, clinical findings, anamnesis
 
-Status: **decided in the grill-me session (2026-11-05)**; slices below are the build order. Slices 1–4 built 2026-11-05; slice 5 built 2026-11-10.
+Status: **decided in the grill-me session (2026-11-05)**; slices below are the build order. Slices 1–4 built 2026-11-05; slice 5 built 2026-11-10; slice 6 built 2026-11-11/12 (SURS settlement type computed from 2026 population and SURS's urban-settlement list, split at 3,000 — rule agreed with Jakob; the list is a 2026 snapshot to be rebuilt yearly).
 Scope agreed by Jakob: groups 1–4 from the Marhl study, medication with class
 checkboxes plus free-text names/notes; checked against two more study folders.
 

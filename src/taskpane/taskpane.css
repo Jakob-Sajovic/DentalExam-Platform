@@ -1767,3 +1767,34 @@ tr.furc-disabled {
 .cpitn-calc-btn.yes { background: #fff3e0; border-color: #ffb74d; font-weight: 600; }
 .cpitn-rest-btn { margin-top: 8px; min-height: 44px; }
 .cpitn-result { margin-top: 8px; font-size: 13px; line-height: 1.5; }
+
+/* Type-ahead list under a text field (settlement lookup) */
+.typeahead { position: relative; }
+.typeahead-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  max-height: 264px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #8a8886;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+.typeahead-item {
+  min-height: 44px;
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: pointer;
+  border-bottom: 1px solid #edebe9;
+}
+.typeahead-item:last-child { border-bottom: none; }
+.typeahead-item:hover, .typeahead-item.active { background: #e0f2f1; }
+.typeahead-name { font-size: 14px; color: #323130; }
+.typeahead-sub { font-size: 12px; color: #605e5c; }
+.typeahead-note { position: sticky; bottom: 0; padding: 6px 12px; font-size: 11px; color: #605e5c; background: #f3f2f1; border-top: 1px solid #edebe9; }

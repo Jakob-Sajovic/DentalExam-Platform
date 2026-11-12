@@ -15,6 +15,35 @@ export const SEX_LABELS: Record<Sex, string> = { male: "Moški", female: "Žensk
 export type Settlement = "urban" | "suburban" | "rural";
 export const SETTLEMENT_LABELS: Record<Settlement, string> = { urban: "Mesto", suburban: "Predmestje", rural: "Podeželje" };
 
+/**
+ * SURS settlement type, as the epidemiology study records it (the five
+ * strata of SURS's person samples). Stored under these exact labels.
+ * A settlement picked from the list gets it computed (sursTypeOf in
+ * settlements.ts); it stays editable.
+ */
+export const SURS_SETTLEMENT_TYPES = [
+  "NEURBANA NASELJA",
+  "MANJŠA URBANA NASELJA",
+  "VEČJA URBANA NASELJA",
+  "MESTA Z VSAJ 10.000 PREBIVALCI",
+  "LJUBLJANA",
+] as const;
+export type SursSettlementType = (typeof SURS_SETTLEMENT_TYPES)[number];
+export const SURS_SETTLEMENT_TYPE_LABELS: Record<SursSettlementType, string> = {
+  "NEURBANA NASELJA": "Neurbana naselja",
+  "MANJŠA URBANA NASELJA": "Manjša urbana naselja",
+  "VEČJA URBANA NASELJA": "Večja urbana naselja",
+  "MESTA Z VSAJ 10.000 PREBIVALCI": "Mesta z vsaj 10.000 prebivalci",
+  LJUBLJANA: "Ljubljana",
+};
+
+/** Eurostat degree of urbanisation (DEGURBA) of the municipality, with the epidemiology study's wording. */
+export const DEGURBA_LABELS: Record<number, string> = {
+  1: "gosto poseljeno območje",
+  2: "območje srednje gostote",
+  3: "redko poseljeno območje",
+};
+
 /** Statistical regions of Slovenia (SURS, SKTE-3), plus abroad. */
 export const STAT_REGIONS = [
   "Pomurska",
@@ -42,16 +71,28 @@ export interface DemographicsData {
    * or typed by hand; an age alone never fills in a birth date.
    */
   ageYears: number | null;
-  /** Town or settlement (kraj bivanja). */
+  /** Town or settlement (kraj bivanja): picked from the SURS list or free text. */
   residence: string;
+  /** SURS settlement code (6 digits) while the residence is the one picked from the list; "" otherwise. */
+  settlementCode: string;
+  /** Year of the settlement list the pick was made from (its population decides the settlement type); "" otherwise. */
+  settlementDataYear: string;
+  /** Občina: filled in from the list, editable. */
+  municipality: string;
   settlement: Settlement | null;
   region: StatRegion | null;
+  sursType: SursSettlementType | null;
+  /** DEGURBA 1–3: filled in from the list, editable. */
+  degurba: number | null;
   /** Which teeth every chart shows. */
   dentition: Dentition;
 }
 
 export function makeDefaultDemographics(): DemographicsData {
-  return { sex: null, birthDate: "", ageYears: null, residence: "", settlement: null, region: null, dentition: "permanent" };
+  return {
+    sex: null, birthDate: "", ageYears: null, residence: "", settlementCode: "", settlementDataYear: "", municipality: "",
+    settlement: null, region: null, sursType: null, degurba: null, dentition: "permanent",
+  };
 }
 
 export function normalizeDemographics(d: Partial<DemographicsData> | null | undefined): DemographicsData {
@@ -63,6 +104,11 @@ export function normalizeDemographics(d: Partial<DemographicsData> | null | unde
   if (typeof d.residence === "string") out.residence = d.residence;
   if (d.settlement && d.settlement in SETTLEMENT_LABELS) out.settlement = d.settlement;
   if (d.region && (STAT_REGIONS as readonly string[]).includes(d.region)) out.region = d.region;
+  if (typeof d.settlementCode === "string" && /^\d{6}$/.test(d.settlementCode)) out.settlementCode = d.settlementCode;
+  if (out.settlementCode && typeof d.settlementDataYear === "string" && /^\d{4}$/.test(d.settlementDataYear)) out.settlementDataYear = d.settlementDataYear;
+  if (typeof d.municipality === "string") out.municipality = d.municipality;
+  if (d.sursType && (SURS_SETTLEMENT_TYPES as readonly string[]).includes(d.sursType)) out.sursType = d.sursType;
+  if (d.degurba === 1 || d.degurba === 2 || d.degurba === 3) out.degurba = d.degurba;
   out.dentition = normalizeDentition(d.dentition);
   return out;
 }

@@ -29,7 +29,7 @@ output from either without changes.
 ## Features
 
 - **Patient data** — date, name, surname, anonymized code, examiner; **exam type** (kontrolni, ortodontski specialistični, kirurški specialistični, začetni, celostni) and an optional exam number
-- **Demographics** — sex, birth date (fills the age), residence, settlement type, statistical region; **dentition** (infant / primary / mixed / permanent) set once per patient drives every chart, index and the 3D landmark list
+- **Demographics** — sex, birth date (fills the age), residence, settlement type, statistical region; **dentition** (infant / primary / mixed / permanent) set once per patient drives every chart, index and the 3D landmark list; **"Kraj bivanja" is a type-ahead over the SURS list of 6,039 settlements** that fills in the občina, the statistical region and the municipality's degree of urbanisation (DEGURBA), and the SURS settlement type (5 levels, computed from the list year's population and SURS's urban-settlement list, split at 3,000), all editable, with free text kept for places abroad
 - **Anamnesis (Anamneza)** — height and weight (measured or self-reported) with BMI and the ≥25 / ≥30 bands; education as a KLASIUS-SRV category (level and the Marhl study's 1–6 derived); occupation status and job; marital status; smoking (status, cigarettes per day, years, years since quitting) filling FDI Q3; diabetes (type, controlled, optional HbA1c + date, ever measured glucose) filling FDI Q4; other systemic diseases and pregnancy (yes/no each, Marhl's any-disease flag derived); medication (yes/no, count with 0/1/2+ derived, 15 class boxes with MRONJ and gingival-overgrowth warnings, names and doses, notes); oral hygiene and care (brushing per day, fluoride toothpaste, mouthwash, interdental brush and floss with Marhl's 0/1/2 and the two combined, dentist and family-doctor visits per year with the epidemiology study's bands and an "only when in trouble" answer, professional cleanings, periodontist before, complaint duration); each item tagged patient-reported or clinician
 - **Plaque index (VPI)** and **bleeding index (GBI)** — 4-surface tooth charts, auto-calculated percentages, missing-tooth sync
 - **ICDAS assessment** — 5-surface cross-pattern chart, restoration + caries codes, whole-tooth special codes (missing, implant 90/91, code 60 full crown)
@@ -43,7 +43,7 @@ output from either without changes.
 - **Persistence** — worksheet rows with a split JSON backup (`_json` … `_json_6`), or IndexedDB + `.xlsx` export
 - **PDF reports** — all sections above plus demographics, anamnesis, fillings, wound, periodontal summary and 3D pictures
 
-**Planned next:** the settlement lookup, recession/CAL, mobility and staging, a clinical-findings tab (with trismus and xerostomia), an oncology tab for head-and-neck cancer, then telerentgen and photo measurement — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
+**Planned next:** recession/CAL, mobility and staging, a clinical-findings tab (with trismus and xerostomia), an oncology tab for head-and-neck cancer, then telerentgen and photo measurement — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
 
 ## Architecture
 
@@ -237,6 +237,17 @@ tap, so the PDF is built when the report opens and the button enables when it is
 
 `pwa/report-pdf.js` is a named on-demand chunk inside the service worker's scope and on its
 pre-cache list, so the PDF works offline. The add-in is unchanged.
+
+## Data sources
+
+The settlement list (`src/data/settlements-data.ts`, built by `tools/build-settlements.py`) combines:
+
+- **SURS** (Statistični urad Republike Slovenije), SiStat tables 05C5006S (settlements, municipalities and population on 1 January 2026) and H232S (urban settlements). Vir: SURS.
+- **Eurostat**, Local Administrative Units table `EU-27-LAU-2024-NUTS-2024.xlsx`: NUTS 3 region and degree of urbanisation (DEGURBA) of each municipality.
+
+Both allow reuse with the source named; they were joined into one table, and the settlement type is computed from them (see `sursTypeOf` in `src/model/settlements.ts`).
+
+**The list is a 2026 snapshot.** Rebuild it with `python3 tools/build-settlements.py` when SURS publishes a new year (each spring): populations change, settlements are renamed or merged, and the computed settlement type follows the population. Eurostat's LAU file (`LAU_URL` in the script) also gets a new edition every year.
 
 ## License
 

@@ -27,7 +27,7 @@ import { CPITN_COLUMNS, CPITN_SEXTANTS, cpitnRow } from "../model/cpitn";
 import { PERIO_SUMMARY_COLUMNS, perioSummaryRow, computeBopStats, countPresentTeeth, legacyFurcationGrade } from "../model/perio-summary";
 import { normalizeExamType } from "../model/exam";
 import { STORED_TEETH, sessionTeeth, sessionDentition, normalizeDentition } from "../model/dentition";
-import { normalizeDemographics, effectiveAge, Sex, Settlement, StatRegion } from "../model/demographics";
+import { normalizeDemographics, effectiveAge, Sex, Settlement, StatRegion, SursSettlementType, DEGURBA_LABELS } from "../model/demographics";
 import { ANAMNESIS_COLUMNS, anamnesisRow, anamnesisFromRow } from "../model/anamnesis";
 import {
   RADIOGRAPH_JAWS,
@@ -95,6 +95,8 @@ export function getColumnHeaders(): string[] {
   h.push("patient_date", "patient_firstName", "patient_lastName", "patient_code", "patient_checkup", "patient_examType");
   // Demographics; demo_age_years is the age used (from the birth date when given)
   h.push("demo_sex", "demo_birth_date", "demo_age_years", "demo_residence", "demo_settlement", "demo_region", "demo_dentition");
+  // Settlement lookup: občina, SURS settlement code and type, DEGURBA (the label is derived, never read back)
+  h.push("demo_municipality", "demo_settlement_code", "demo_settlement_data_year", "demo_surs_type", "demo_degurba", "demo_degurba_label");
   // Anamnesis: entered items (read back), then derived BMI bands, education
   // level and Marhl codes, FDI Q3/Q4 answers (never read back)
   h.push(...ANAMNESIS_COLUMNS);
@@ -210,6 +212,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   // Demographics
   const demo = normalizeDemographics(s.demographics);
   row.push(demo.sex || "", demo.birthDate, effectiveAge(demo), demo.residence, demo.settlement || "", demo.region || "", sessionDentition(s));
+  row.push(demo.municipality, demo.settlementCode, demo.settlementDataYear, demo.sursType || "", demo.degurba, demo.degurba ? DEGURBA_LABELS[demo.degurba] : "");
 
   // Anamnesis
   row.push(...anamnesisRow(s));
@@ -679,6 +682,12 @@ export function rowToSession(
       residence: str("demo_residence"),
       settlement: (str("demo_settlement") || null) as Settlement | null,
       region: (str("demo_region") || null) as StatRegion | null,
+      municipality: str("demo_municipality"),
+      // A spreadsheet may hold the code as a number, without its leading zeros
+      settlementCode: /^\d{1,6}$/.test(str("demo_settlement_code")) ? str("demo_settlement_code").padStart(6, "0") : "",
+      settlementDataYear: str("demo_settlement_data_year"),
+      sursType: (str("demo_surs_type") || null) as SursSettlementType | null,
+      degurba: num("demo_degurba"),
       dentition: normalizeDentition(str("demo_dentition") || null),
     }),
     anamnesis: anamnesisFromRow(str, num),

@@ -6,9 +6,13 @@ import {
   SEX_LABELS,
   SETTLEMENT_LABELS,
   STAT_REGIONS,
+  SURS_SETTLEMENT_TYPES,
+  SURS_SETTLEMENT_TYPE_LABELS,
+  DEGURBA_LABELS,
   Sex,
   Settlement,
   StatRegion,
+  SursSettlementType,
   ageFromBirthDate,
   effectiveAge,
   todayIso,
@@ -16,6 +20,9 @@ import {
   formatAge,
 } from "../model/demographics";
 import { DENTITIONS, DENTITION_LABELS, normalizeDentition } from "../model/dentition";
+import { SettlementEntry, buildSettlementIndex, searchSettlements, settlementByCode } from "../model/settlements";
+
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function options(values: readonly string[], labels?: Record<string, string>): string {
   return `<option value="">—</option>` + values.map((v) => `<option value="${v}">${labels ? labels[v] : v}</option>`).join("");
@@ -98,17 +105,38 @@ export class PatientTabController implements TabController {
           </div>
           <div class="form-group">
             <label class="form-label" for="demo-residence">Kraj bivanja</label>
-            <input type="text" id="demo-residence" class="form-input" placeholder="Kraj" autocomplete="off" />
+            <div class="typeahead">
+              <input type="text" id="demo-residence" class="form-input" placeholder="Začnite pisati ime naselja" autocomplete="off"
+                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="demo-residence-list" />
+              <div id="demo-residence-list" class="typeahead-list" role="listbox" style="display:none"></div>
+            </div>
+            <div class="form-hint" id="demo-residence-hint"></div>
           </div>
           <div class="form-group">
-            <label class="form-label" for="demo-settlement">Okolje bivanja</label>
-            <select id="demo-settlement" class="form-input">${options(Object.keys(SETTLEMENT_LABELS), SETTLEMENT_LABELS)}</select>
+            <label class="form-label" for="demo-municipality">Občina</label>
+            <input type="text" id="demo-municipality" class="form-input" autocomplete="off" />
           </div>
           <div class="form-group">
             <label class="form-label" for="demo-region">Statistična regija</label>
             <select id="demo-region" class="form-input">${options(STAT_REGIONS)}</select>
           </div>
+          <div class="form-group">
+            <label class="form-label" for="demo-degurba">Stopnja urbanizacije občine <span class="form-hint">(DEGURBA)</span></label>
+            <select id="demo-degurba" class="form-input">${options(["1", "2", "3"], { 1: "1 – " + DEGURBA_LABELS[1], 2: "2 – " + DEGURBA_LABELS[2], 3: "3 – " + DEGURBA_LABELS[3] })}</select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="demo-surs-type">Tip naselja <span class="form-hint">(SURS)</span></label>
+            <select id="demo-surs-type" class="form-input">${options(SURS_SETTLEMENT_TYPES, SURS_SETTLEMENT_TYPE_LABELS)}</select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="demo-settlement">Okolje bivanja</label>
+            <select id="demo-settlement" class="form-input">${options(Object.keys(SETTLEMENT_LABELS), SETTLEMENT_LABELS)}</select>
+          </div>
         </div>
+        <p class="form-hint">Kraj bivanja: izbira s seznama naselij izpolni občino, statistično regijo, stopnjo urbanizacije
+          in tip naselja; vse ostane mogoče popraviti. Tip naselja je izračunan iz števila prebivalcev v letu seznama
+          in se s časom lahko spremeni. Kraj v tujini vpišite prosto in izberite regijo »Tujina«.
+          Vir: SURS (naselja, občine, prebivalstvo, mestna naselja), Eurostat (stopnja urbanizacije).</p>
         <p class="form-hint">Zobovje določa zobe na vseh kartah (VPI/GBI, ICDAS, globine, zalivke, 3D): mlečni zobje
           so pod svojimi stalnimi nasledniki. Spol in starost izpolnita vprašanji 1 in 2 vprašalnika FDI; spol določa
           tabelo za izračun parodontalne rane.</p>
@@ -147,14 +175,135 @@ export class PatientTabController implements TabController {
     this.lastNameInput.addEventListener("input", validate);
     this.codeInput.addEventListener("input", validate);
 
-    for (const id of ["demo-sex", "demo-birth", "demo-age", "demo-residence", "demo-settlement", "demo-region"]) {
+    for (const id of ["demo-sex", "demo-birth", "demo-age", "demo-residence", "demo-municipality", "demo-settlement", "demo-region", "demo-degurba", "demo-surs-type"]) {
       const el = panel.querySelector(`#${id}`) as HTMLInputElement;
       el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => this.writeDemographics(id));
     }
+    this.initResidenceLookup();
     (panel.querySelector("#demo-dentition") as HTMLSelectElement).addEventListener("change", (e) => {
       if (!this.session.hasSession()) return;
       this.session.setDentition(normalizeDentition((e.target as HTMLSelectElement).value));
     });
+  }
+
+  // ── Settlement lookup on "Kraj bivanja" ──────────────────────────
+
+  private settlements: SettlementEntry[] | null = null;
+  /** Year of the loaded settlement list (population on 1 January). */
+  private settlementYear = "";
+  private settlementsLoading: Promise<void> | null = null;
+  private suggestions: SettlementEntry[] = [];
+  private activeSuggestion = -1;
+
+  /** The list is a separate file, fetched the first time the field is used; without it the field is plain text. */
+  private loadSettlements(): Promise<void> {
+    if (!this.settlementsLoading) {
+      this.settlementsLoading = import(/* webpackChunkName: "settlements" */ "../data/settlements-data")
+        .then((mod) => {
+          this.settlements = buildSettlementIndex(mod.MUNICIPALITY_ROWS);
+          this.settlementYear = mod.SETTLEMENT_DATA_INFO.sursYear;
+          this.showResidenceHint();
+        })
+        .catch(() => {
+          this.settlementsLoading = null;
+        });
+    }
+    return this.settlementsLoading;
+  }
+
+  private initResidenceLookup(): void {
+    const input = this.field<HTMLInputElement>("demo-residence");
+    const list = this.field<HTMLElement>("demo-residence-list");
+    input.addEventListener("focus", () => void this.loadSettlements());
+    input.addEventListener("input", () => {
+      void this.loadSettlements().then(() => {
+        if (document.activeElement === input) this.showSuggestions(input.value);
+      });
+    });
+    input.addEventListener("keydown", (e) => {
+      if (!this.suggestions.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const n = this.suggestions.length;
+        this.activeSuggestion = (this.activeSuggestion + (e.key === "ArrowDown" ? 1 : n - 1) + (this.activeSuggestion < 0 && e.key === "ArrowUp" ? 1 : 0)) % n;
+        this.renderSuggestions();
+      } else if (e.key === "Enter" && this.activeSuggestion >= 0) {
+        e.preventDefault();
+        this.pickSettlement(this.suggestions[this.activeSuggestion]);
+      } else if (e.key === "Escape") {
+        this.hideSuggestions();
+      }
+    });
+    // Leaving the field closes the list; the delay lets a tap on an item land first
+    input.addEventListener("blur", () => window.setTimeout(() => this.hideSuggestions(), 200));
+    // pointerdown, not click: the choice is made before the field loses focus
+    list.addEventListener("pointerdown", (e) => {
+      const item = (e.target as HTMLElement).closest("[data-index]") as HTMLElement | null;
+      if (!item) return;
+      e.preventDefault();
+      this.pickSettlement(this.suggestions[Number(item.dataset.index)]);
+    });
+  }
+
+  private showSuggestions(text: string): void {
+    this.suggestions = this.settlements ? searchSettlements(this.settlements, text) : [];
+    this.activeSuggestion = -1;
+    this.renderSuggestions();
+  }
+
+  private renderSuggestions(): void {
+    const input = this.field<HTMLInputElement>("demo-residence");
+    const list = this.field<HTMLElement>("demo-residence-list");
+    list.innerHTML = this.suggestions
+      .map(
+        (e, i) =>
+          `<div class="typeahead-item${i === this.activeSuggestion ? " active" : ""}" role="option" data-index="${i}">` +
+          `<span class="typeahead-name">${escHtml(e.name)}</span><span class="typeahead-sub">občina ${escHtml(e.municipality)} · ${escHtml(e.region)}</span>` +
+          `<span class="typeahead-sub">${escHtml(SURS_SETTLEMENT_TYPE_LABELS[e.sursType])}</span></div>`
+      )
+      .join("");
+    // What the type rests on, and from which year
+    if (this.suggestions.length) {
+      list.innerHTML += `<div class="typeahead-note">Tip naselja je izračunan iz podatkov SURS o prebivalstvu 1. 1. ${escHtml(this.settlementYear)}
+        (in seznama mestnih naselij); s časom se lahko spremeni. Po izbiri ga lahko popravite.</div>`;
+    }
+    list.style.display = this.suggestions.length ? "" : "none";
+    input.setAttribute("aria-expanded", this.suggestions.length ? "true" : "false");
+  }
+
+  private hideSuggestions(): void {
+    this.suggestions = [];
+    this.activeSuggestion = -1;
+    if (this.panel) this.renderSuggestions();
+  }
+
+  /** A settlement from the list fills in the občina, the region, DEGURBA and the settlement type; all stay editable. */
+  private pickSettlement(e: SettlementEntry): void {
+    this.field<HTMLInputElement>("demo-residence").value = e.name;
+    this.field<HTMLInputElement>("demo-municipality").value = e.municipality;
+    this.field<HTMLSelectElement>("demo-region").value = e.region;
+    this.field<HTMLSelectElement>("demo-degurba").value = String(e.degurba);
+    this.field<HTMLSelectElement>("demo-surs-type").value = e.sursType;
+    this.hideSuggestions();
+    if (this.session.hasSession()) {
+      const d = this.session.getDemographics();
+      d.settlementCode = e.code;
+      d.settlementDataYear = this.settlementYear;
+    }
+    this.writeDemographics("demo-pick");
+  }
+
+  /** Says whether the residence is one from the list. */
+  private showResidenceHint(): void {
+    const hint = this.field<HTMLElement>("demo-residence-hint");
+    if (!hint || !this.session.hasSession()) return;
+    const d = this.session.getDemographics();
+    const e = d.settlementCode && this.settlements ? settlementByCode(this.settlements, d.settlementCode) : null;
+    hint.textContent = d.settlementCode
+      ? `S seznama SURS${d.settlementDataYear ? ` (podatki ${d.settlementDataYear})` : ""}, šifra naselja ${d.settlementCode}${e && e.name !== d.residence ? ` (${e.name})` : ""}`
+      : d.residence
+        ? "Prost vnos (ni izbrano s seznama naselij)"
+        : "";
   }
 
   private readExam(patient: PatientData): void {
@@ -189,8 +338,18 @@ export class PatientTabController implements TabController {
       d.ageYears = Number.isFinite(typed) ? typed : null;
     }
     d.residence = this.field<HTMLInputElement>("demo-residence").value.trim();
+    // Typing over a picked settlement makes it free text again; the fields it filled in stay
+    if (changed === "demo-residence") {
+      d.settlementCode = "";
+      d.settlementDataYear = "";
+    }
+    d.municipality = this.field<HTMLInputElement>("demo-municipality").value.trim();
     d.settlement = (this.field<HTMLSelectElement>("demo-settlement").value || null) as Settlement | null;
     d.region = (this.field<HTMLSelectElement>("demo-region").value || null) as StatRegion | null;
+    d.sursType = (this.field<HTMLSelectElement>("demo-surs-type").value || null) as SursSettlementType | null;
+    const degurba = Number(this.field<HTMLSelectElement>("demo-degurba").value);
+    d.degurba = degurba >= 1 && degurba <= 3 ? degurba : null;
+    this.showResidenceHint();
 
     const age = effectiveAge(d);
     const fdi = this.session.getFdiQuestionnaire();
@@ -232,6 +391,11 @@ export class PatientTabController implements TabController {
     this.field<HTMLInputElement>("demo-residence").value = d.residence;
     this.field<HTMLSelectElement>("demo-settlement").value = d.settlement || "";
     this.field<HTMLSelectElement>("demo-region").value = d.region || "";
+    this.field<HTMLInputElement>("demo-municipality").value = d.municipality;
+    this.field<HTMLSelectElement>("demo-surs-type").value = d.sursType || "";
+    this.field<HTMLSelectElement>("demo-degurba").value = d.degurba ? String(d.degurba) : "";
+    this.hideSuggestions();
+    this.showResidenceHint();
     this.field<HTMLSelectElement>("demo-dentition").value = d.dentition;
     this.showAge();
 
