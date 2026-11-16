@@ -41,6 +41,7 @@ import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/
 import { isImplantTooth, isToothMissing } from "../model/tooth-status";
 import { examText, examFileTag } from "../model/exam";
 import { fdiBleedingFromBop, fdiProbingDepthFromProbing } from "../model/perio-summary";
+import { calAt, getRecession, hasRecession } from "../model/recession";
 import { fdiDiabetesFromAnamnesis, fdiSmokingFromAnamnesis, normalizeAnamnesis } from "../model/anamnesis";
 import { ChartJaw, ToothSlot, chartJaws, sessionDentition, sessionTeeth } from "../model/dentition";
 import {
@@ -443,7 +444,7 @@ function buildProbingSection(s: ExaminationSession): string {
       <span class="legend-item"><span class="legend-swatch" style="background:#ff9800"></span>5 mm</span>
       <span class="legend-item"><span class="legend-swatch" style="background:#f44336"></span>&ge;6 mm</span>
     </div>
-    ${jawsOf(s).map((j) => buildProbingJawReport(j.label, j.slots, s.probing, j.jaw)).join("")}
+    ${jawsOf(s).map((j) => buildProbingJawReport(j.label, j.slots, s.probing, j.jaw) + buildRecessionJawTable(s, j.slots)).join("")}
   </section>`;
 }
 
@@ -591,6 +592,32 @@ function buildProbingJawReport(
   }
 
   html += `</tbody></table>`;
+  return html;
+}
+
+/** Recession and CAL per site for one jaw, only when the jaw has a recession entered. */
+function buildRecessionJawTable(s: ExaminationSession, slots: ToothSlot[]): string {
+  const teeth = slots.filter((t): t is FdiToothNumber => t !== null);
+  if (!teeth.some((t) => hasRecession(s, t))) return "";
+  const sites: ProbingSite[] = [...PROBING_BUCCAL_SITES, ...PROBING_LINGUAL_SITES];
+  const dec = (v: number) => String(v).replace(".", ",").replace(/^-/, "−");
+  let html = `<table class="pb-table rec-table" style="margin-top:4px;"><thead><tr><th class="surface-label-cell">Recesija / CAL (mm)</th>`;
+  for (const t of teeth) html += `<th>${t}</th>`;
+  html += `</tr></thead><tbody>`;
+  for (const site of sites) {
+    html += `<tr><td class="surface-label-cell">${PROBING_SITE_LABELS[site]}</td>`;
+    for (const t of teeth) {
+      if (!s.probing[t]?.present) {
+        html += `<td class="missing-cell">—</td>`;
+        continue;
+      }
+      const r = getRecession(s, t, site);
+      const c = calAt(s, t, site);
+      html += r === null ? `<td>—</td>` : `<td>${dec(r)}${c !== null ? `<br>${dec(c)}` : ""}</td>`;
+    }
+    html += `</tr>`;
+  }
+  html += `</tbody></table><p class="report-note">V vsaki celici zgoraj recesija (negativna = rob dlesni koronarno od CEJ), spodaj CAL = globina + recesija.</p>`;
   return html;
 }
 

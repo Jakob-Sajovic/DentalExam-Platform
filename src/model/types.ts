@@ -97,6 +97,13 @@ export interface ProbingToothData {
 
 export type ProbingData = Record<FdiToothNumber, ProbingToothData>;
 
+// Gingival recession per probing site, mm from the cemento-enamel junction to
+// the gingival margin: positive = margin apical to the CEJ (root exposed),
+// negative = margin coronal to it (overgrowth), −5…+15. Sparse: only sites
+// with a value are stored; absent = not measured.
+export type RecessionToothData = Partial<Record<ProbingSite, number>>;
+export type RecessionData = Partial<Record<FdiToothNumber, RecessionToothData>>;
+
 // Root caries (0 = healthy, 1 = initial, 2 = cavitated) — legacy, kept for backwards compat
 export type RootCariesScore = 0 | 1 | 2;
 export type RootCariesData = Partial<Record<FdiToothNumber, (RootCariesScore | null)[]>>;
@@ -230,6 +237,8 @@ export interface ExaminationSession {
   demographics: DemographicsData;
   /** Absent in sessions saved before it existed */
   calculus?: CalculusData;
+  /** Absent in sessions saved before recession was recorded */
+  recession?: RecessionData;
   /** Absent in sessions saved before the Anamneza tab existed */
   anamnesis?: AnamnesisData;
 }

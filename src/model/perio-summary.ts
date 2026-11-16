@@ -20,6 +20,11 @@
  *        sulcus bleeding index, not Mühlemann's graded score)
  * Denominator: the teeth present on that chart, as for VPI and GBI.
  *
+ * Recession and CAL (slice 7, see recession.ts): REC mean/max over the sites
+ * with a recession entered; CAL = PPD + REC (negative kept) over the sites
+ * with both; interdental CAL over the mesial and distal sites only, with the
+ * tooth that has the highest (the first in chart order on a tie).
+ *
  * Pure module: no DOM.
  */
 
@@ -27,6 +32,7 @@ import { ExaminationSession, FdiToothNumber } from "./types";
 import { PROBING_ALL_SITES } from "./constants";
 import { isPrimaryTooth, sessionDentition, sessionTeeth } from "./dentition";
 import { isToothMissing } from "./tooth-status";
+import { INTERDENTAL_SITES, calOf, getRecession } from "./recession";
 
 export interface BandCount {
   count: number;
@@ -58,6 +64,12 @@ export interface PerioSummary {
     /** Molars with at least one entrance ≥ 1 */
     teethAffected: number;
   };
+  /** Recession and CAL; nulls when nothing of the kind is entered */
+  rec: SiteStats;
+  cal: SiteStats;
+  /** Highest interdental CAL and its tooth */
+  calInterdentalMax: number | null;
+  calInterdentalMaxTooth: FdiToothNumber | null;
   bop: BopStats;
   /** % of teeth, one decimal; null when no tooth is charted */
   api: ToothShare | null;
@@ -67,6 +79,13 @@ export interface PerioSummary {
   /** Permanent teeth without third molars; null unless the dentition is permanent */
   teethPresent28: number | null;
   teethMissing28: number | null;
+}
+
+export interface SiteStats {
+  sites: number;
+  /** mm, two decimals */
+  mean: number | null;
+  max: number | null;
 }
 
 export interface ToothShare {
@@ -202,6 +221,12 @@ function isThirdMolar(t: number): boolean {
   return !isPrimaryTooth(t) && t % 10 === 8;
 }
 
+const r2 = (v: number) => Math.round(v * 100) / 100;
+
+function siteStats(x: { sites: number; sum: number; max: number | null }): SiteStats {
+  return { sites: x.sites, mean: x.sites ? r2(x.sum / x.sites) : null, max: x.max };
+}
+
 export function computePerioSummary(s: ExaminationSession): PerioSummary {
   const teeth = sessionTeeth(s);
   let sitesMeasured = 0;
@@ -210,6 +235,10 @@ export function computePerioSummary(s: ExaminationSession): PerioSummary {
   let max: number | null = null;
   const n = { lt4: 0, from4to6: 0, ge6: 0, ge5: 0, ge5_5: 0 };
   const furcation = { grade1: 0, grade2: 0, grade3: 0, teethAffected: 0 };
+  const rec = { sites: 0, sum: 0, max: null as number | null };
+  const cal = { sites: 0, sum: 0, max: null as number | null };
+  let idMax: number | null = null;
+  let idTooth: FdiToothNumber | null = null;
 
   for (const t of teeth) {
     const pd = s.probing?.[t];
@@ -226,6 +255,23 @@ export function computePerioSummary(s: ExaminationSession): PerioSummary {
       else n.ge6++;
       if (d >= 5) n.ge5++;
       if (d >= 5.5) n.ge5_5++;
+    }
+    for (const site of PROBING_ALL_SITES) {
+      const r = getRecession(s, t, site);
+      if (r !== null) {
+        rec.sites++;
+        rec.sum += r;
+        if (rec.max === null || r > rec.max) rec.max = r;
+      }
+      const c = calOf(pd[site], r);
+      if (c === null) continue;
+      cal.sites++;
+      cal.sum += c;
+      if (cal.max === null || c > cal.max) cal.max = c;
+      if (INTERDENTAL_SITES.includes(site) && (idMax === null || c > idMax)) {
+        idMax = c;
+        idTooth = t;
+      }
     }
     const entries = s.furcationInvolvement?.[t];
     if (entries) {
@@ -267,6 +313,10 @@ export function computePerioSummary(s: ExaminationSession): PerioSummary {
       ge5_5: band(n.ge5_5),
     },
     furcation,
+    rec: siteStats(rec),
+    cal: siteStats(cal),
+    calInterdentalMax: idMax,
+    calInterdentalMaxTooth: idTooth,
     bop: computeBopStats(s),
     api: computeApi(s),
     sbi: computeSbi(s),
@@ -287,6 +337,9 @@ export const PERIO_SUMMARY_COLUMNS = [
   "perio_furc_grade1_n", "perio_furc_grade2_n", "perio_furc_grade3_n", "perio_furc_teeth_n",
   "teeth_present_28", "teeth_missing_28",
   "api_teeth_pct", "sbi_teeth_pct",
+  "perio_rec_sites_n", "perio_rec_mean_mm", "perio_rec_max_mm",
+  "perio_cal_sites_n", "perio_cal_mean_mm", "perio_cal_max_mm",
+  "perio_cal_interdental_max_mm", "perio_cal_interdental_max_tooth",
 ];
 
 export function perioSummaryRow(s: ExaminationSession): (number | null)[] {
@@ -300,5 +353,8 @@ export function perioSummaryRow(s: ExaminationSession): (number | null)[] {
     p.furcation.grade1, p.furcation.grade2, p.furcation.grade3, p.furcation.teethAffected,
     p.teethPresent28, p.teethMissing28,
     p.api ? p.api.pct : null, p.sbi ? p.sbi.pct : null,
+    p.rec.sites, p.rec.mean, p.rec.max,
+    p.cal.sites, p.cal.mean, p.cal.max,
+    p.calInterdentalMax, p.calInterdentalMaxTooth,
   ];
 }

@@ -34,7 +34,7 @@ output from either without changes.
 - **Plaque index (VPI)** and **bleeding index (GBI)** — 4-surface tooth charts, auto-calculated percentages, missing-tooth sync
 - **ICDAS assessment** — 5-surface cross-pattern chart, restoration + caries codes, whole-tooth special codes (missing, implant 90/91, code 60 full crown)
 - **Fillings (Zalivke)** — brush editor over the ICDAS restoration codes
-- **Probing depths** — 6 sites per tooth, BOP, furcation per entrance, colour-coded charts; **periodontal wound** by the Skalerič 2012 method (total, inflammatory burden, bleeding wound); **periodontal summaries** (PPD mean/max, sites by band <4 / 4–<6 / ≥6 plus ≥5 and ≥5.5 mm, furcation entrances by grade, teeth present also on the 28-tooth basis); **API, SBI and CPITN** (true, with calculus per sextant, and the epidemiology study's modified version)
+- **Probing depths** — 6 sites per tooth, BOP, furcation per entrance, colour-coded charts; **periodontal wound** by the Skalerič 2012 method (total, inflammatory burden, bleeding wound); **periodontal summaries** (PPD mean/max, sites by band <4 / 4–<6 / ≥6 plus ≥5 and ≥5.5 mm, furcation entrances by grade, teeth present also on the 28-tooth basis); **recession per site** (−5…+15 mm) with **CAL = PPD + REC** (mean/max, interdental max with its tooth); **API, SBI and CPITN** (true, with calculus per sextant, and the epidemiology study's modified version)
 - **Radiographs (RTG)** — composite or partial mode with tooth-range picker per film and radiographic opinion
 - **Root caries**, **notes**, **FDI questionnaire** (Q1–2 from demographics, Q3–4 from the anamnesis, Q5–8 auto-calculated; Q7 from BOP, Q7–8 unanswered without probing), **OHIP-49**
 - **3D scans** (standalone app only) — Artec head scans and TRIOS intraoral scans in a three.js viewer; landmark lists by dentition and cleft taken from the group's studies (head list still a placeholder); distances, angles, point-to-line and occlusal-frame bite measures, drawn as coloured lines; FDI **tooth labels** linked with missing teeth; **linked points** shared between the jaw and bite panels; mesh files stay on the device (IndexedDB, SHA-256)
@@ -43,7 +43,7 @@ output from either without changes.
 - **Persistence** — worksheet rows with a split JSON backup (`_json` … `_json_6`), or IndexedDB + `.xlsx` export
 - **PDF reports** — all sections above plus demographics, anamnesis, fillings, wound, periodontal summary and 3D pictures
 
-**Planned next:** recession/CAL, mobility and staging, a clinical-findings tab (with trismus and xerostomia), an oncology tab for head-and-neck cancer, then telerentgen and photo measurement — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
+**Planned next:** mobility and the cause of missing teeth, staging, a clinical-findings tab (with trismus and xerostomia), an oncology tab for head-and-neck cancer, then telerentgen and photo measurement — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
 
 ## Architecture
 

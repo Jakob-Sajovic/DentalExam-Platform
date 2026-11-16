@@ -211,7 +211,7 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
   const p = computePerioSummary(s);
   const f = p.furcation;
   const marked = (x: ToothShare | null) => !!x && x.teeth > 0;
-  if (p.sitesMeasured === 0 && f.teethAffected === 0 && !marked(p.api) && !marked(p.sbi)) return "";
+  if (p.sitesMeasured === 0 && p.rec.sites === 0 && f.teethAffected === 0 && !marked(p.api) && !marked(p.sbi)) return "";
   const band = (label: string, x: BandCount) =>
     `<tr><td class="surface-label-cell">${label}</td><td>${x.count}</td><td>${num(x.pct)} %</td></tr>`;
   const ppd =
@@ -227,6 +227,19 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
       ${band("&#8805; 5,5 mm (CPITN 4)", p.bands.ge5_5)}
     </tbody></table>`
       : "";
+  const mm = (v: number | null, d = 1) => (v === null ? "–" : `<strong>${num(v, d).replace(/^-/, "−")} mm</strong>`);
+  const recCal =
+    p.rec.sites > 0
+      ? `
+    <p class="score">Recesije: povprečje ${mm(p.rec.mean, 2)} · največ ${mm(p.rec.max)} · izmerjenih ${p.rec.sites} mest</p>
+    <p class="score">CAL (globina + recesija): ${
+      p.cal.sites > 0
+        ? `povprečje ${mm(p.cal.mean, 2)} · največ ${mm(p.cal.max)} · interdentalno največ ${mm(p.calInterdentalMax)}${
+            p.calInterdentalMaxTooth !== null ? ` (zob ${p.calInterdentalMaxTooth})` : ""
+          } · ${p.cal.sites} mest z obema meritvama`
+        : "ni mest z vpisano globino in recesijo"
+    }</p>`
+      : "";
   const furc = f.teethAffected
     ? `<p class="score">Razcepišča: vhodov stopnje 1: <strong>${f.grade1}</strong> · stopnje 2: <strong>${f.grade2}</strong>
       · stopnje 3: <strong>${f.grade3}</strong> · zob s prizadetostjo: <strong>${f.teethAffected}</strong></p>`
@@ -241,6 +254,7 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
   <section class="section">
     <h2>Parodontalni povzetek</h2>
     ${ppd}
+    ${recCal}
     ${furc}
     ${apiSbi}
     ${buildCpitnBlock(s)}

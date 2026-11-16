@@ -24,6 +24,7 @@ import {
 import { ALL_TEETH, SCHEMA_VERSION, PROBING_ALL_SITES, ROOT_CARIES_ALL_TEETH, rootCariesEntryCount, LEGACY_RADIOGRAPH_SLOTS } from "../model/constants";
 import { computePerioWound } from "../model/perio-wound";
 import { CPITN_COLUMNS, CPITN_SEXTANTS, cpitnRow } from "../model/cpitn";
+import { getRecession, setRecession, cleanRecession } from "../model/recession";
 import { PERIO_SUMMARY_COLUMNS, perioSummaryRow, computeBopStats, countPresentTeeth, legacyFurcationGrade } from "../model/perio-summary";
 import { normalizeExamType } from "../model/exam";
 import { STORED_TEETH, sessionTeeth, sessionDentition, normalizeDentition } from "../model/dentition";
@@ -160,6 +161,11 @@ export function getColumnHeaders(): string[] {
   // Calculus per CPITN sextant: 1 / 0 / empty = not recorded
   for (const sx of CPITN_SEXTANTS) h.push(`calculus_${sx.id}`);
 
+  // Recession per site, mm (−5…+15; empty = not measured)
+  for (const t of STORED_TEETH) {
+    for (const s of PROBING_ALL_SITES) h.push(`rec_${t}_${s}`);
+  }
+
   // ICDAS root caries per tooth (6 sites each)
   for (const t of STORED_TEETH) {
     for (const s of PROBING_ALL_SITES) h.push(`ircaries_${t}_${s}`);
@@ -289,6 +295,11 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   // Calculus
   const calc = Array.isArray(s.calculus) ? s.calculus : makeDefaultCalculus();
   for (let i = 0; i < CPITN_SEXTANTS.length; i++) row.push(calc[i] === true ? 1 : calc[i] === false ? 0 : null);
+
+  // Recession
+  for (const t of STORED_TEETH) {
+    for (const site of PROBING_ALL_SITES) row.push(getRecession(s, t, site));
+  }
 
   // ICDAS root caries
   const icRC = s.icdasRootCaries || {};
@@ -850,6 +861,15 @@ export function rowToSession(
     const v = num(`calculus_${sx.id}`);
     return v === 1 ? true : v === 0 ? false : null;
   });
+
+  // Recession (absent columns: an older sheet, nothing measured)
+  session.recession = {};
+  for (const t of STORED_TEETH) {
+    for (const site of PROBING_ALL_SITES) {
+      const v = cleanRecession(num(`rec_${t}_${site}`));
+      if (v !== null) setRecession(session, t, site, v);
+    }
+  }
 
   // ICDAS root caries
   for (const t of STORED_TEETH) {

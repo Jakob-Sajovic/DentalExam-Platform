@@ -34,6 +34,7 @@ import { DemographicsData, makeDefaultDemographics, normalizeDemographics } from
 import { AnamnesisData, makeDefaultAnamnesis, normalizeAnamnesis } from "./anamnesis";
 import { Dentition, STORED_TEETH, sessionDentition, sessionTeeth } from "./dentition";
 import { stageForDentition } from "./scans3d";
+import { clearToothRecession, normalizeRecession } from "./recession";
 
 type ChangeListener = () => void;
 
@@ -205,6 +206,7 @@ function createBlankSession(): ExaminationSession {
     scans3d: makeDefaultScans3D(),
     demographics: makeDefaultDemographics(),
     calculus: makeDefaultCalculus(),
+    recession: {},
     anamnesis: makeDefaultAnamnesis(),
   };
 }
@@ -262,6 +264,7 @@ export class SessionState {
   // Load an existing session (e.g. from Excel)
   loadSession(data: ExaminationSession): void {
     addMissingTeeth(data);
+    if (data.recession !== undefined) data.recession = normalizeRecession(data.recession);
     this.session = data;
     this.clearedPB = {};
     this.notifyListeners();
@@ -438,6 +441,7 @@ export class SessionState {
         s.probing[tooth][site as ProbingSite] = null;
       }
       s.probing[tooth].furcation = null;
+      clearToothRecession(s, tooth);
     }
 
     // BOP
@@ -507,6 +511,7 @@ export class SessionState {
       s.probing[tooth][site as ProbingSite] = null;
     }
     s.probing[tooth].furcation = null;
+    clearToothRecession(s, tooth);
 
     if (s.bop && s.bop[tooth]) {
       for (const site of PROBING_ALL_SITES) {

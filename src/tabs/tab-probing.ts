@@ -18,6 +18,7 @@ import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/
 import { isImplantTooth } from "../model/tooth-status";
 import { computePerioWound } from "../model/perio-wound";
 import { computeBopStats, computePerioSummary } from "../model/perio-summary";
+import { REC_MIN, REC_MAX, calAt, cleanRecession, getRecession, setRecession } from "../model/recession";
 import { CPITN_SEXTANTS, CpitnCode, CpitnResult, computeCpitn } from "../model/cpitn";
 import { Dentition, ToothSlot, ChartJaw, chartJaws } from "../model/dentition";
 import { sessionDentition } from "../model/session";
@@ -58,6 +59,8 @@ export class ProbingTabController implements TabController {
         <p class="icdas-help-text">
           Kliknite na zob za vnos globin sondiranja (6 mest na zob).
           Barvne vrednosti: zelena &#8804;3, rumena 4, oranžna 5, rdeča &#8805;6 mm.
+          Pod globino vpišite recesijo (od CEJ do roba dlesni: pozitivna = rob dlesni apikalno od CEJ,
+          negativna = rob koronarno od CEJ, od &minus;5 do +15 mm); CAL = globina + recesija se izračuna sam.
         </p>
         <div id="probing-chart"></div>
         <div id="probing-detail"></div>
@@ -367,10 +370,19 @@ export class ProbingTabController implements TabController {
   private showDetail(tooth: FdiToothNumber): void {
     if (!this.detailContainer || !this.session.hasSession()) return;
 
+    const s = this.session.getSession();
     const data = this.session.getProbing();
     const td = data[tooth];
     const bopData = this.session.getBop();
     const bopTooth = bopData[tooth];
+    const calText = (site: ProbingSite): string => {
+      const c = calAt(s, tooth, site);
+      return c === null ? "CAL –" : `CAL <strong>${String(c).replace(".", ",").replace(/^-/, "−")}</strong> mm`;
+    };
+    const refreshCal = (site: ProbingSite): void => {
+      const el = this.detailContainer?.querySelector(`[data-cal-site="${site}"]`) as HTMLElement | null;
+      if (el) el.innerHTML = calText(site);
+    };
 
     // Use per-quadrant visual site ordering
     const visualBuccal = getVisualBuccalSites(tooth);
@@ -383,12 +395,21 @@ export class ProbingTabController implements TabController {
         const val = td[site];
         const displayVal = val !== null ? String(val) : "";
         const bopChecked = bopTooth[site] ? "checked" : "";
+        const rec = getRecession(s, tooth, site);
+        // No inputmode: the decimal keypad on iOS has no minus sign
         html += `
           <div class="probing-input-wrap">
-            <label class="probing-input-label">${PROBING_SITE_LABELS[site]}</label>
+            <label class="probing-input-label" title="${PROBING_SITE_LABELS[site]}">${PROBING_SITE_LABELS[site]}</label>
             <input type="number" class="probing-input" data-site="${site}"
                    min="0" max="25" step="1" value="${displayVal}"
-                   placeholder="mm" inputmode="decimal">
+                   placeholder="mm" inputmode="decimal" aria-label="Globina ${PROBING_SITE_LABELS[site]}">
+            <label class="rec-input-row">
+              <span class="rec-input-text">Rec.</span>
+              <input type="number" class="rec-input" data-site="${site}"
+                     min="${REC_MIN}" max="${REC_MAX}" step="1" value="${rec !== null ? rec : ""}"
+                     placeholder="mm" aria-label="Recesija ${PROBING_SITE_LABELS[site]}" ${!td.present ? "disabled" : ""}>
+            </label>
+            <span class="cal-readout" data-cal-site="${site}">${calText(site)}</span>
             <label class="bop-check-label">
               <input type="checkbox" class="bop-checkbox" data-site="${site}" ${bopChecked} ${!td.present ? "disabled" : ""}>
               <span class="bop-check-text">Krvavitev</span>
@@ -434,6 +455,7 @@ export class ProbingTabController implements TabController {
           td[site] = v;
         }
         this.session.touch();
+        refreshCal(site);
         this.refreshAllCharts();
         this.refreshBOPSummary();
       });
@@ -448,11 +470,32 @@ export class ProbingTabController implements TabController {
         v = Math.round(v * 10) / 10;
         td[site] = v;
         input.value = String(v);
+        refreshCal(site);
       });
 
       if (!td.present) {
         input.disabled = true;
       }
+    });
+
+    // Recession inputs: −5…+15 mm, one decimal
+    const recInputs = this.detailContainer.querySelectorAll(".rec-input") as NodeListOf<HTMLInputElement>;
+    recInputs.forEach((input) => {
+      const site = input.dataset.site as ProbingSite;
+      input.addEventListener("input", () => {
+        const raw = input.value.trim();
+        // "-" alone reads as "" while being typed: leave the field alone
+        const v = raw === "" ? null : cleanRecession(parseFloat(raw));
+        if (v !== null && (parseFloat(raw) < REC_MIN || parseFloat(raw) > REC_MAX)) input.value = String(v);
+        setRecession(s, tooth, site, v);
+        this.session.touch();
+        refreshCal(site);
+        this.refreshPerioSummary();
+      });
+      input.addEventListener("blur", () => {
+        const v = getRecession(s, tooth, site);
+        input.value = v === null ? "" : String(v);
+      });
     });
 
     // BOP checkbox listeners
@@ -489,6 +532,7 @@ export class ProbingTabController implements TabController {
     session.bop = makeDefaultBOPData();
     session.furcationInvolvement = makeDefaultFurcationInvolvementData();
     session.calculus = makeDefaultCalculus();
+    session.recession = {};
     this.session.touch();
     this.closeDetail();
     this.refreshAllCharts();
@@ -607,6 +651,18 @@ export class ProbingTabController implements TabController {
         </tr><tr>
           ${cell("&#8805; 5 mm", b.ge5)}${cell("&#8805; 5,5 mm", b.ge5_5)}<td></td>
         </tr></table>`);
+    }
+    if (p.rec.sites > 0) {
+      const mm = (v: number | null) => (v === null ? "–" : `${dec(v)} mm`);
+      parts.push(`<div class="perio-rec-line"><strong>Recesije:</strong> povprečje ${mm(p.rec.mean)} · največ ${mm(p.rec.max)}
+        · izmerjenih ${p.rec.sites} mest</div>`);
+      parts.push(`<div class="perio-cal-line"><strong>CAL</strong> (globina + recesija): ${
+        p.cal.sites > 0
+          ? `povprečje ${mm(p.cal.mean)} · največ ${mm(p.cal.max)} · interdentalno največ ${mm(p.calInterdentalMax)}${
+              p.calInterdentalMaxTooth !== null ? ` (zob ${p.calInterdentalMaxTooth})` : ""
+            } · ${p.cal.sites} mest z obema meritvama`
+          : "ni mest z vpisano globino in recesijo"
+      }</div>`);
     }
     const f = p.furcation;
     if (f.teethAffected > 0) {
