@@ -6,6 +6,8 @@
  * session without these data prints as before.
  */
 
+import { computeMobility, computeToothLoss, TOOTH_LOSS_CAUSES, TOOTH_LOSS_CAUSE_LABELS } from "../model/tooth-loss";
+import { RIDGE_LABELS, STAGING_FLAGS, STAGING_FLAG_LABELS, normalizeStaging, stagingText, suggestStaging } from "../model/staging";
 import { ExaminationSession } from "../model/types";
 import { RESTORATION_LABELS } from "../model/constants";
 import {
@@ -211,7 +213,9 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
   const p = computePerioSummary(s);
   const f = p.furcation;
   const marked = (x: ToothShare | null) => !!x && x.teeth > 0;
-  if (p.sitesMeasured === 0 && p.rec.sites === 0 && f.teethAffected === 0 && !marked(p.api) && !marked(p.sbi)) return "";
+  const mob = computeMobility(s);
+  const loss = computeToothLoss(s);
+  if (p.sitesMeasured === 0 && p.rec.sites === 0 && mob.recorded === 0 && !loss.lost.length && f.teethAffected === 0 && !marked(p.api) && !marked(p.sbi)) return "";
   const band = (label: string, x: BandCount) =>
     `<tr><td class="surface-label-cell">${label}</td><td>${x.count}</td><td>${num(x.pct)} %</td></tr>`;
   const ppd =
@@ -240,6 +244,17 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
         : "ni mest z vpisano globino in recesijo"
     }</p>`
       : "";
+  const mobLine = mob.recorded
+    ? `<p class="score">Majavost (Miller): ocenjenih ${mob.recorded} zob · stopnja 1: <strong>${mob.grade[1]}</strong> · stopnja 2: <strong>${mob.grade[2]}</strong>
+      · stopnja 3: <strong>${mob.grade[3]}</strong>${mob.ge2Teeth.length ? ` · zobje s stopnjo &#8805; 2: ${mob.ge2Teeth.join(", ")}` : ""}</p>`
+    : "";
+  const causes = TOOTH_LOSS_CAUSES.filter((c) => loss.byCause[c].length).map(
+    (c) => `${TOOTH_LOSS_CAUSE_LABELS[c]} <strong>${loss.byCause[c].length}</strong> (${loss.byCause[c].join(", ")})`
+  );
+  if (loss.noCause.length) causes.push(`brez navedenega vzroka <strong>${loss.noCause.length}</strong> (${loss.noCause.join(", ")})`);
+  const lossLine = loss.lost.length
+    ? `<p class="score">Izgubljeni stalni zobje: <strong>${loss.lost.length}</strong> · ${causes.join(" · ")}</p>`
+    : "";
   const furc = f.teethAffected
     ? `<p class="score">Razcepišča: vhodov stopnje 1: <strong>${f.grade1}</strong> · stopnje 2: <strong>${f.grade2}</strong>
       · stopnje 3: <strong>${f.grade3}</strong> · zob s prizadetostjo: <strong>${f.teethAffected}</strong></p>`
@@ -255,10 +270,39 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
     <h2>Parodontalni povzetek</h2>
     ${ppd}
     ${recCal}
+    ${mobLine}
+    ${lossLine}
     ${furc}
     ${apiSbi}
     ${buildCpitnBlock(s)}
     <p class="report-note">Zobje: ${p.teethPresent} prisotnih${t28}. Mesta na manjkajočih zobeh in vsadkih niso šteta.</p>
+  </section>`;
+}
+
+// ── Staging (slice 9) ─────────────────────────────────────────────
+
+export function buildStagingSection(s: ExaminationSession): string {
+  const d = normalizeStaging(s.staging);
+  const g = suggestStaging(s);
+  const entered = d.boneLossPct !== null || d.ridgeDefect !== null || STAGING_FLAGS.some((f) => d[f] !== null);
+  const finalText = stagingText(d.stage, d.extent, d.grade);
+  if (!finalText && !g.stage && !entered) return "";
+  const suggested = stagingText(g.stage, g.extent, g.grade);
+  const differs = !!finalText && finalText !== suggested;
+  const li = (xs: string[]) => xs.map((x) => `<li>${esc(x)}</li>`).join("");
+  const inputs: string[] = [];
+  if (d.boneLossPct !== null) inputs.push(`RTG izguba kosti ${d.boneLossPct} %${d.boneLossTooth !== null ? ` (zob ${d.boneLossTooth})` : ""}`);
+  if (d.ridgeDefect !== null) inputs.push(`defekt grebena: ${RIDGE_LABELS[d.ridgeDefect]}`);
+  for (const f of STAGING_FLAGS) if (d[f] !== null) inputs.push(`${STAGING_FLAG_LABELS[f].toLowerCase()}: ${d[f] ? "da" : "ne"}`);
+  inputs.push(`${g.inputs.naturalTeeth} naravnih stalnih zob, ${g.inputs.opposingPairs} nasprotnih parov`);
+  return `
+  <section class="section">
+    <h2>Stadij in stopnja parodontitisa (AAP/EFP 2018)</h2>
+    <p class="score">Končna ocena: <strong>${finalText || "ni izbrana"}</strong>${differs ? " (izbral klinik, razlikuje se od predloga)" : ""}</p>
+    <p class="score">Predlog programa: ${suggested ? `<strong>${suggested}</strong>` : "ni predloga"}</p>
+    <ul class="report-list">${li(g.stageReasons)}${g.stage ? li(g.extentReasons) + li(g.gradeReasons) : ""}</ul>
+    ${g.notes.length ? `<p class="report-note">Opombe: ${g.notes.map(esc).join(" ")}</p>` : ""}
+    <p class="report-note">Podatki: ${inputs.map(esc).join(" · ")}.</p>
   </section>`;
 }
 

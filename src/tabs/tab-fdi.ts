@@ -1,9 +1,9 @@
+import { fdiToothLossFromCauses } from "../model/tooth-loss";
 import { TabController } from "./tab-manager";
 import { fdiBleedingFromBop, fdiProbingDepthFromProbing } from "../model/perio-summary";
 import { SessionState } from "../model/session";
 import { FdiQuestionnaireData, PBSurface } from "../model/types";
 import { sessionTeeth } from "../model/dentition";
-import { isToothMissing } from "../model/tooth-status";
 
 const PB_SURFACES: PBSurface[] = ["mesial", "distal", "buccal", "lingual"];
 
@@ -225,8 +225,8 @@ export class FdiTabController implements TabController {
   private autoCalculate(): void {
     const fdi = this.session.getFdiQuestionnaire();
 
-    // Q5 - Tooth loss: check if any tooth is missing
-    fdi.toothLoss = this.calcToothLoss();
+    // Q5 - Tooth loss due to periodontitis, from the cause per missing tooth (ICDAS tab)
+    fdi.toothLoss = fdiToothLossFromCauses(this.session.getSession());
 
     // Q6 - Plaque deposits
     fdi.plaque = this.calcPlaquePct();
@@ -239,15 +239,6 @@ export class FdiTabController implements TabController {
 
     this.session.touch();
     this.refreshAll();
-  }
-
-  private calcToothLoss(): "no" | "yes" {
-    // Same rule as the tooth count: an implant (ICDAS 90/91) is a lost tooth
-    const s = this.session.getSession();
-    for (const t of sessionTeeth(this.session.getSession())) {
-      if (isToothMissing(s, t)) return "yes";
-    }
-    return "no";
   }
 
   private calcPlaquePct(): "lt10" | "10to50" | "gt50" {

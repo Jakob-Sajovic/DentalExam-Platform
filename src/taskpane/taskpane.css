@@ -1847,3 +1847,70 @@ tr.furc-disabled {
   color: #605e5c;
   white-space: nowrap;
 }
+
+/* ===== Mobility (probing detail) and cause of tooth loss (ICDAS detail) ===== */
+.mobility-btns,
+.loss-cause-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mobility-btn,
+.loss-cause-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid #c8c6c4;
+  border-radius: 4px;
+  background: #fff;
+  color: #323130;
+  font-family: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.mobility-btn {
+  flex: 1;
+}
+
+.loss-cause-btn {
+  flex: 1 1 30%;
+  font-size: 13px;
+}
+
+.mobility-btn.selected,
+.loss-cause-btn.selected {
+  background: #0078d4;
+  border-color: #0078d4;
+  color: #fff;
+}
+
+.mobility-btn:disabled {
+  background: #f3f2f1;
+  color: #a19f9d;
+  cursor: default;
+}
+
+.loss-cause-container {
+  margin-top: 10px;
+}
+
+.loss-cause-note {
+  font-size: 12px;
+  color: #605e5c;
+  margin: 6px 0 0;
+}
+
+/* Staging panel (slice 9) */
+.staging-ridge-row .fdi-option-btn { flex: 0 0 auto; min-width: 56px; min-height: 44px; padding: 0 8px; }
+.staging-suggestion { margin-top: 10px; }
+.staging-suggested { font-size: 14px; margin-bottom: 4px; }
+.staging-why { font-size: 12px; margin-top: 4px; }
+.staging-why ul { margin: 2px 0 0; padding-left: 18px; }
+.staging-notes { color: #8a5a00; }
+.staging-final-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px solid #f3f2f1; }
+.staging-final-row .anam-yn-label { flex: 0 0 64px; }
+.staging-final-row .fdi-option-btn { flex: 1 1 auto; min-width: 44px; min-height: 44px; padding: 0 6px; }
+.staging-final-row .fdi-option-btn.suggested:not(.selected) { border: 2px dashed #0078d4; }
+#staging-accept { margin-top: 8px; min-height: 44px; }

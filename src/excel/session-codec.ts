@@ -25,11 +25,13 @@ import { ALL_TEETH, SCHEMA_VERSION, PROBING_ALL_SITES, ROOT_CARIES_ALL_TEETH, ro
 import { computePerioWound } from "../model/perio-wound";
 import { CPITN_COLUMNS, CPITN_SEXTANTS, cpitnRow } from "../model/cpitn";
 import { getRecession, setRecession, cleanRecession } from "../model/recession";
+import { TOOTH_LOSS_COLUMNS, toothLossRow, getMobility, setMobility, getLossCause, setLossCause, normalizeLossCauses } from "../model/tooth-loss";
 import { PERIO_SUMMARY_COLUMNS, perioSummaryRow, computeBopStats, countPresentTeeth, legacyFurcationGrade } from "../model/perio-summary";
 import { normalizeExamType } from "../model/exam";
 import { STORED_TEETH, sessionTeeth, sessionDentition, normalizeDentition } from "../model/dentition";
 import { normalizeDemographics, effectiveAge, Sex, Settlement, StatRegion, SursSettlementType, DEGURBA_LABELS } from "../model/demographics";
 import { ANAMNESIS_COLUMNS, anamnesisRow, anamnesisFromRow } from "../model/anamnesis";
+import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import {
   RADIOGRAPH_JAWS,
   normalizeRadiographs,
@@ -111,6 +113,10 @@ export function getColumnHeaders(): string[] {
   h.push("perio_wound_mm2", "perio_burden_mm2", "perio_bleeding_wound_mm2", "perio_wound_sex_basis");
   // Periodontal summaries (PPD bands, furcation, 28-tooth basis) — computed, never read back
   h.push(...PERIO_SUMMARY_COLUMNS);
+  // Mobility and lost teeth by cause — computed, never read back
+  h.push(...TOOTH_LOSS_COLUMNS);
+  // Staging: clinician inputs and final choice (read back), then the suggestion (never read back)
+  h.push(...STAGING_COLUMNS);
   // CPITN per sextant, modified (code 2 from API) and true (from calculus) — computed, never read back
   h.push(...CPITN_COLUMNS);
 
@@ -165,6 +171,10 @@ export function getColumnHeaders(): string[] {
   for (const t of STORED_TEETH) {
     for (const s of PROBING_ALL_SITES) h.push(`rec_${t}_${s}`);
   }
+
+  // Mobility (Miller 0–3) and cause of tooth loss per tooth (empty = not recorded)
+  for (const t of STORED_TEETH) h.push(`mob_${t}`);
+  for (const t of STORED_TEETH) h.push(`loss_cause_${t}`);
 
   // ICDAS root caries per tooth (6 sites each)
   for (const t of STORED_TEETH) {
@@ -232,6 +242,8 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   const wound = computePerioWound(s);
   row.push(wound ? wound.total : null, wound ? wound.burden : null, wound ? wound.bleeding : null, wound ? wound.basis : "");
   row.push(...perioSummaryRow(s));
+  row.push(...toothLossRow(s));
+  row.push(...stagingRow(s));
   row.push(...cpitnRow(s));
 
   // Plaque
@@ -300,6 +312,10 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   for (const t of STORED_TEETH) {
     for (const site of PROBING_ALL_SITES) row.push(getRecession(s, t, site));
   }
+
+  // Mobility, cause of tooth loss
+  for (const t of STORED_TEETH) row.push(getMobility(s, t));
+  for (const t of STORED_TEETH) row.push(getLossCause(s, t) ?? "");
 
   // ICDAS root caries
   const icRC = s.icdasRootCaries || {};
@@ -702,6 +718,7 @@ export function rowToSession(
       dentition: normalizeDentition(str("demo_dentition") || null),
     }),
     anamnesis: anamnesisFromRow(str, num),
+    staging: stagingFromRow(str, num),
     plaque: {} as ExaminationSession["plaque"],
     bleeding: {} as ExaminationSession["bleeding"],
     icdas: {} as ExaminationSession["icdas"],
@@ -869,6 +886,16 @@ export function rowToSession(
       const v = cleanRecession(num(`rec_${t}_${site}`));
       if (v !== null) setRecession(session, t, site, v);
     }
+  }
+
+  // Mobility, cause of tooth loss (absent columns: an older sheet)
+  session.mobility = {};
+  session.toothLossCause = {};
+  for (const t of STORED_TEETH) {
+    const m = num(`mob_${t}`);
+    if (m === 0 || m === 1 || m === 2 || m === 3) setMobility(session, t, m);
+    const c = normalizeLossCauses({ [t]: str(`loss_cause_${t}`).trim() })[t];
+    if (c) setLossCause(session, t, c);
   }
 
   // ICDAS root caries

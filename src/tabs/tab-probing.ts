@@ -18,10 +18,16 @@ import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/
 import { isImplantTooth } from "../model/tooth-status";
 import { computePerioWound } from "../model/perio-wound";
 import { computeBopStats, computePerioSummary } from "../model/perio-summary";
+import { computeMobility, computeToothLoss, getMobility, setMobility, TOOTH_LOSS_CAUSES, TOOTH_LOSS_CAUSE_LABELS } from "../model/tooth-loss";
+import { MobilityGrade } from "../model/types";
 import { REC_MIN, REC_MAX, calAt, cleanRecession, getRecession, setRecession } from "../model/recession";
 import { CPITN_SEXTANTS, CpitnCode, CpitnResult, computeCpitn } from "../model/cpitn";
 import { Dentition, ToothSlot, ChartJaw, chartJaws } from "../model/dentition";
 import { sessionDentition } from "../model/session";
+import {
+  EXTENTS, EXTENT_LABELS, GRADES, RIDGE_DEFECTS, RIDGE_LABELS, STAGES, STAGING_FLAGS, STAGING_FLAG_LABELS,
+  PerioExtent, PerioGrade, PerioStage, RidgeDefect, StagingFlag, cleanBoneLoss, stagingText, suggestStaging,
+} from "../model/staging";
 
 function getDepthColor(avg: number): string {
   for (const tier of PROBING_DEPTH_COLORS) {
@@ -67,6 +73,37 @@ export class ProbingTabController implements TabController {
         <div id="bop-summary" class="bop-summary-bar" style="margin-top:12px;"></div>
         <div id="perio-wound" class="perio-wound-bar"></div>
         <div id="perio-summary" class="perio-summary-box"></div>
+        <div id="staging-section">
+          <h2 style="margin-top:24px;">Stadij in stopnja parodontitisa</h2>
+          <p class="icdas-help-text">
+            Predlog po klasifikaciji AAP/EFP 2018 iz interdentalnega CAL, globin, razcepišč, majavosti, zob,
+            izgubljenih zaradi parodontitisa (vzrok na zavihku ICDAS), ter kajenja in sladkorne bolezni (zavihek Anamneza).
+            Predlog preverite in izberite končno oceno spodaj.
+          </p>
+          <div class="demo-grid">
+            <div class="form-group"><label class="form-label" for="staging-bl-pct">RTG izguba kosti (%) <span class="form-hint">najslabše mesto, % dolžine korenine</span></label>
+              <input type="number" id="staging-bl-pct" class="form-input" min="0" max="100" step="1" inputmode="numeric" /></div>
+            <div class="form-group"><label class="form-label" for="staging-bl-tooth">Zob z največjo izgubo kosti</label>
+              <input type="number" id="staging-bl-tooth" class="form-input" min="11" max="48" step="1" inputmode="numeric" /></div>
+          </div>
+          <div class="anam-yn-row staging-ridge-row"><span class="anam-yn-label">Defekt alveolarnega grebena</span>
+            ${RIDGE_DEFECTS.map((r) => `<button type="button" class="fdi-option-btn" data-ridge="${r}">${RIDGE_LABELS[r]}</button>`).join("")}</div>
+          ${STAGING_FLAGS.map((f) => `<div class="anam-yn-row" data-row="${f}"><span class="anam-yn-label">${STAGING_FLAG_LABELS[f]}</span>
+            <button type="button" class="fdi-option-btn" data-sflag="${f}" data-val="1">Da</button>
+            <button type="button" class="fdi-option-btn" data-sflag="${f}" data-val="0">Ne</button></div>`).join("")}
+          <div id="staging-suggestion" class="perio-summary-box staging-suggestion"></div>
+          <h3 class="anam-heading">Končna ocena</h3>
+          <div class="staging-final">
+            <div class="staging-final-row"><span class="anam-yn-label">Stadij</span>
+              ${STAGES.map((v) => `<button type="button" class="fdi-option-btn" data-final="stage" data-val="${v}">${v}</button>`).join("")}</div>
+            <div class="staging-final-row"><span class="anam-yn-label">Obseg</span>
+              ${EXTENTS.map((v) => `<button type="button" class="fdi-option-btn" data-final="extent" data-val="${v}">${EXTENT_LABELS[v]}</button>`).join("")}</div>
+            <div class="staging-final-row"><span class="anam-yn-label">Stopnja</span>
+              ${GRADES.map((v) => `<button type="button" class="fdi-option-btn" data-final="grade" data-val="${v}">${v}</button>`).join("")}</div>
+            <button type="button" class="btn btn-sm" id="staging-accept">Prevzemi predlog</button>
+            <div id="staging-final-note" class="perio-wound-note"></div>
+          </div>
+        </div>
         <div id="furcation-section">
           <h2 style="margin-top:24px;">Prizadetost razcepišč</h2>
           <p class="icdas-help-text">
@@ -99,6 +136,7 @@ export class ProbingTabController implements TabController {
     this.buildChart(chartContainer, "permanent");
     this.buildFurcationUI();
     this.bindCpitnPanel();
+    this.bindStaging();
 
     // Reset button with two-click confirmation
     const resetBtn = panel.querySelector("#probing-reset-btn") as HTMLButtonElement;
@@ -428,6 +466,17 @@ export class ProbingTabController implements TabController {
             ${td.present ? "Označi kot manjkajoč" : "Označi kot prisoten"}
           </button>`;
 
+    // Mobility (Miller 0–3); a second tap on the chosen grade clears it
+    const mob = getMobility(s, tooth);
+    const MOB_TITLES = ["0 — fiziološka", "1 — do 1 mm vodoravno", "2 — več kot 1 mm vodoravno", "3 — tudi navpično (vtisljiv)"];
+    const mobilityHtml = `
+        <div class="probing-side-group mobility-group">
+          <span class="probing-group-label">Majavost (Miller):</span>
+          <div class="mobility-btns" role="group" aria-label="Majavost zoba ${tooth}">
+            ${[0, 1, 2, 3].map((v) => `<button type="button" class="mobility-btn${mob === v ? " selected" : ""}" data-mob="${v}" title="${MOB_TITLES[v]}" aria-pressed="${mob === v}" ${!td.present ? "disabled" : ""}>${v}</button>`).join("")}
+          </div>
+        </div>`;
+
     this.detailContainer.innerHTML = `
       <div class="probing-detail-panel">
         <div class="probing-detail-header">
@@ -436,6 +485,7 @@ export class ProbingTabController implements TabController {
         </div>
         ${buildInputs(visualBuccal, "Bukalno")}
         ${buildInputs(visualLingual, "Lingvalno")}
+        ${mobilityHtml}
       </div>
     `;
 
@@ -509,6 +559,22 @@ export class ProbingTabController implements TabController {
       });
     });
 
+    // Mobility buttons
+    this.detailContainer.querySelectorAll(".mobility-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        const v = Number((b as HTMLElement).dataset.mob) as MobilityGrade;
+        const next = getMobility(s, tooth) === v ? null : v;
+        setMobility(s, tooth, next);
+        this.session.touch();
+        this.detailContainer?.querySelectorAll(".mobility-btn").forEach((o) => {
+          const on = next !== null && Number((o as HTMLElement).dataset.mob) === next;
+          o.classList.toggle("selected", on);
+          o.setAttribute("aria-pressed", String(on));
+        });
+        this.refreshPerioSummary();
+      });
+    });
+
     // Missing toggle button
     const missingBtn = this.detailContainer.querySelector(".probing-missing-btn") as HTMLButtonElement;
     missingBtn?.addEventListener("click", () => {
@@ -533,6 +599,7 @@ export class ProbingTabController implements TabController {
     session.furcationInvolvement = makeDefaultFurcationInvolvementData();
     session.calculus = makeDefaultCalculus();
     session.recession = {};
+    session.mobility = {};
     this.session.touch();
     this.closeDetail();
     this.refreshAllCharts();
@@ -664,6 +731,19 @@ export class ProbingTabController implements TabController {
           : "ni mest z vpisano globino in recesijo"
       }</div>`);
     }
+    const m = computeMobility(this.session.getSession());
+    if (m.recorded > 0) {
+      parts.push(`<div class="perio-mob-line"><strong>Majavost:</strong> ocenjenih ${m.recorded} zob · st. 1: ${m.grade[1]} · st. 2: ${m.grade[2]} · st. 3: ${m.grade[3]}${
+        m.ge2Teeth.length ? ` · &#8805; 2: ${m.ge2Teeth.join(", ")}` : ""
+      }</div>`);
+    }
+    const loss = computeToothLoss(this.session.getSession());
+    if (loss.lost.length) {
+      const byCause = TOOTH_LOSS_CAUSES.filter((c) => loss.byCause[c].length)
+        .map((c) => `${TOOTH_LOSS_CAUSE_LABELS[c]} ${loss.byCause[c].length} (${loss.byCause[c].join(", ")})`);
+      if (loss.noCause.length) byCause.push(`brez vzroka ${loss.noCause.length} (${loss.noCause.join(", ")})`);
+      parts.push(`<div class="perio-loss-line"><strong>Izgubljeni stalni zobje:</strong> ${loss.lost.length} · ${byCause.join(" · ")}</div>`);
+    }
     const f = p.furcation;
     if (f.teethAffected > 0) {
       parts.push(`<div><strong>Razcepišča:</strong> vhodov st. 1: ${f.grade1} · st. 2: ${f.grade2} · st. 3: ${f.grade3}
@@ -676,6 +756,99 @@ export class ProbingTabController implements TabController {
     const t28 = p.teethPresent28 !== null ? ` · brez tretjih molarjev (28): ${p.teethPresent28} prisotnih, ${p.teethMissing28} manjka` : "";
     parts.push(`<div><strong>Zobje:</strong> ${p.teethPresent} prisotnih${t28}</div>`);
     el.innerHTML = parts.join("");
+    this.refreshStaging();
+  }
+
+  // ── Staging ─────────────────────────────────────────────────────
+
+  private bindStaging(): void {
+    const sec = this.panel?.querySelector("#staging-section") as HTMLElement | null;
+    if (!sec) return;
+    const pct = sec.querySelector("#staging-bl-pct") as HTMLInputElement;
+    const tooth = sec.querySelector("#staging-bl-tooth") as HTMLInputElement;
+    pct.addEventListener("input", () => {
+      if (!this.session.hasSession()) return;
+      this.session.getStaging().boneLossPct = cleanBoneLoss(pct.value);
+      this.session.touch();
+      this.refreshStaging(false);
+    });
+    pct.addEventListener("blur", () => this.refreshStaging());
+    tooth.addEventListener("input", () => {
+      if (!this.session.hasSession()) return;
+      const n = parseInt(tooth.value, 10);
+      const q = Math.floor(n / 10), p = n % 10;
+      this.session.getStaging().boneLossTooth = q >= 1 && q <= 4 && p >= 1 && p <= 8 ? (n as FdiToothNumber) : null;
+      this.session.touch();
+      this.refreshStaging(false);
+    });
+    tooth.addEventListener("blur", () => this.refreshStaging());
+    sec.addEventListener("click", (e: Event) => {
+      if (!this.session.hasSession()) return;
+      const b = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
+      if (!b) return;
+      const st = this.session.getStaging();
+      if (b.dataset.ridge) {
+        const r = b.dataset.ridge as RidgeDefect;
+        st.ridgeDefect = st.ridgeDefect === r ? null : r;
+      } else if (b.dataset.sflag) {
+        const f = b.dataset.sflag as StagingFlag;
+        const v = b.dataset.val === "1";
+        st[f] = st[f] === v ? null : v;
+      } else if (b.dataset.final) {
+        const v = b.dataset.val as string;
+        if (b.dataset.final === "stage") st.stage = st.stage === v ? null : (v as PerioStage);
+        else if (b.dataset.final === "extent") st.extent = st.extent === v ? null : (v as PerioExtent);
+        else st.grade = st.grade === v ? null : (v as PerioGrade);
+      } else if (b.id === "staging-accept") {
+        const g = suggestStaging(this.session.getSession());
+        st.stage = g.stage;
+        st.extent = g.extent;
+        st.grade = g.grade;
+      } else return;
+      this.session.touch();
+      this.refreshStaging();
+    });
+  }
+
+  /** Suggestion and button states; the number inputs are rewritten only when `syncInputs`. */
+  private refreshStaging(syncInputs = true): void {
+    const sec = this.panel?.querySelector("#staging-section") as HTMLElement | null;
+    if (!sec || !this.session.hasSession()) return;
+    const s = this.session.getSession();
+    const st = this.session.getStaging();
+    if (syncInputs) {
+      (sec.querySelector("#staging-bl-pct") as HTMLInputElement).value = st.boneLossPct === null ? "" : String(st.boneLossPct);
+      (sec.querySelector("#staging-bl-tooth") as HTMLInputElement).value = st.boneLossTooth === null ? "" : String(st.boneLossTooth);
+    }
+    sec.querySelectorAll<HTMLButtonElement>("[data-ridge]").forEach((b) => b.classList.toggle("selected", st.ridgeDefect === b.dataset.ridge));
+    sec.querySelectorAll<HTMLButtonElement>("[data-sflag]").forEach((b) => {
+      const v = st[b.dataset.sflag as StagingFlag];
+      b.classList.toggle("selected", v !== null && v === (b.dataset.val === "1"));
+    });
+    const g = suggestStaging(s);
+    sec.querySelectorAll<HTMLButtonElement>("[data-final]").forEach((b) => {
+      const key = b.dataset.final as "stage" | "extent" | "grade";
+      b.classList.toggle("selected", st[key] === b.dataset.val);
+      b.classList.toggle("suggested", g[key] === b.dataset.val);
+    });
+    const li = (xs: string[]) => xs.map((x) => `<li>${x}</li>`).join("");
+    const x = g.inputs;
+    const text = stagingText(g.stage, g.extent, g.grade);
+    (sec.querySelector("#staging-suggestion") as HTMLElement).innerHTML = `
+      <div class="staging-suggested"><strong>Predlog:</strong> ${text || "ni predloga"}</div>
+      <div class="staging-why"><strong>Stadij</strong><ul>${li(g.stageReasons)}</ul></div>
+      ${g.stage ? `<div class="staging-why"><strong>Obseg</strong><ul>${li(g.extentReasons)}</ul></div>
+      <div class="staging-why"><strong>Stopnja</strong><ul>${li(g.gradeReasons)}</ul></div>` : ""}
+      ${g.notes.length ? `<div class="staging-why staging-notes"><strong>Preverite</strong><ul>${li(g.notes)}</ul></div>` : ""}
+      <div class="perio-wound-note">Iz kartona: ${x.naturalTeeth} naravnih stalnih zob, ${x.opposingPairs} nasprotnih parov${
+        sessionDentition(s) !== "permanent" ? " · razvrstitev velja za stalno zobovje, upoštevani so le stalni zobje" : ""}.</div>`;
+    const accept = sec.querySelector("#staging-accept") as HTMLButtonElement;
+    accept.disabled = !g.stage || (st.stage === g.stage && st.extent === g.extent && st.grade === g.grade);
+    const finalText = stagingText(st.stage, st.extent, st.grade);
+    const differs = !!finalText && (st.stage !== g.stage || st.extent !== g.extent || st.grade !== g.grade);
+    (sec.querySelector("#staging-final-note") as HTMLElement).textContent = !finalText
+      ? "Končna ocena še ni izbrana."
+      : `Končna ocena: ${finalText}${differs ? " (razlikuje se od predloga)" : ""}.`;
   }
 
   /** Periodontal wound (Skalerič 2012), shown under the BOP summary. */

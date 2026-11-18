@@ -1,6 +1,7 @@
 import { Scans3DData } from "./scans3d";
 import type { DemographicsData } from "./demographics";
 import type { AnamnesisData } from "./anamnesis";
+import type { StagingData } from "./staging";
 
 // All FDI tooth numbers (permanent dentition)
 export type FdiToothNumber =
@@ -103,6 +104,14 @@ export type ProbingData = Record<FdiToothNumber, ProbingToothData>;
 // with a value are stored; absent = not measured.
 export type RecessionToothData = Partial<Record<ProbingSite, number>>;
 export type RecessionData = Partial<Record<FdiToothNumber, RecessionToothData>>;
+
+// Tooth mobility (Miller 0–3) per tooth; sparse, absent = not recorded
+export type MobilityGrade = 0 | 1 | 2 | 3;
+export type MobilityData = Partial<Record<FdiToothNumber, MobilityGrade>>;
+
+// Why a tooth is missing (plan decision Q-S3); sparse, absent = not given
+export type ToothLossCause = "perio" | "caries" | "trauma" | "ortho" | "agenesis" | "unknown";
+export type ToothLossCauseData = Partial<Record<FdiToothNumber, ToothLossCause>>;
 
 // Root caries (0 = healthy, 1 = initial, 2 = cavitated) — legacy, kept for backwards compat
 export type RootCariesScore = 0 | 1 | 2;
@@ -239,6 +248,12 @@ export interface ExaminationSession {
   calculus?: CalculusData;
   /** Absent in sessions saved before recession was recorded */
   recession?: RecessionData;
+  /** Absent in sessions saved before mobility was recorded */
+  mobility?: MobilityData;
+  /** Absent in sessions saved before the cause of tooth loss was recorded */
+  toothLossCause?: ToothLossCauseData;
   /** Absent in sessions saved before the Anamneza tab existed */
   anamnesis?: AnamnesisData;
+  /** Absent in sessions saved before the staging panel existed */
+  staging?: StagingData;
 }

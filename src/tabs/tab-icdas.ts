@@ -1,4 +1,6 @@
 import { TabController } from "./tab-manager";
+import { TOOTH_LOSS_CAUSES, TOOTH_LOSS_CAUSE_LABELS, causeAfterCodeChange, codeForCause, getLossCause, isLossCode, setLossCause } from "../model/tooth-loss";
+import { ToothLossCause } from "../model/types";
 import { SessionState } from "../model/session";
 import {
   FdiToothNumber,
@@ -292,6 +294,19 @@ export class ICDASTabController implements TabController {
           </select>
         </div>
       `;
+      if (isLossCode(toothData.specialCode)) {
+        const cause = getLossCause(this.session.getSession(), tooth);
+        surfacesHtml += `
+          <div class="loss-cause-container">
+            <label class="form-label">Vzrok izgube zoba</label>
+            <div class="loss-cause-btns" role="group" aria-label="Vzrok izgube zoba ${tooth}">
+              ${TOOTH_LOSS_CAUSES.map((c) => `<button type="button" class="loss-cause-btn${cause === c ? " selected" : ""}" data-cause="${c}" aria-pressed="${cause === c}">${TOOTH_LOSS_CAUSE_LABELS[c]}</button>`).join("")}
+            </div>
+            <p class="loss-cause-note">Iz vzroka se izpolni vprašanje FDI 5. Karies nastavi kariozno različico kode (91 / 93 / 97),
+              drugi znani vzroki nekariozno (90 / 92 / 98).</p>
+          </div>
+        `;
+      }
       if (implant) {
         surfacesHtml += `
           <p class="icdas-implant-note">
@@ -409,6 +424,9 @@ export class ICDASTabController implements TabController {
       specialSelect?.addEventListener("change", () =>
         this.handleSpecialCodeChange(tooth, specialSelect.value)
       );
+      this.detailPanel.querySelectorAll(".loss-cause-btn").forEach((b) =>
+        b.addEventListener("click", () => this.handleLossCause(tooth, (b as HTMLElement).dataset.cause as ToothLossCause))
+      );
     }
 
     if (showSurfaces) {
@@ -463,6 +481,9 @@ export class ICDASTabController implements TabController {
         },
       };
     }
+
+    // Causes of tooth loss belong to the special codes
+    this.session.getSession().toothLossCause = {};
 
     // Reset ICDAS root caries
     const icRC = this.session.getICDASRootCaries();
@@ -577,6 +598,20 @@ export class ICDASTabController implements TabController {
     this.refreshToothVisual(tooth);
   }
 
+  /** A cause of loss; a second tap clears it. The ICDAS code follows the cause's caries / non-caries kind. */
+  private handleLossCause(tooth: FdiToothNumber, cause: ToothLossCause): void {
+    if (!this.session.hasSession()) return;
+    const s = this.session.getSession();
+    const td = s.icdas[tooth];
+    const next = getLossCause(s, tooth) === cause ? null : cause;
+    setLossCause(s, tooth, next);
+    // Swaps stay within a kind (90↔91, 92↔93, 98↔97), so presence and implant state do not change
+    if (next && td.specialCode) td.specialCode = codeForCause(td.specialCode, next);
+    this.session.touch();
+    this.refreshToothVisual(tooth);
+    this.showDetailForTooth(tooth);
+  }
+
   private handleSpecialCodeChange(tooth: FdiToothNumber, value: string): void {
     if (!this.session.hasSession()) return;
 
@@ -610,12 +645,14 @@ export class ICDASTabController implements TabController {
       this.session.touch();
     }
 
+    // The cause follows the chosen code: a caries code means caries, a code that is not a lost tooth drops it
+    const s = this.session.getSession();
+    setLossCause(s, tooth, causeAfterCodeChange(td.specialCode, getLossCause(s, tooth)));
+
     this.refreshToothVisual(tooth);
-    if (wasImplant || becomesImplant) {
-      // The detail panel gains or loses the surface grid
-      this.showDetailForTooth(tooth);
-      this.refreshICDASRootCariesUI();
-    }
+    // The detail panel gains or loses the surface grid (implant) or the cause buttons
+    this.showDetailForTooth(tooth);
+    if (wasImplant || becomesImplant) this.refreshICDASRootCariesUI();
   }
 
   // ── Visual refresh ──────────────────────────────────────────────

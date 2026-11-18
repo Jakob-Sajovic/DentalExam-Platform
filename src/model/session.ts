@@ -32,9 +32,11 @@ import { isImplantCode } from "./tooth-status";
 import { Scans3DData, makeDefaultScans3D, normalizeScans3D } from "./scans3d";
 import { DemographicsData, makeDefaultDemographics, normalizeDemographics } from "./demographics";
 import { AnamnesisData, makeDefaultAnamnesis, normalizeAnamnesis } from "./anamnesis";
+import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { Dentition, STORED_TEETH, sessionDentition, sessionTeeth } from "./dentition";
 import { stageForDentition } from "./scans3d";
 import { clearToothRecession, normalizeRecession } from "./recession";
+import { clearToothMobility, normalizeLossCauses, normalizeMobility, syncLossCause } from "./tooth-loss";
 
 type ChangeListener = () => void;
 
@@ -207,7 +209,10 @@ function createBlankSession(): ExaminationSession {
     demographics: makeDefaultDemographics(),
     calculus: makeDefaultCalculus(),
     recession: {},
+    mobility: {},
+    toothLossCause: {},
     anamnesis: makeDefaultAnamnesis(),
+    staging: makeDefaultStaging(),
   };
 }
 
@@ -265,6 +270,9 @@ export class SessionState {
   loadSession(data: ExaminationSession): void {
     addMissingTeeth(data);
     if (data.recession !== undefined) data.recession = normalizeRecession(data.recession);
+    if (data.mobility !== undefined) data.mobility = normalizeMobility(data.mobility);
+    if (data.toothLossCause !== undefined) data.toothLossCause = normalizeLossCauses(data.toothLossCause);
+    if (data.staging !== undefined) data.staging = normalizeStaging(data.staging);
     this.session = data;
     this.clearedPB = {};
     this.notifyListeners();
@@ -345,6 +353,13 @@ export class SessionState {
     // ... or saved before a later slice added items
     else if (Object.keys(makeDefaultAnamnesis()).some((k) => !(k in s.anamnesis!))) s.anamnesis = normalizeAnamnesis(s.anamnesis);
     return s.anamnesis;
+  }
+
+  getStaging(): StagingData {
+    const s = this.getSession();
+    // Sessions saved before the staging panel existed
+    if (!s.staging) s.staging = makeDefaultStaging();
+    return s.staging;
   }
 
   getNotes(): NotesData {
@@ -442,6 +457,7 @@ export class SessionState {
       }
       s.probing[tooth].furcation = null;
       clearToothRecession(s, tooth);
+      clearToothMobility(s, tooth);
     }
 
     // BOP
@@ -483,6 +499,8 @@ export class SessionState {
       s.icdas[tooth].status = "normal";
       s.icdas[tooth].specialCode = null;
     }
+    // A cause of loss belongs to a lost-tooth code only
+    syncLossCause(s, tooth);
 
     this.touch();
   }
@@ -512,6 +530,7 @@ export class SessionState {
     }
     s.probing[tooth].furcation = null;
     clearToothRecession(s, tooth);
+    clearToothMobility(s, tooth);
 
     if (s.bop && s.bop[tooth]) {
       for (const site of PROBING_ALL_SITES) {
@@ -535,6 +554,7 @@ export class SessionState {
     // ICDAS: special code, surfaces kept for entry
     s.icdas[tooth].status = "special";
     s.icdas[tooth].specialCode = code;
+    syncLossCause(s, tooth);
 
     this.touch();
   }

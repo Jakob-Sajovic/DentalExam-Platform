@@ -1,3 +1,5 @@
+import { fdiToothLossFromCauses } from "../model/tooth-loss";
+import { MobilityData } from "../model/types";
 import {
   ExaminationSession,
   FdiToothNumber,
@@ -50,6 +52,7 @@ import {
   buildFillingsSection,
   buildWoundSection,
   buildPerioSummarySection,
+  buildStagingSection,
   buildScans3DSection,
   REPORT_PLATFORM_CSS,
 } from "./report-platform";
@@ -164,6 +167,7 @@ export function buildReportBody(s: ExaminationSession): string {
   ${buildBOPSection(s)}
   ${buildWoundSection(s)}
   ${buildPerioSummarySection(s)}
+  ${buildStagingSection(s)}
   ${buildFurcationSection(s)}
   ${buildNotesSection(s)}
   ${buildRadiographSection(s)}
@@ -444,7 +448,7 @@ function buildProbingSection(s: ExaminationSession): string {
       <span class="legend-item"><span class="legend-swatch" style="background:#ff9800"></span>5 mm</span>
       <span class="legend-item"><span class="legend-swatch" style="background:#f44336"></span>&ge;6 mm</span>
     </div>
-    ${jawsOf(s).map((j) => buildProbingJawReport(j.label, j.slots, s.probing, j.jaw) + buildRecessionJawTable(s, j.slots)).join("")}
+    ${jawsOf(s).map((j) => buildProbingJawReport(j.label, j.slots, s.probing, j.jaw, s.mobility) + buildRecessionJawTable(s, j.slots)).join("")}
   </section>`;
 }
 
@@ -528,7 +532,8 @@ function buildProbingJawReport(
   jawLabel: string,
   slots: ToothSlot[],
   data: ProbingData,
-  jaw: "upper" | "lower"
+  jaw: "upper" | "lower",
+  mobility?: MobilityData
 ): string {
   const teeth = slots.filter((t): t is FdiToothNumber => t !== null);
   const reportW = 600;
@@ -587,6 +592,16 @@ function buildProbingJawReport(
           html += `<td style="background:${color}20;color:${color};font-weight:600;">${v}</td>`;
         }
       }
+    }
+    html += `</tr>`;
+  }
+
+  // Mobility row, when any tooth of the jaw has a grade
+  if (mobility && teeth.some((t) => mobility[t] !== undefined)) {
+    html += `<tr><td class="surface-label-cell">Majavost (Miller)</td>`;
+    for (const tooth of teeth) {
+      const v = data[tooth].present ? mobility[tooth] : undefined;
+      html += data[tooth].present ? `<td>${v !== undefined ? v : "—"}</td>` : `<td class="missing-cell">—</td>`;
     }
     html += `</tr>`;
   }
@@ -861,12 +876,8 @@ function autoCalcFdi(s: ExaminationSession): FdiQuestionnaireData {
   if (fdi.diabetes === null) fdi.diabetes = fdiDiabetesFromAnamnesis(normalizeAnamnesis(s.anamnesis));
 
   // Q5 - Tooth loss
-  if (fdi.toothLoss === null) {
-    fdi.toothLoss = "no";
-    for (const t of sessionTeeth(s)) {
-      if (isToothMissing(s, t)) { fdi.toothLoss = "yes"; break; }
-    }
-  }
+  // Q5 - from the cause per missing tooth; unanswered while a lost tooth has no known cause
+  if (fdi.toothLoss === null) fdi.toothLoss = fdiToothLossFromCauses(s);
 
   // Q6 - Plaque
   if (fdi.plaque === null) {

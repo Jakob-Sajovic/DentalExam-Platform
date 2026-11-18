@@ -392,6 +392,47 @@ Recesija manjkajočega zoba ali vsadka se izbriše. V poročilu je pod tabelo gl
 recesija / CAL; v izvozu so stolpci <code>rec_&lt;zob&gt;_&lt;mesto&gt;</code> (berejo se nazaj) in izračunani
 <code>perio_rec_…</code>, <code>perio_cal_…</code>.</p>
 
+<h3>Majavost zob in vzrok izgube zoba</h3>
+<p><strong>Majavost</strong> (po Millerju, 0–3) vpišete v oknu zoba na zavihku <em>Globine</em> pod mesti sondiranja:
+0 = fiziološka, 1 = do 1 mm vodoravno, 2 = več kot 1 mm vodoravno, 3 = tudi navpično. Ponovni dotik izbrane stopnje jo izbriše.
+Povzetek pokaže število ocenjenih zob, zobe po stopnjah in zobe s stopnjo 2 ali več.</p>
+<p><strong>Vzrok izgube zoba</strong> izberete na zavihku <em>ICDAS</em> pri zobu s posebno kodo manjkajočega zoba, vsadka ali
+protetičnega člena (90–93, 97, 98): parodontitis, karies, poškodba, ortodontski razlog, ageneza ali neznano. Koda ICDAS sledi
+vzroku: karies nastavi kariozno različico (91 / 93 / 97), drugi znani vzroki nekariozno (90 / 92 / 98). Če sami izberete kodo
+97, 91 ali 93, se vzrok nastavi na karies. Ko zob spet označite kot prisoten ali mu izberete kodo, ki ne pomeni izgube
+(npr. 99 – zob ni izrasel), se vzrok izbriše.</p>
+<p><strong>Sprememba pri FDI:</strong> vprašanje 5 (izguba zob zaradi parodontalnih bolezni) se zdaj izračuna iz vzrokov:
+»da«, če je kateri koli izgubljeni stalni zob izgubljen zaradi parodontitisa; »ne«, če ni izgubljenih zob ali imajo vsi drug
+znan vzrok; sicer ostane neodgovorjeno. Prej je bil odgovor »da« ob katerem koli manjkajočem zobu. Neizrasli zobje (99),
+zaostale korenine (06) in mlečni zobje se ne štejejo. V izvozu so stolpci <code>mob_&lt;zob&gt;</code> in
+<code>loss_cause_&lt;zob&gt;</code> (berejo se nazaj) ter izračunani <code>perio_mob_…</code> in <code>teeth_lost_…</code>.</p>
+
+<h3>Stadij in stopnja parodontitisa</h3>
+<p>Pod povzetki na zavihku <em>Globine</em> je okno <strong>Stadij in stopnja parodontitisa</strong>. Program predlaga stadij
+(I–IV), obseg (lokaliziran, generaliziran, vzorec kočnik–sekalec) in stopnjo (A–C) po klasifikaciji AAP/EFP 2018 in pod predlogom
+našteje razloge. Predlog je pomoč, ne diagnoza: <strong>končno oceno izberete sami</strong> spodaj (gumb <em>Prevzemi predlog</em>
+jo prepiše iz predloga, posamezen gumb jo spremeni, ponovni dotik izbriše). Predlog z modro črtkano obrobo ostane viden tudi,
+ko izberete drugače; poročilo izpiše oboje.</p>
+<ul>
+<li><strong>Stadij</strong> določa največji <strong>interdentalni CAL</strong> (mezialna in distalna mesta, globina + recesija):
+1–2 mm I, 3–4 mm II, &#8805; 5 mm III. Če recesij ni, se uporabi <strong>RTG izguba kosti</strong> na najslabšem mestu
+(&lt; 15 % I, 15–33 % II, &gt; 33 % III). Stadij se zviša: zaradi parodontitisa izgubljeni zobje (vzrok na zavihku ICDAS)
+1–4 &rarr; vsaj III, 5 ali več &rarr; IV; največja globina 5 mm &rarr; vsaj II, 6 mm ali več, vertikalna izguba kosti &#8805; 3 mm,
+razcepišče razreda II/III ali zmeren defekt grebena &rarr; vsaj III; pri stadiju III ga na IV dvignejo majavost &#8805; 2,
+kolaps griza, migracija zob, manj kot 10 nasprotnih parov zob (izračuna se iz kartona), hud defekt grebena ali žvečna disfunkcija.</li>
+<li>Če interdentalni CAL ni vsaj 1 mm na dveh nesosednjih zobeh (ali bukalni/oralni CAL &#8805; 3 mm z globino &gt; 3 mm na dveh zobeh),
+merila za parodontitis niso izpolnjena in stadij ni predlagan.</li>
+<li><strong>Obseg</strong>: delež prisotnih stalnih zob z interdentalnim CAL v razredu stadija (&lt; 30 % lokaliziran).
+<strong>CAL se izračuna le, kjer je vpisana tudi recesija</strong> — vpišite 0, kjer recesije ni, sicer je obseg podcenjen
+(program na to opozori).</li>
+<li><strong>Stopnja</strong>: razmerje RTG izguba kosti (%) / starost (&lt; 0,25 A, do 1,0 B, &gt; 1,0 C), sicer B. Kajenje
+&lt; 10 cigaret na dan dvigne vsaj na B, &#8805; 10 na C; sladkorna bolezen s HbA1c &lt; 7 % vsaj na B, &#8805; 7 % na C
+(iz zavihka <em>Anamneza</em>, sicer iz vprašanj FDI 3 in 4).</li>
+</ul>
+<p>V izvozu so vnosi in končna ocena (<code>staging_bone_loss_pct</code>, <code>staging_stage</code>, <code>staging_extent</code>,
+<code>staging_grade</code> …, berejo se nazaj) ter izračunani predlog (<code>staging_suggested_…</code>,
+<code>staging_bone_loss_per_age</code>, <code>staging_involved_teeth_pct</code>, <code>staging_opposing_pairs</code>).</p>
+
 <h3>API, SBI in CPITN</h3>
 <p>Povzetek pokaže tudi <strong>API</strong> (delež zob z oblogami na mezialni ali distalni ploskvi VPI) in <strong>SBI</strong>
 (delež zob s katero koli krvavečo ploskvijo GBI). Pod razcepišči je <strong>CPITN</strong> po šestih sekstantih
