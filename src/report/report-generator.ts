@@ -53,6 +53,7 @@ import {
   buildWoundSection,
   buildPerioSummarySection,
   buildStagingSection,
+  buildFindingsSection,
   buildScans3DSection,
   REPORT_PLATFORM_CSS,
 } from "./report-platform";
@@ -169,6 +170,7 @@ export function buildReportBody(s: ExaminationSession): string {
   ${buildPerioSummarySection(s)}
   ${buildStagingSection(s)}
   ${buildFurcationSection(s)}
+  ${buildFindingsSection(s)}
   ${buildNotesSection(s)}
   ${buildRadiographSection(s)}
   ${buildScans3DSection(s)}
@@ -647,7 +649,7 @@ function buildBOPSection(s: ExaminationSession): string {
     if (!s.probing[t].present) continue;
     for (const site of PROBING_ALL_SITES) {
       totalSites++;
-      if ((s.bop[t] as Record<string, boolean>)[site]) bleedingSites++;
+      if ((s.bop[t] as unknown as Record<string, boolean>)[site]) bleedingSites++;
     }
   }
 
@@ -669,7 +671,7 @@ function buildBOPSection(s: ExaminationSession): string {
         if (!s.probing[tooth].present) {
           html += `<td class="missing-cell">—</td>`;
         } else {
-          const bleeding = (s.bop[tooth] as Record<string, boolean>)[site];
+          const bleeding = (s.bop[tooth] as unknown as Record<string, boolean>)[site];
           html += `<td ${bleeding ? 'style="background:#ffcdd2;color:#c62828;font-weight:600;"' : ""}>${bleeding ? "●" : "○"}</td>`;
         }
       }
@@ -699,7 +701,7 @@ function buildFurcationSection(s: ExaminationSession): string {
   for (const teeth of [ROOT_CARIES_UPPER_TEETH, ROOT_CARIES_LOWER_TEETH]) {
     for (const t of teeth) {
       const entries = fi[t];
-      if (entries && entries.some(v => v > 0)) { hasData = true; break; }
+      if (entries && entries.some(v => v !== null && v > 0)) { hasData = true; break; }
     }
     if (hasData) break;
   }
@@ -751,7 +753,7 @@ function buildICDASRootCariesSection(s: ExaminationSession): string {
     const td = icRC[t];
     if (td) {
       for (const site of PROBING_ALL_SITES) {
-        if ((td as Record<string, number | null>)[site] !== null) { hasData = true; break; }
+        if ((td as unknown as Record<string, number | null>)[site] !== null) { hasData = true; break; }
       }
     }
     if (hasData) break;
@@ -774,7 +776,7 @@ function buildICDASRootCariesSection(s: ExaminationSession): string {
         if (!isNormal) {
           html += `<td class="missing-cell">—</td>`;
         } else {
-          const v = td ? (td as Record<string, number | null>)[site] : null;
+          const v = td ? (td as unknown as Record<string, number | null>)[site] : null;
           html += `<td>${v !== null && v !== undefined ? v : "—"}</td>`;
         }
       }

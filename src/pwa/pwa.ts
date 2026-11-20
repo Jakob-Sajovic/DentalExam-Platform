@@ -11,6 +11,7 @@ import { PlaqueBleedingTabController } from "../tabs/tab-plaque-bleeding";
 import { ICDASTabController } from "../tabs/tab-icdas";
 import { FillingsTabController } from "../tabs/tab-fillings";
 import { ProbingTabController } from "../tabs/tab-probing";
+import { FindingsTabController } from "../tabs/tab-findings";
 import { RadiographsTabController } from "../tabs/tab-radiographs";
 import { Scans3DTabController } from "../tabs/tab-scans3d";
 import { NotesTabController } from "../tabs/tab-notes";
@@ -42,6 +43,7 @@ function initApp(): void {
   tabManager.registerController("icdas", new ICDASTabController(session));
   tabManager.registerController("fillings", new FillingsTabController(session));
   tabManager.registerController("probing", new ProbingTabController(session));
+  tabManager.registerController("findings", new FindingsTabController(session));
   tabManager.registerController("radiographs", new RadiographsTabController(session));
   tabManager.registerController("scans3d", new Scans3DTabController(session, store.scanFiles));
   tabManager.registerController("notes", new NotesTabController(session));

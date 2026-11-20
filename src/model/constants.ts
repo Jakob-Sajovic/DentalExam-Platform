@@ -166,6 +166,7 @@ export const TABS: TabDefinition[] = [
   { id: "icdas", label: "ICDAS", icon: "🔍" },
   { id: "fillings", label: "Zalivke", icon: "⬜" },
   { id: "probing", label: "Globine", icon: "📏" },
+  { id: "findings", label: "Izvid", icon: "👄" },
   { id: "radiographs", label: "RTG", icon: "🩻" },
   { id: "scans3d", label: "3D", icon: "📐", pwaOnly: true },
   { id: "notes", label: "Opombe", icon: "📝" },

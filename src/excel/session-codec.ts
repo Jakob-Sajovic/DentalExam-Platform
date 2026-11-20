@@ -32,6 +32,7 @@ import { STORED_TEETH, sessionTeeth, sessionDentition, normalizeDentition } from
 import { normalizeDemographics, effectiveAge, Sex, Settlement, StatRegion, SursSettlementType, DEGURBA_LABELS } from "../model/demographics";
 import { ANAMNESIS_COLUMNS, anamnesisRow, anamnesisFromRow } from "../model/anamnesis";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
+import { FINDINGS_COLUMNS, findingsRow, findingsFromRow, findingsToothColumns, findingsToothCells } from "../model/findings";
 import {
   RADIOGRAPH_JAWS,
   normalizeRadiographs,
@@ -117,6 +118,8 @@ export function getColumnHeaders(): string[] {
   h.push(...TOOTH_LOSS_COLUMNS);
   // Staging: clinician inputs and final choice (read back), then the suggestion (never read back)
   h.push(...STAGING_COLUMNS);
+  // Klinični izvid, per patient: entered (read back), then computed (never read back)
+  h.push(...FINDINGS_COLUMNS);
   // CPITN per sextant, modified (code 2 from API) and true (from calculus) — computed, never read back
   h.push(...CPITN_COLUMNS);
 
@@ -175,6 +178,8 @@ export function getColumnHeaders(): string[] {
   // Mobility (Miller 0–3) and cause of tooth loss per tooth (empty = not recorded)
   for (const t of STORED_TEETH) h.push(`mob_${t}`);
   for (const t of STORED_TEETH) h.push(`loss_cause_${t}`);
+  // Klinični izvid per tooth: fracture, non-vital, wear 0–3, inadequate prosthetics
+  for (const t of STORED_TEETH) h.push(...findingsToothColumns(t));
 
   // ICDAS root caries per tooth (6 sites each)
   for (const t of STORED_TEETH) {
@@ -244,6 +249,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...perioSummaryRow(s));
   row.push(...toothLossRow(s));
   row.push(...stagingRow(s));
+  row.push(...findingsRow(s));
   row.push(...cpitnRow(s));
 
   // Plaque
@@ -292,7 +298,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   for (const t of STORED_TEETH) {
     for (const site of PROBING_ALL_SITES) {
       const td = bop[t];
-      row.push(td ? (td as Record<string, boolean>)[site] : false);
+      row.push(td ? (td as unknown as Record<string, boolean>)[site] : false);
     }
   }
 
@@ -316,13 +322,14 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   // Mobility, cause of tooth loss
   for (const t of STORED_TEETH) row.push(getMobility(s, t));
   for (const t of STORED_TEETH) row.push(getLossCause(s, t) ?? "");
+  for (const t of STORED_TEETH) row.push(...findingsToothCells(s, t));
 
   // ICDAS root caries
   const icRC = s.icdasRootCaries || {};
   for (const t of STORED_TEETH) {
     for (const site of PROBING_ALL_SITES) {
       const td = icRC[t];
-      row.push(td ? (td as Record<string, number | null>)[site] : null);
+      row.push(td ? (td as unknown as Record<string, number | null>)[site] : null);
     }
   }
 
@@ -719,6 +726,7 @@ export function rowToSession(
     }),
     anamnesis: anamnesisFromRow(str, num),
     staging: stagingFromRow(str, num),
+    findings: findingsFromRow(str, num, STORED_TEETH),
     plaque: {} as ExaminationSession["plaque"],
     bleeding: {} as ExaminationSession["bleeding"],
     icdas: {} as ExaminationSession["icdas"],
@@ -857,7 +865,7 @@ export function rowToSession(
     const hasCol = headers.indexOf(`bop_${t}_distoBuccal`) >= 0;
     if (hasCol) {
       for (const site of PROBING_ALL_SITES) {
-        (session.bop[t] as Record<string, boolean>)[site] = bool(`bop_${t}_${site}`);
+        (session.bop[t] as unknown as Record<string, boolean>)[site] = bool(`bop_${t}_${site}`);
       }
     }
   }
@@ -903,7 +911,7 @@ export function rowToSession(
     const hasCol = headers.indexOf(`ircaries_${t}_distoBuccal`) >= 0;
     if (hasCol) {
       for (const site of PROBING_ALL_SITES) {
-        (session.icdasRootCaries[t] as Record<string, number | null>)[site] = num(`ircaries_${t}_${site}`);
+        (session.icdasRootCaries[t] as unknown as Record<string, number | null>)[site] = num(`ircaries_${t}_${site}`);
       }
     }
   }

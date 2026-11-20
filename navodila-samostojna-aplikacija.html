@@ -423,7 +423,8 @@ kolaps griza, migracija zob, manj kot 10 nasprotnih parov zob (izračuna se iz k
 <li>Če interdentalni CAL ni vsaj 1 mm na dveh nesosednjih zobeh (ali bukalni/oralni CAL &#8805; 3 mm z globino &gt; 3 mm na dveh zobeh),
 merila za parodontitis niso izpolnjena in stadij ni predlagan.</li>
 <li><strong>Obseg</strong>: delež prisotnih stalnih zob z interdentalnim CAL v razredu stadija (&lt; 30 % lokaliziran).
-<strong>CAL se izračuna le, kjer je vpisana tudi recesija</strong> — vpišite 0, kjer recesije ni, sicer je obseg podcenjen
+<strong>CAL se izračuna le, kjer je vpisana tudi recesija</strong>: prazno polje pomeni »ni izmerjeno«, ne 0. Kjer ste recesijo
+izmerili in je ni, vpišite 0, sicer je obseg podcenjen
 (program na to opozori).</li>
 <li><strong>Stopnja</strong>: razmerje RTG izguba kosti (%) / starost (&lt; 0,25 A, do 1,0 B, &gt; 1,0 C), sicer B. Kajenje
 &lt; 10 cigaret na dan dvigne vsaj na B, &#8805; 10 na C; sladkorna bolezen s HbA1c &lt; 7 % vsaj na B, &#8805; 7 % na C
@@ -443,6 +444,30 @@ osamljen zob pa se pripiše sosednjemu sekstantu. Za <strong>pravi CPITN</strong
 kot kodo 2 vzame aproksimalni plak iz VPI, kot v epidemiološki študiji, zato ga ni mogoče neposredno primerjati z objavljenimi
 raziskavami CPITN. Oba sta v poročilu in v izvozu (stolpci <code>cpitn_…</code>, <code>cpitn_mod_…</code>, <code>calculus_S1</code>…<code>S6</code>,
 <code>api_teeth_pct</code>, <code>sbi_teeth_pct</code>). CPITN se računa samo pri stalnem zobovju.</p>
+
+<h3>Klinični izvid</h3>
+<p>Zavihek <em>Izvid</em> je takoj za zavihkom <em>Globine</em> (tudi v Excel dodatku).</p>
+<ul>
+<li><strong>Zobje:</strong> tapnite zob in označite <em>frakturo</em>, <em>avitalen zob</em>, <em>neustrezno protetiko</em> in
+<em>obrabo</em> 0–3 (ponovni dotik izbriše). Na zobu se prikažejo oznake F, A, P in O1–O3. Manjkajoči zob ima lahko le oznako
+protetike, kadar je vsadek (90/91) ali mostovni člen (92/93); ko zob označite kot manjkajoč, se druge oznake izbrišejo.</li>
+<li><strong>Ugotovitve:</strong> neustrezne zalivke, erozije, abrazije, fistula, anomalije položaja, tesnoba, okluzijska travma,
+bruksizem in patologija mehkih tkiv (z opisom), vsaka da/ne. <em>Neustrezne zalivke</em> program predlaga, če ima katera ploskev
+ICDAS kodo 7 (gumb »Da« s črtkano obrobo); dokler ne odgovorite, v izvozu in poročilu šteje kot »da«.</li>
+<li><strong>Okluzija:</strong> Angleov razred (I, II/1, II/2, III, kolaps griza), odprti in globoki griz v mm ter funkcijska diagnoza.
+Če je na zavihku 3D izmerjen intraoralni posnetek, so pod vnosom za primerjavo izpisani incizalni previs, sagitalna stopnica in
+molarni odnos; vnosa ne prepišejo.</li>
+<li><strong>Trizem:</strong> največje odpiranje med sekalci (MIO, mm); trizem pomeni MIO &#8804; 35 mm (blag 26–35, zmeren 16–25,
+hud &#8804; 15 mm). Brez ravnila uporabite test treh prstov (ocena je približna). Neobvezno: protruzija, laterotruzija desno in
+levo, bolečina ob odpiranju.</li>
+<li><strong>Kserostomija:</strong> občutek suhih ust (da/ne) in izrazitost 0–10 (navede preiskovanec); klinični znaki suhosti
+po Challacombu (CODS, 10 znakov; 1–3 blaga, 4–6 zmerna, 7–10 huda; gumb <em>Ni znakov</em> zabeleži 0); neobvezno pretok sline
+(nestimulirane in stimulirane, ml/min) in vprašalnik <em>Xerostomia Inventory</em> (11 vprašanj, 1–5, seštevek 11–55, ko so
+odgovorjena vsa; slovenski prevod je delovni, ni validiran).</li>
+</ul>
+<p>V izvozu so stolpci <code>find_…</code> (na preiskovanca in <code>find_fracture_&lt;zob&gt;</code>, <code>find_nonvital_…</code>,
+<code>find_wear_…</code>, <code>find_prosthetic_…</code>), <code>trismus_…</code> in <code>xero_…</code>; vneseni se berejo nazaj,
+izračunani (pas trizma, CODS, seštevek XI, štetja) ne. Poročilo ima razdelek <em>Klinični izvid</em>.</p>
 
 <h3>Anamneza</h3>
 <p>Nov zavihek <em>Anamneza</em> je takoj za zavihkom <em>Preiskovanec</em> (tudi v Excel dodatku). Vnesite telesno višino in

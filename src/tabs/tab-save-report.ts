@@ -350,7 +350,7 @@ export class SaveReportTabController implements TabController {
         if (!s.probing[t].present) continue;
         for (const site of PROBING_ALL_SITES) {
           total++;
-          if ((s.bop[t] as Record<string, boolean>)[site]) active++;
+          if ((s.bop[t] as unknown as Record<string, boolean>)[site]) active++;
         }
       }
     }

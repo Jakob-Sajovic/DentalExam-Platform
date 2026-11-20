@@ -1,4 +1,5 @@
 import { TabController } from "./tab-manager";
+import { syncToothFindings } from "../model/findings";
 import { TOOTH_LOSS_CAUSES, TOOTH_LOSS_CAUSE_LABELS, causeAfterCodeChange, codeForCause, getLossCause, isLossCode, setLossCause } from "../model/tooth-loss";
 import { ToothLossCause } from "../model/types";
 import { SessionState } from "../model/session";
@@ -648,6 +649,8 @@ export class ICDASTabController implements TabController {
     // The cause follows the chosen code: a caries code means caries, a code that is not a lost tooth drops it
     const s = this.session.getSession();
     setLossCause(s, tooth, causeAfterCodeChange(td.specialCode, getLossCause(s, tooth)));
+    // Klinični izvid: a pontic keeps only "inadequate prosthetics"
+    syncToothFindings(s, tooth);
 
     this.refreshToothVisual(tooth);
     // The detail panel gains or loses the surface grid (implant) or the cause buttons
@@ -781,7 +784,7 @@ export class ICDASTabController implements TabController {
       const icdasTooth = this.session.getIcdas()[tooth];
       if (icdasTooth.status === "special") return;
 
-      (toothData as Record<string, ICDASRootCariesScore | null>)[site] = value;
+      (toothData as unknown as Record<string, ICDASRootCariesScore | null>)[site] = value;
       this.session.touch();
 
       // Update selected state
@@ -802,7 +805,7 @@ export class ICDASTabController implements TabController {
       const tooth = parseInt(group.dataset.tooth || "0", 10) as FdiToothNumber;
       const site = group.dataset.site as ProbingSite;
       const toothData = icData[tooth];
-      const currentValue = toothData ? (toothData as Record<string, number | null>)[site] : null;
+      const currentValue = toothData ? (toothData as unknown as Record<string, number | null>)[site] : null;
       const isNormal = icdasData[tooth].status !== "special";
 
       group.querySelectorAll(".rc-radio-btn").forEach((btn: Element) => {

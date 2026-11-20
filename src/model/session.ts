@@ -33,6 +33,7 @@ import { Scans3DData, makeDefaultScans3D, normalizeScans3D } from "./scans3d";
 import { DemographicsData, makeDefaultDemographics, normalizeDemographics } from "./demographics";
 import { AnamnesisData, makeDefaultAnamnesis, normalizeAnamnesis } from "./anamnesis";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
+import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
 import { Dentition, STORED_TEETH, sessionDentition, sessionTeeth } from "./dentition";
 import { stageForDentition } from "./scans3d";
 import { clearToothRecession, normalizeRecession } from "./recession";
@@ -213,6 +214,7 @@ function createBlankSession(): ExaminationSession {
     toothLossCause: {},
     anamnesis: makeDefaultAnamnesis(),
     staging: makeDefaultStaging(),
+    findings: makeDefaultFindings(),
   };
 }
 
@@ -273,6 +275,7 @@ export class SessionState {
     if (data.mobility !== undefined) data.mobility = normalizeMobility(data.mobility);
     if (data.toothLossCause !== undefined) data.toothLossCause = normalizeLossCauses(data.toothLossCause);
     if (data.staging !== undefined) data.staging = normalizeStaging(data.staging);
+    if (data.findings !== undefined) data.findings = normalizeFindings(data.findings);
     this.session = data;
     this.clearedPB = {};
     this.notifyListeners();
@@ -353,6 +356,13 @@ export class SessionState {
     // ... or saved before a later slice added items
     else if (Object.keys(makeDefaultAnamnesis()).some((k) => !(k in s.anamnesis!))) s.anamnesis = normalizeAnamnesis(s.anamnesis);
     return s.anamnesis;
+  }
+
+  getFindings(): FindingsData {
+    const s = this.getSession();
+    // Sessions saved before the Klinični izvid tab existed
+    if (!s.findings) s.findings = makeDefaultFindings();
+    return s.findings;
   }
 
   getStaging(): StagingData {
@@ -464,7 +474,7 @@ export class SessionState {
     if (s.bop && s.bop[tooth]) {
       if (!present) {
         for (const site of PROBING_ALL_SITES) {
-          (s.bop[tooth] as Record<string, boolean>)[site] = false;
+          (s.bop[tooth] as unknown as Record<string, boolean>)[site] = false;
         }
       }
     }
@@ -481,7 +491,7 @@ export class SessionState {
     if (s.icdasRootCaries && s.icdasRootCaries[tooth]) {
       const val = present ? 0 : null;
       for (const site of PROBING_ALL_SITES) {
-        (s.icdasRootCaries[tooth] as Record<string, number | null>)[site] = val;
+        (s.icdasRootCaries[tooth] as unknown as Record<string, number | null>)[site] = val;
       }
     }
 
@@ -501,6 +511,7 @@ export class SessionState {
     }
     // A cause of loss belongs to a lost-tooth code only
     syncLossCause(s, tooth);
+    syncToothFindings(s, tooth);
 
     this.touch();
   }
@@ -534,7 +545,7 @@ export class SessionState {
 
     if (s.bop && s.bop[tooth]) {
       for (const site of PROBING_ALL_SITES) {
-        (s.bop[tooth] as Record<string, boolean>)[site] = false;
+        (s.bop[tooth] as unknown as Record<string, boolean>)[site] = false;
       }
     }
 
@@ -547,7 +558,7 @@ export class SessionState {
 
     if (s.icdasRootCaries && s.icdasRootCaries[tooth]) {
       for (const site of PROBING_ALL_SITES) {
-        (s.icdasRootCaries[tooth] as Record<string, number | null>)[site] = null;
+        (s.icdasRootCaries[tooth] as unknown as Record<string, number | null>)[site] = null;
       }
     }
 
@@ -555,6 +566,7 @@ export class SessionState {
     s.icdas[tooth].status = "special";
     s.icdas[tooth].specialCode = code;
     syncLossCause(s, tooth);
+    syncToothFindings(s, tooth);
 
     this.touch();
   }

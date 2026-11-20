@@ -140,9 +140,9 @@ export class FdiTabController implements TabController {
 
       // Toggle: clicking the same value deselects
       if (fdi[key] === value) {
-        (fdi as Record<string, unknown>)[key] = null;
+        (fdi as unknown as Record<string, unknown>)[key] = null;
       } else {
-        (fdi as Record<string, unknown>)[key] = value;
+        (fdi as unknown as Record<string, unknown>)[key] = value;
       }
       this.session.touch();
       this.refreshQuestion(key);

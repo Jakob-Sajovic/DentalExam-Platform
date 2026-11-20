@@ -553,7 +553,7 @@ export class ProbingTabController implements TabController {
     bopChecks.forEach(cb => {
       cb.addEventListener("change", () => {
         const site = cb.dataset.site as ProbingSite;
-        (bopTooth as Record<string, boolean>)[site] = cb.checked;
+        (bopTooth as unknown as Record<string, boolean>)[site] = cb.checked;
         this.session.touch();
         this.refreshBOPSummary();
       });
