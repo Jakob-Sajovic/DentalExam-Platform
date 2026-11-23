@@ -34,6 +34,7 @@ import { DemographicsData, makeDefaultDemographics, normalizeDemographics } from
 import { AnamnesisData, makeDefaultAnamnesis, normalizeAnamnesis } from "./anamnesis";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
+import { syncOncologyTooth } from "./oncology-plan";
 import { OncologyData, makeDefaultOncology, normalizeOncology } from "./oncology";
 import { Dentition, STORED_TEETH, sessionDentition, sessionTeeth } from "./dentition";
 import { stageForDentition } from "./scans3d";
@@ -522,6 +523,7 @@ export class SessionState {
     // A cause of loss belongs to a lost-tooth code only
     syncLossCause(s, tooth);
     syncToothFindings(s, tooth);
+    syncOncologyTooth(s, tooth);
 
     this.touch();
   }
@@ -577,6 +579,7 @@ export class SessionState {
     s.icdas[tooth].specialCode = code;
     syncLossCause(s, tooth);
     syncToothFindings(s, tooth);
+    syncOncologyTooth(s, tooth);
 
     this.touch();
   }

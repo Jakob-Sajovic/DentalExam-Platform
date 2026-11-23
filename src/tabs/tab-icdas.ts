@@ -1,5 +1,6 @@
 import { TabController } from "./tab-manager";
 import { syncToothFindings } from "../model/findings";
+import { syncOncologyTooth } from "../model/oncology-plan";
 import { TOOTH_LOSS_CAUSES, TOOTH_LOSS_CAUSE_LABELS, causeAfterCodeChange, codeForCause, getLossCause, isLossCode, setLossCause } from "../model/tooth-loss";
 import { ToothLossCause } from "../model/types";
 import { SessionState } from "../model/session";
@@ -651,6 +652,7 @@ export class ICDASTabController implements TabController {
     setLossCause(s, tooth, causeAfterCodeChange(td.specialCode, getLossCause(s, tooth)));
     // Klinični izvid: a pontic keeps only "inadequate prosthetics"
     syncToothFindings(s, tooth);
+    syncOncologyTooth(s, tooth);
 
     this.refreshToothVisual(tooth);
     // The detail panel gains or loses the surface grid (implant) or the cause buttons

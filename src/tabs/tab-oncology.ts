@@ -4,6 +4,13 @@ import {
   ONC_FIELDS, ONC_FIELD, ONC_PHASE_LABELS, ONC_SITE_LABELS, OncField, OncPhase,
   dosePerFraction, isIcd10, monthsSinceRtEnd, oncologyWarnings, setOncValue, siteFromIcd10, suggestPhase, tnmText,
 } from "../model/oncology";
+import { FdiToothNumber } from "../model/types";
+import { chartJaws, sessionDentition, ChartJaw, Dentition } from "../model/dentition";
+import {
+  AFTER_ACTIONS, AFTER_LABELS, AFTER_SHORT, AfterAction, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason,
+  daysToRtStart, getOncToothPlan, oncPlanWarnings, oncToothAllowed, setExtractPlan, setHighDose,
+  summarizeOncPlan, toggleAfterAction, toggleJawHighDose,
+} from "../model/oncology-plan";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const dec = (v: number) => String(v).replace(".", ",");
@@ -44,6 +51,8 @@ export function wireOncologyTab(tabs: TabManager, session: SessionState): void {
 export class OncologyTabController implements TabController {
   private panel: HTMLElement | null = null;
   private session: SessionState;
+  private selected: FdiToothNumber | null = null;
+  private builtFor: Dentition | null = null;
 
   constructor(session: SessionState) {
     this.session = session;
@@ -88,9 +97,24 @@ export class OncologyTabController implements TabController {
         ${grid(section("phase"))}
         <div id="onc-phase-result" class="perio-wound-bar"></div>
         <div id="onc-warnings"></div>
+
+        <h3 class="anam-heading">Načrt po zobeh</h3>
+        <p class="icdas-help-text">Tapnite zob: ekstrakcija pred obsevanjem z razlogom, načrt po zdravljenju, polje visoke doze.
+          Oznake: <strong class="onc-key-ex">EX</strong> ekstrakcija pred obsevanjem; <span class="onc-key-after">Z</span> zalivka,
+          <span class="onc-key-after">E</span> endodontsko, <span class="onc-key-after">K</span> prevleka,
+          <span class="onc-key-after">X</span> ekstrakcija, <span class="onc-key-after">S</span> spremljanje (po zdravljenju);
+          <span class="onc-key-hd">oranžno</span> v polju visoke doze.</p>
+        <div class="demo-grid">${section("plan").map(fieldHtml).join("")}</div>
+        <div id="onc-chart"></div>
+        <div id="onc-detail"></div>
+        <div class="staging-final-row onc-btn-row"><span class="anam-yn-label">Polje visoke doze</span>
+          <button type="button" class="fdi-option-btn" data-ojaw="upper">Vsa zgornja čeljust</button>
+          <button type="button" class="fdi-option-btn" data-ojaw="lower">Vsa spodnja čeljust</button></div>
+        <div id="onc-plan-summary" class="perio-summary-box"></div>
+        <div id="onc-plan-warnings"></div>
         <p class="tab-help-footer">Faza se predlaga iz datuma pregleda (zavihek Preiskovanec) in datumov obsevanja;
-          predlog je obrobljen črtkano in ga potrdite ali spremenite. Načrta ekstrakcij in zdravljenja po obsevanju
-          ter zaplete bomo dodali v naslednjih korakih.</p>
+          predlog je obrobljen črtkano in ga potrdite ali spremenite. Načrt ekstrakcij in načrt po zdravljenju veljata
+          za prisotne zobe; v polju visoke doze je lahko tudi vsadek. Preventivo in zaplete bomo dodali v naslednjem koraku.</p>
       </div>`;
 
     panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-onc-input]").forEach((el) => {
@@ -111,6 +135,7 @@ export class OncologyTabController implements TabController {
       if (f.kind !== "choice") el.addEventListener("blur", () => this.refresh(true));
     });
     panel.addEventListener("click", (e) => {
+      if (this.planClick(e.target as HTMLElement)) return;
       const b = (e.target as HTMLElement).closest("[data-onc]") as HTMLElement | null;
       if (!b || !this.session.hasSession()) return;
       const o = this.session.getOncology();
@@ -119,6 +144,110 @@ export class OncologyTabController implements TabController {
       this.session.touch();
       this.refresh(false);
     });
+  }
+
+  /** Chart, detail panel and whole-jaw buttons; true when the click was theirs. */
+  private planClick(target: HTMLElement): boolean {
+    if (!this.session.hasSession()) return false;
+    const s = this.session.getSession();
+    const o = this.session.getOncology();
+    const tooth = target.closest("[data-otooth]") as HTMLButtonElement | null;
+    if (tooth) {
+      if (tooth.disabled) return true;
+      const t = parseInt(tooth.dataset.otooth as string, 10) as FdiToothNumber;
+      this.selected = this.selected === t ? null : t;
+      this.refresh(false);
+      return true;
+    }
+    const b = target.closest("[data-oreason],[data-oafter],[data-ohd],[data-ojaw]") as HTMLButtonElement | null;
+    if (!b) return false;
+    if (b.disabled) return true;
+    if (b.dataset.ojaw) toggleJawHighDose(s, b.dataset.ojaw === "upper");
+    else if (this.selected !== null) {
+      const t = this.selected;
+      const p = getOncToothPlan(s, t);
+      if (b.dataset.oreason) {
+        const r = b.dataset.oreason as ExtractReason;
+        setExtractPlan(o, t, p.extract === r ? null : r);
+      } else if (b.dataset.oafter) toggleAfterAction(o, t, b.dataset.oafter as AfterAction);
+      else setHighDose(o, t, !p.highDose);
+    } else return true;
+    this.session.touch();
+    this.refresh(false);
+    return true;
+  }
+
+  private buildChart(d: Dentition): void {
+    const host = this.panel?.querySelector("#onc-chart") as HTMLElement;
+    this.builtFor = d;
+    const half = (jaw: ChartJaw, from: number) =>
+      `<div class="find-half">${jaw.slots.slice(from, from + 8).map((t) =>
+        t === null
+          ? `<span class="find-tooth find-empty"></span>`
+          : `<button type="button" class="find-tooth onc-tooth" data-otooth="${t}"><span class="find-num">${t}</span><span class="find-marks"></span><span class="onc-plan-marks"></span></button>`
+      ).join("")}</div>`;
+    const jaws = chartJaws(d);
+    host.innerHTML = jaws.length
+      ? jaws.map((j) => `<div class="find-jaw"><div class="root-caries-jaw-label">${j.label}</div><div class="find-row">${half(j, 0)}${half(j, 8)}</div></div>`).join("")
+      : `<p class="form-hint">Dojenček brez zob — ni zob za načrt.</p>`;
+  }
+
+  private refreshPlan(phaseInUse: OncPhase | null): void {
+    if (!this.panel || !this.session.hasSession()) return;
+    const s = this.session.getSession();
+    const d = sessionDentition(s);
+    if (d !== this.builtFor) {
+      this.selected = null;
+      this.buildChart(d);
+    }
+    this.panel.querySelectorAll<HTMLButtonElement>("#onc-chart [data-otooth]").forEach((b) => {
+      const t = parseInt(b.dataset.otooth as string, 10) as FdiToothNumber;
+      const p = getOncToothPlan(s, t);
+      const ok = oncToothAllowed(s, t);
+      (b.querySelector(".find-marks") as HTMLElement).textContent = p.extract ? "EX" : "";
+      (b.querySelector(".onc-plan-marks") as HTMLElement).textContent = (p.after || []).map((a) => AFTER_SHORT[a]).join("");
+      const words = [p.extract ? `ekstrakcija pred obsevanjem (${EXTRACT_REASON_LABELS[p.extract]})` : "", p.after?.length ? `po zdravljenju: ${p.after.map((a) => AFTER_LABELS[a]).join(" + ")}` : "", p.highDose ? "v polju visoke doze" : ""].filter(Boolean);
+      b.title = `Zob ${t}${words.length ? ": " + words.join("; ") : ""}`;
+      b.classList.toggle("find-missing", !ok.natural);
+      b.classList.toggle("find-has", !!p.extract);
+      b.classList.toggle("onc-hd", !!p.highDose);
+      b.classList.toggle("selected", this.selected === t);
+      b.disabled = !ok.field && !words.length;
+    });
+
+    const det = this.panel.querySelector("#onc-detail") as HTMLElement;
+    if (this.selected === null) det.innerHTML = "";
+    else {
+      const t = this.selected;
+      const p = getOncToothPlan(s, t);
+      const ok = oncToothAllowed(s, t);
+      const dis = (on: boolean) => (on ? "" : " disabled");
+      det.innerHTML = `
+        <div class="find-detail-panel">
+          <div class="find-detail-head">Zob ${t}${ok.natural ? "" : ` <span class="form-hint">(manjka${ok.field ? " — vsadek" : ""})</span>`}</div>
+          <div class="form-label">Ekstrakcija pred obsevanjem — razlog</div>
+          <div class="onc-reason-grid">${EXTRACT_REASONS.map((r) => `<button type="button" class="fdi-option-btn${p.extract === r ? " selected" : ""}" data-oreason="${r}"${dis(ok.natural)}>${EXTRACT_REASON_LABELS[r]}</button>`).join("")}</div>
+          <div class="form-label">Načrt po zdravljenju</div>
+          <div class="onc-after-grid">${AFTER_ACTIONS.map((a) => `<button type="button" class="fdi-option-btn${p.after?.includes(a) ? " selected" : ""}" data-oafter="${a}"${dis(ok.natural)}>${AFTER_LABELS[a]}</button>`).join("")}</div>
+          <button type="button" class="fdi-option-btn onc-hd-btn${p.highDose ? " selected" : ""}" data-ohd="1"${dis(ok.field)}>V polju visoke doze</button>
+        </div>`;
+    }
+
+    const x = summarizeOncPlan(s);
+    const any = x.extract.length || x.afterTeeth.length || x.highDose.length;
+    const after = AFTER_ACTIONS.filter((a) => x.after[a].length).map((a) => `${AFTER_LABELS[a]} ${x.after[a].join(", ")}`);
+    const o = this.session.getOncology();
+    const days = daysToRtStart(o, this.session.getPatient().date);
+    const thr = o.values.hdThresholdGy;
+    (this.panel.querySelector("#onc-plan-summary") as HTMLElement).innerHTML = any
+      ? `<div><strong>Ekstrakcije pred obsevanjem:</strong> ${x.extract.length ? `${x.extract.length} (${x.extract.map((e) => e.tooth).join(", ")})` : "0"}${x.extract.length && days !== null && days >= 0 ? ` · do začetka obsevanja ${days} dni` : ""}</div>
+         <div><strong>Po zdravljenju:</strong> ${after.length ? esc(after.join(" · ")) : "ni načrta"}</div>
+         <div><strong>V polju visoke doze${typeof thr === "number" ? ` (≥ ${thr} Gy)` : ""}:</strong> ${x.highDose.length ? `${x.highDose.length} (${x.highDose.join(", ")})` : "0"}</div>`
+      : `<div class="form-hint">Na zobeh ni načrta.</div>`;
+    const w = oncPlanWarnings(s, this.session.getPatient().date, phaseInUse);
+    (this.panel.querySelector("#onc-plan-warnings") as HTMLElement).innerHTML = w.length
+      ? `<div class="perio-wound-note onc-warn">${w.map((m) => `<div>⚠ ${esc(m)}</div>`).join("")}</div>`
+      : "";
   }
 
   onActivate(): void {
@@ -171,6 +300,8 @@ export class OncologyTabController implements TabController {
     if (months !== null) parts.push(`${dec(months)} mesecev po koncu obsevanja`);
     if (!exam) parts.push(`<span class="form-hint">Datum pregleda ni vpisan (Preiskovanec).</span>`);
     (this.panel.querySelector("#onc-phase-result") as HTMLElement).innerHTML = parts.join(" · ");
+
+    this.refreshPlan((v.phase as OncPhase | null) || sug);
 
     const w = oncologyWarnings(o, exam);
     (this.panel.querySelector("#onc-warnings") as HTMLElement).innerHTML = w.length

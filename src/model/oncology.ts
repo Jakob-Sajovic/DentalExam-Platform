@@ -15,8 +15,14 @@
  * Every field is described once in ONC_FIELDS; normalising, the workbook
  * columns and the tab are driven from that list.
  *
+ * The per-tooth plan charts (slice 10b) live in oncology-plan.ts and are
+ * stored here as `teeth`.
+ *
  * Pure module: no DOM.
  */
+
+import { FdiToothNumber } from "./types";
+import { OncTeeth, normalizeOncTeeth, oncTeethFromRow } from "./oncology-plan";
 
 // ── Choice lists ──────────────────────────────────────────────────
 
@@ -115,7 +121,7 @@ export interface OncField {
   step?: number;
   unit?: string;
   hint?: string;
-  section: "diagnosis" | "surgery" | "rt" | "dosimetry" | "chemo" | "care" | "phase";
+  section: "diagnosis" | "surgery" | "rt" | "dosimetry" | "chemo" | "care" | "phase" | "plan";
 }
 
 const gy = (key: string, col: string, label: string): OncField => ({
@@ -161,6 +167,8 @@ export const ONC_FIELDS: OncField[] = [
   { key: "personalDentist", col: "onc_personal_dentist", label: "Osebni zobozdravnik", kind: "text", section: "care" },
 
   { key: "phase", col: "onc_phase", label: "Faza tega pregleda", kind: "choice", options: opts(ONC_PHASES, ONC_PHASE_LABELS), buttons: true, section: "phase" },
+
+  { key: "hdThresholdGy", col: "onc_hd_threshold_gy", label: "Prag visoke doze", kind: "num", min: 0, max: 100, step: 1, unit: "Gy", hint: "po načrtu obsevanja, npr. 50 ali 60", section: "plan" },
 ];
 
 export type OncValue = string | number | null;
@@ -170,6 +178,8 @@ export interface OncologyData {
   flagged: boolean;
   /** One entry per ONC_FIELDS key: "" for an empty text or date, null for an empty number or choice */
   values: Record<string, OncValue>;
+  /** Per-tooth plan charts (slice 10b, oncology-plan.ts); sparse */
+  teeth: OncTeeth;
 }
 
 const emptyOf = (f: OncField): OncValue => (f.kind === "text" || f.kind === "date" ? "" : null);
@@ -177,7 +187,7 @@ const emptyOf = (f: OncField): OncValue => (f.kind === "text" || f.kind === "dat
 export function makeDefaultOncology(): OncologyData {
   const values: Record<string, OncValue> = {};
   for (const f of ONC_FIELDS) values[f.key] = emptyOf(f);
-  return { flagged: false, values };
+  return { flagged: false, values, teeth: {} };
 }
 
 export const ONC_FIELD = (key: string): OncField => {
@@ -243,6 +253,7 @@ export function normalizeOncology(d: unknown): OncologyData {
   out.flagged = x.flagged === true || x.flagged === 1 || x.flagged === "1";
   const vals = x.values && typeof x.values === "object" ? (x.values as Record<string, unknown>) : {};
   for (const f of ONC_FIELDS) out.values[f.key] = cleanOncValue(f, vals[f.key]);
+  out.teeth = normalizeOncTeeth(x.teeth);
   return out;
 }
 
@@ -350,7 +361,7 @@ export function hasOncologyData(o: OncologyData | undefined): boolean {
   return ONC_FIELDS.some((f) => {
     const x = o.values[f.key];
     return x !== null && x !== "";
-  });
+  }) || Object.keys(o.teeth || {}).length > 0;
 }
 
 // ── Workbook ──────────────────────────────────────────────────────
@@ -370,8 +381,8 @@ export function oncologyRow(o: OncologyData, examDate: string): (number | string
   ];
 }
 
-export function oncologyFromRow(raw: (name: string) => unknown): OncologyData {
+export function oncologyFromRow(raw: (name: string) => unknown, teeth: FdiToothNumber[] = []): OncologyData {
   const values: Record<string, unknown> = {};
   for (const f of ONC_FIELDS) values[f.key] = raw(f.col);
-  return normalizeOncology({ flagged: raw("onc_flag"), values });
+  return normalizeOncology({ flagged: raw("onc_flag"), values, teeth: oncTeethFromRow(raw, teeth) });
 }

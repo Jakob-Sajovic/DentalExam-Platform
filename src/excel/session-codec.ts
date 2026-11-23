@@ -33,6 +33,7 @@ import { normalizeDemographics, effectiveAge, Sex, Settlement, StatRegion, SursS
 import { ANAMNESIS_COLUMNS, anamnesisRow, anamnesisFromRow } from "../model/anamnesis";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
+import { ONC_PLAN_COLUMNS, oncPlanRow, oncToothColumns, oncToothCells } from "../model/oncology-plan";
 import { FINDINGS_COLUMNS, findingsRow, findingsFromRow, findingsToothColumns, findingsToothCells } from "../model/findings";
 import {
   RADIOGRAPH_JAWS,
@@ -123,6 +124,7 @@ export function getColumnHeaders(): string[] {
   h.push(...FINDINGS_COLUMNS);
   // Onkologija (head and neck): entered (read back), then computed (never read back)
   h.push(...ONCOLOGY_COLUMNS);
+  h.push(...ONC_PLAN_COLUMNS);
   // CPITN per sextant, modified (code 2 from API) and true (from calculus) — computed, never read back
   h.push(...CPITN_COLUMNS);
 
@@ -183,6 +185,8 @@ export function getColumnHeaders(): string[] {
   for (const t of STORED_TEETH) h.push(`loss_cause_${t}`);
   // Klinični izvid per tooth: fracture, non-vital, wear 0–3, inadequate prosthetics
   for (const t of STORED_TEETH) h.push(...findingsToothColumns(t));
+  // Onkologija per tooth: extraction before RT (reason), plan after treatment, high-dose field
+  for (const t of STORED_TEETH) h.push(...oncToothColumns(t));
 
   // ICDAS root caries per tooth (6 sites each)
   for (const t of STORED_TEETH) {
@@ -254,6 +258,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...stagingRow(s));
   row.push(...findingsRow(s));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
+  row.push(...oncPlanRow(s));
   row.push(...cpitnRow(s));
 
   // Plaque
@@ -327,6 +332,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   for (const t of STORED_TEETH) row.push(getMobility(s, t));
   for (const t of STORED_TEETH) row.push(getLossCause(s, t) ?? "");
   for (const t of STORED_TEETH) row.push(...findingsToothCells(s, t));
+  for (const t of STORED_TEETH) row.push(...oncToothCells(s, t));
 
   // ICDAS root caries
   const icRC = s.icdasRootCaries || {};
@@ -731,7 +737,7 @@ export function rowToSession(
     anamnesis: anamnesisFromRow(str, num),
     staging: stagingFromRow(str, num),
     findings: findingsFromRow(str, num, STORED_TEETH),
-    oncology: oncologyFromRow(col),
+    oncology: oncologyFromRow(col, STORED_TEETH),
     plaque: {} as ExaminationSession["plaque"],
     bleeding: {} as ExaminationSession["bleeding"],
     icdas: {} as ExaminationSession["icdas"],

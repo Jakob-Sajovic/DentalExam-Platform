@@ -8,6 +8,18 @@ Choices made while building that a clinician should confirm, and the technical l
 
 ## For the clinical team
 
+### Onkologija plan charts (slice 10b, 2026-11-23) — “2026-11-23 Onkologija plan charts - extractions before RT, plan after treatment, high-dose field”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| P-01 | Extraction reasons before RT (one per tooth): neozdravljiv karies, napredovala parodontalna bolezen, periapikalni proces, delno izrasel ali impaktiran zob, fraktura zoba ali korenine, dvomljiva prognoza v polju visoke doze, drug razlog. Is one reason enough, and is the list right? | open |
+| P-02 | Plan after treatment: zalivka, endodontsko zdravljenje, prevleka (these three combine), ekstrakcija, spremljanje (each alone). Missing actions, e.g. fluoride, scaling, prosthetics? | open |
+| P-03 | High-dose field marked per tooth by the clinician from the RT plan, with a threshold in Gy typed in (hint "npr. 50 ali 60"); no default threshold. Whole-jaw buttons for quick marking. | open |
+| P-04 | Healing warning when fewer than 14 days remain from the exam to the first RT day and extractions are planned. Is 14 days the team's rule (guidelines vary, about 10–21)? | open |
+| P-05 | Warning "tveganje za osteoradionekrozo" when the after-treatment plan has an extraction on a tooth in the high-dose field. | open |
+| P-06 | Extraction and after-treatment plans only on present natural teeth; the high-dose field also on implants (90/91). Marking a tooth missing clears its plan. | open |
+| P-07 | Report lists the plans as text (teeth grouped by extraction reason; after plan per tooth), not as a drawn chart. | open |
+
 ### Onkologija tab (slice 10a, 2026-11-23, commit `2d7af34`) — “2026-11-23 Onkologija tab with diagnosis, treatment, dosimetry and exam phase”
 
 | ID | What the app does now | Status |
@@ -90,7 +102,7 @@ Choices made while building that a clinician should confirm, and the technical l
 
 | ID | Item | Status |
 |---|---|---|
-| T-01 | Hands-on test on a tablet still to do for slices 1–10a (only Node tests and headless Chrome so far). | open |
+| T-01 | Hands-on test on a tablet still to do for slices 1–10b (only Node tests and headless Chrome so far). | open |
 | T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). One CSS line would raise them. | open |
 | T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. | open |
 | T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. | open |

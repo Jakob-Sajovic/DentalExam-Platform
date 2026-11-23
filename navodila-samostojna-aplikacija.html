@@ -483,11 +483,23 @@ obušesni slinavki, ustna votlina) so neobvezne; kemoterapija (stanje, zdravilo,
 <li><strong>Faza tega pregleda:</strong> pred zdravljenjem / med obsevanjem / po obsevanju. Program fazo predlaga iz datuma pregleda
 (zavihek <em>Preiskovanec</em>) in datumov obsevanja (gumb s črtkano obrobo) in izračuna mesece od konca obsevanja; fazo potrdite
 z dotikom. Opozorila se izpišejo, če je konec obsevanja pred začetkom ali je doza na frakcijo nenavadna.</li>
+<li><strong>Načrt po zobeh:</strong> tapnite zob na shemi in izberite <em>ekstrakcijo pred obsevanjem</em> z razlogom
+(neozdravljiv karies, napredovala parodontalna bolezen, periapikalni proces, delno izrasel ali impaktiran zob, fraktura,
+dvomljiva prognoza v polju visoke doze, drug razlog), <em>načrt po zdravljenju</em> (zalivka, endodontsko zdravljenje in prevleka
+se lahko združijo; ekstrakcija in spremljanje veljata sama) in ali je zob <em>v polju visoke doze</em>. Gumba »Vsa zgornja /
+spodnja čeljust« dodata vse zobe čeljusti v polje (drugi dotik jih odstrani). Prag visoke doze (Gy) vpišete po načrtu obsevanja.
+Na shemi pomeni rdeči <strong>EX</strong> ekstrakcijo pred obsevanjem, modre črke Z / E / K / X / S načrt po zdravljenju,
+oranžna barva polje visoke doze. Načrta veljata za prisotne zobe; v polju je lahko tudi vsadek. Ko zob označite kot manjkajoč,
+se njegov načrt izbriše. Opozorilo se izpiše, če je do začetka obsevanja manj kot 14 dni za celjenje po ekstrakciji, če se je
+obsevanje že začelo, ali če je po obsevanju načrtovana ekstrakcija zoba v polju visoke doze (tveganje za osteoradionekrozo).</li>
 </ul>
 <p>V izvozu so stolpci <code>onc_…</code>; vneseni se berejo nazaj, izračunani (<code>onc_tnm</code>,
 <code>onc_phase_suggested</code>, <code>onc_months_since_rt_end</code>, <code>onc_rt_dose_per_fraction_gy</code>,
-<code>onc_site_from_icd10</code>) ne. Poročilo ima razdelek <em>Onkološki bolnik — glava in vrat</em> takoj za anamnezo.
-Načrt ekstrakcij in zdravljenja po obsevanju ter zapleti bodo dodani v naslednjih različicah.</p>
+<code>onc_site_from_icd10</code>) ne. Za vsak zob so stolpci <code>onc_extract_&lt;zob&gt;</code> (razlog),
+<code>onc_after_&lt;zob&gt;</code> (npr. <code>endo+crown</code>) in <code>onc_hd_&lt;zob&gt;</code>; seštevki
+(<code>onc_extract_n</code>, <code>onc_after_…_n</code>, <code>onc_hd_teeth</code>, <code>onc_days_to_rt_start</code> …) so izračunani.
+Poročilo ima razdelek <em>Onkološki bolnik — glava in vrat</em> takoj za anamnezo, z načrtom po zobeh.
+Preventiva in zapleti bodo dodani v naslednji različici.</p>
 
 <h3>Anamneza</h3>
 <p>Nov zavihek <em>Anamneza</em> je takoj za zavihkom <em>Preiskovanec</em> (tudi v Excel dodatku). Vnesite telesno višino in

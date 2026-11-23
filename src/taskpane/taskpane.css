@@ -1951,3 +1951,13 @@ tr.furc-disabled {
 .onc-tnm .form-input { padding-left: 4px; padding-right: 2px; }
 .onc-btn-row { flex-wrap: wrap; }
 .onc-warn { color: #a4262c; }
+.onc-tooth .onc-plan-marks { font-size: 10px; color: #005a9e; font-weight: 600; line-height: 1.1; min-height: 11px; }
+.find-tooth.onc-hd { background: #fde7d9; border-color: #ca5010; }
+.find-tooth.onc-hd.find-has { border-color: #a4262c; }
+.onc-reason-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 4px 0 8px; }
+.onc-after-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 4px 0 8px; }
+.onc-reason-grid .fdi-option-btn, .onc-after-grid .fdi-option-btn { min-height: 44px; padding: 2px 4px; font-size: 12px; line-height: 1.2; }
+.onc-hd-btn { width: 100%; min-height: 44px; }
+.onc-key-ex { color: #a4262c; }
+.onc-key-after { color: #005a9e; font-weight: 600; }
+.onc-key-hd { background: #fde7d9; padding: 0 3px; border-radius: 3px; }

@@ -16,6 +16,7 @@ import { RIDGE_LABELS, STAGING_FLAGS, STAGING_FLAG_LABELS, normalizeStaging, sta
 import {
   ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
+import { AFTER_LABELS, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason, oncPlanWarnings, summarizeOncPlan } from "../model/oncology-plan";
 import { ExaminationSession } from "../model/types";
 import { RESTORATION_LABELS } from "../model/constants";
 import {
@@ -399,8 +400,15 @@ export function buildOncologySection(s: ExaminationSession): string {
     months !== null ? `${num(months)} mesecev po koncu obsevanja` : "",
   ]);
   if (phase) rows.push(["Faza pregleda", phase]);
+  // Plan charts (slice 10b)
+  const x = summarizeOncPlan(s);
+  rows.push(["Ekstrakcije pred obsevanjem", EXTRACT_REASONS
+    .map((r) => [r, x.extract.filter((e) => e.reason === r).map((e) => e.tooth)] as [ExtractReason, number[]])
+    .filter(([, ts]) => ts.length).map(([r, ts]) => `${ts.join(", ")} (${EXTRACT_REASON_LABELS[r]})`).join("; ")]);
+  rows.push(["Načrt po zdravljenju", x.afterTeeth.map((t) => `${t} ${(o.teeth[t]?.after || []).map((a) => AFTER_LABELS[a]).join(" + ")}`).join("; ")]);
+  rows.push([`V polju visoke doze${typeof v.hdThresholdGy === "number" ? ` (≥ ${num(v.hdThresholdGy, 0)} Gy)` : ""}`, x.highDose.join(", ")]);
   const shown = rows.filter(([, x]) => x);
-  const warn = oncologyWarnings(o, exam);
+  const warn = [...oncologyWarnings(o, exam), ...oncPlanWarnings(s, exam, (v.phase as OncPhase | null) || sug)];
   return `
   <section class="section">
     <h2>Onkološki bolnik — glava in vrat</h2>
