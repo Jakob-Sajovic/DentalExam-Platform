@@ -3,6 +3,7 @@ import type { DemographicsData } from "./demographics";
 import type { AnamnesisData } from "./anamnesis";
 import type { StagingData } from "./staging";
 import type { FindingsData } from "./findings";
+import type { OncologyData } from "./oncology";
 
 // All FDI tooth numbers (permanent dentition)
 export type FdiToothNumber =
@@ -259,4 +260,6 @@ export interface ExaminationSession {
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */
   findings?: FindingsData;
+  /** Absent in sessions saved before the Onkologija tab existed */
+  oncology?: OncologyData;
 }

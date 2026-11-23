@@ -56,6 +56,13 @@ export class TabManager {
     }
   }
 
+  /** Show or hide a tab's button; a hidden active tab falls back to `fallback`. */
+  setTabVisible(tabId: string, visible: boolean, fallback = "patient"): void {
+    const btn = this.tabBar.querySelector(`[data-tab-id="${tabId}"]`) as HTMLElement | null;
+    if (btn) btn.hidden = !visible;
+    if (!visible && this.activeTabId === tabId) this.switchTo(fallback);
+  }
+
   getActiveTabId(): string | null {
     return this.activeTabId;
   }

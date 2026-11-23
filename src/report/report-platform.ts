@@ -13,6 +13,9 @@ import {
 } from "../model/findings";
 import { CODS_BAND_LABELS, CODS_SIGNS, TRISMUS_BAND_LABELS, codsBand, codsScore, trismusResult, xiAnswered, xiTotal } from "../model/oral-function";
 import { RIDGE_LABELS, STAGING_FLAGS, STAGING_FLAG_LABELS, normalizeStaging, stagingText, suggestStaging } from "../model/staging";
+import {
+  ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncologyWarnings, suggestPhase, tnmText,
+} from "../model/oncology";
 import { ExaminationSession } from "../model/types";
 import { RESTORATION_LABELS } from "../model/constants";
 import {
@@ -345,6 +348,64 @@ export function buildFindingsSection(s: ExaminationSession): string {
     ${toothLines}
     ${rows.length ? `<table><tbody>${rows.join("")}</tbody></table>` : ""}
     ${hint}
+  </section>`;
+}
+
+// ── Onkologija (slice 10a) ────────────────────────────────────────
+
+export function buildOncologySection(s: ExaminationSession): string {
+  if (!s.oncology || !s.oncology.flagged) return "";
+  const o = normalizeOncology(s.oncology);
+  const v = o.values;
+  const exam = s.patient.date;
+  const label = (key: string) => {
+    const x = v[key];
+    if (x === null || x === "") return "";
+    const f = ONC_FIELD(key);
+    return f.kind === "choice" ? f.options!.find((op) => op.value === x)!.label : String(x);
+  };
+  const date = (key: string) => {
+    const x = String(v[key] || "");
+    return x ? `${+x.slice(8, 10)}. ${+x.slice(5, 7)}. ${x.slice(0, 4)}` : "";
+  };
+  const gy = (key: string) => (typeof v[key] === "number" ? `${num(v[key] as number)} Gy` : "");
+  const join = (parts: string[]) => parts.filter(Boolean).join(" · ");
+  const span = (a: string, b: string) => (a || b ? `${a || "?"} – ${b || "?"}` : "");
+  const rows: [string, string][] = [
+    ["Diagnoza", join([v.icd10 ? `MKB-10 ${esc(String(v.icd10))}` : "", esc(label("site"))])],
+    ["TNM", esc(tnmText(o))],
+    ["Histologija", join([esc(label("histology")), esc(String(v.histologyText || ""))])],
+    ["p16 / HPV", esc(label("p16"))],
+    ["Operacija", join([esc(label("surgeryStatus")), date("surgeryDate"), esc(String(v.surgeryType || ""))])],
+    ["Obsevanje", join([
+      esc(label("rtStatus")), span(date("rtStart"), date("rtEnd")), gy("rtDoseGy"),
+      typeof v.rtFractions === "number" ? `${v.rtFractions} frakcij` : "",
+      dosePerFraction(o) !== null ? `${num(dosePerFraction(o)!, 2)} Gy/frakcijo` : "", esc(label("rtTechnique")),
+    ])],
+    ["Doze na organe", join([
+      v.rtMandibleMeanGy !== null || v.rtMandibleMaxGy !== null ? `spodnja čeljust povp. ${gy("rtMandibleMeanGy") || "–"}, najv. ${gy("rtMandibleMaxGy") || "–"}` : "",
+      v.rtParotidRMeanGy !== null || v.rtParotidLMeanGy !== null ? `obušesni slinavki povp. D ${gy("rtParotidRMeanGy") || "–"}, L ${gy("rtParotidLMeanGy") || "–"}` : "",
+      v.rtOralCavityMeanGy !== null ? `ustna votlina povp. ${gy("rtOralCavityMeanGy")}` : "",
+    ])],
+    ["Kemoterapija", join([esc(label("chemoStatus")), esc(String(v.chemoAgent || "")), esc(label("chemoTiming")), span(date("chemoStart"), date("chemoEnd"))])],
+    ["Napotitev", join([esc(String(v.referringDept || "")), esc(String(v.referringPhysician || ""))])],
+    ["Osebni zobozdravnik", esc(String(v.personalDentist || ""))],
+  ];
+  const sug = suggestPhase(o, exam);
+  const months = monthsSinceRtEnd(o, exam);
+  const phase = join([
+    v.phase ? `<strong>${ONC_PHASE_LABELS[v.phase as OncPhase]}</strong>` : "",
+    sug && sug !== v.phase ? `predlog iz datumov: ${ONC_PHASE_LABELS[sug]}` : "",
+    months !== null ? `${num(months)} mesecev po koncu obsevanja` : "",
+  ]);
+  if (phase) rows.push(["Faza pregleda", phase]);
+  const shown = rows.filter(([, x]) => x);
+  const warn = oncologyWarnings(o, exam);
+  return `
+  <section class="section">
+    <h2>Onkološki bolnik — glava in vrat</h2>
+    ${shown.length ? `<table><tbody>${shown.map(([k, x]) => `<tr><td class="surface-label-cell">${k}</td><td>${x}</td></tr>`).join("")}</tbody></table>` : `<p class="report-note">Onkološki podatki niso vpisani.</p>`}
+    ${warn.length ? `<p class="report-note">Preverite: ${warn.map(esc).join(" ")}</p>` : ""}
   </section>`;
 }
 

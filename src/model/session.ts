@@ -34,6 +34,7 @@ import { DemographicsData, makeDefaultDemographics, normalizeDemographics } from
 import { AnamnesisData, makeDefaultAnamnesis, normalizeAnamnesis } from "./anamnesis";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
+import { OncologyData, makeDefaultOncology, normalizeOncology } from "./oncology";
 import { Dentition, STORED_TEETH, sessionDentition, sessionTeeth } from "./dentition";
 import { stageForDentition } from "./scans3d";
 import { clearToothRecession, normalizeRecession } from "./recession";
@@ -215,6 +216,7 @@ function createBlankSession(): ExaminationSession {
     anamnesis: makeDefaultAnamnesis(),
     staging: makeDefaultStaging(),
     findings: makeDefaultFindings(),
+    oncology: makeDefaultOncology(),
   };
 }
 
@@ -276,6 +278,7 @@ export class SessionState {
     if (data.toothLossCause !== undefined) data.toothLossCause = normalizeLossCauses(data.toothLossCause);
     if (data.staging !== undefined) data.staging = normalizeStaging(data.staging);
     if (data.findings !== undefined) data.findings = normalizeFindings(data.findings);
+    if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     this.session = data;
     this.clearedPB = {};
     this.notifyListeners();
@@ -363,6 +366,13 @@ export class SessionState {
     // Sessions saved before the Klinični izvid tab existed
     if (!s.findings) s.findings = makeDefaultFindings();
     return s.findings;
+  }
+
+  getOncology(): OncologyData {
+    const s = this.getSession();
+    // Sessions saved before the Onkologija tab existed
+    if (!s.oncology) s.oncology = makeDefaultOncology();
+    return s.oncology;
   }
 
   getStaging(): StagingData {

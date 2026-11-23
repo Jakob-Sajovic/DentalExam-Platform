@@ -11,6 +11,7 @@ import { ICDASTabController } from "../tabs/tab-icdas";
 import { FillingsTabController } from "../tabs/tab-fillings";
 import { ProbingTabController } from "../tabs/tab-probing";
 import { FindingsTabController } from "../tabs/tab-findings";
+import { OncologyTabController, wireOncologyTab } from "../tabs/tab-oncology";
 import { RadiographsTabController } from "../tabs/tab-radiographs";
 import { NotesTabController } from "../tabs/tab-notes";
 import { OhipTabController } from "../tabs/tab-ohip";
@@ -51,6 +52,8 @@ function initApp() {
   tabManager.registerController("fillings", new FillingsTabController(session));
   tabManager.registerController("probing", probingCtrl);
   tabManager.registerController("findings", new FindingsTabController(session));
+  tabManager.registerController("oncology", new OncologyTabController(session));
+  wireOncologyTab(tabManager, session);
   tabManager.registerController("radiographs", radiographsCtrl);
   tabManager.registerController("notes", notesCtrl);
   tabManager.registerController("ohip", ohipCtrl);

@@ -469,6 +469,26 @@ odgovorjena vsa; slovenski prevod je delovni, ni validiran).</li>
 <code>find_wear_…</code>, <code>find_prosthetic_…</code>), <code>trismus_…</code> in <code>xero_…</code>; vneseni se berejo nazaj,
 izračunani (pas trizma, CODS, seštevek XI, štetja) ne. Poročilo ima razdelek <em>Klinični izvid</em>.</p>
 
+<h3>Onkologija (glava in vrat)</h3>
+<p>Na zavihku <em>Preiskovanec</em> pod demografskimi podatki odgovorite <em>Onkološki bolnik — glava in vrat</em>. Ob »Da« se za
+zavihkom <em>Izvid</em> prikaže zavihek <em>Onkologija</em> (tudi v Excel dodatku). Ob »Ne« se zavihek skrije, vpisani podatki pa
+ostanejo shranjeni in se izvozijo; v poročilu niso prikazani.</p>
+<ul>
+<li><strong>Diagnoza:</strong> koda MKB-10 (npr. C02.1; zapis »c021« se popravi sam), mesto tumorja (izpolni se iz kode, dokler ga
+ne izberete sami), TNM s predpono c / p / yp in izdajo, histologija s podrobnostmi, p16/HPV.</li>
+<li><strong>Zdravljenje:</strong> operacija (ni / načrtovana / opravljena, datum, vrsta); obsevanje (stanje, začetek in konec,
+skupna doza v Gy, število frakcij, tehnika; doza na frakcijo se izračuna); doze na organe (spodnja čeljust povprečna in največja,
+obušesni slinavki, ustna votlina) so neobvezne; kemoterapija (stanje, zdravilo, vrsta, datuma).</li>
+<li><strong>Napotitev:</strong> napotni oddelek in zdravnik, osebni zobozdravnik. Kontaktnih podatkov bolnika aplikacija ne shranjuje.</li>
+<li><strong>Faza tega pregleda:</strong> pred zdravljenjem / med obsevanjem / po obsevanju. Program fazo predlaga iz datuma pregleda
+(zavihek <em>Preiskovanec</em>) in datumov obsevanja (gumb s črtkano obrobo) in izračuna mesece od konca obsevanja; fazo potrdite
+z dotikom. Opozorila se izpišejo, če je konec obsevanja pred začetkom ali je doza na frakcijo nenavadna.</li>
+</ul>
+<p>V izvozu so stolpci <code>onc_…</code>; vneseni se berejo nazaj, izračunani (<code>onc_tnm</code>,
+<code>onc_phase_suggested</code>, <code>onc_months_since_rt_end</code>, <code>onc_rt_dose_per_fraction_gy</code>,
+<code>onc_site_from_icd10</code>) ne. Poročilo ima razdelek <em>Onkološki bolnik — glava in vrat</em> takoj za anamnezo.
+Načrt ekstrakcij in zdravljenja po obsevanju ter zapleti bodo dodani v naslednjih različicah.</p>
+
 <h3>Anamneza</h3>
 <p>Nov zavihek <em>Anamneza</em> je takoj za zavihkom <em>Preiskovanec</em> (tudi v Excel dodatku). Vnesite telesno višino in
 maso ter pri vsaki, ali je <strong>izmerjena</strong> ali <strong>po navedbi</strong> preiskovanca; aplikacija izračuna

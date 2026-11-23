@@ -167,6 +167,8 @@ export const TABS: TabDefinition[] = [
   { id: "fillings", label: "Zalivke", icon: "⬜" },
   { id: "probing", label: "Globine", icon: "📏" },
   { id: "findings", label: "Izvid", icon: "👄" },
+  // Shown only while the patient is flagged on Preiskovanec (wireOncologyTab)
+  { id: "oncology", label: "Onkologija", icon: "🎗️" },
   { id: "radiographs", label: "RTG", icon: "🩻" },
   { id: "scans3d", label: "3D", icon: "📐", pwaOnly: true },
   { id: "notes", label: "Opombe", icon: "📝" },

@@ -49,6 +49,7 @@ import { ChartJaw, ToothSlot, chartJaws, sessionDentition, sessionTeeth } from "
 import {
   buildDemographicsMeta,
   buildAnamnesisSection,
+  buildOncologySection,
   buildFillingsSection,
   buildWoundSection,
   buildPerioSummarySection,
@@ -159,6 +160,7 @@ export function buildReportBody(s: ExaminationSession): string {
   </header>
 
   ${buildAnamnesisSection(s)}
+  ${buildOncologySection(s)}
   ${buildPBSection(s, "Indeks zobnih oblog — VPI", s.plaque, "#ffd335")}
   ${buildPBSection(s, "Indeks krvavitve dlesni — GBI", s.bleeding, "#ff6b6b")}
   ${buildICDASSection(s)}

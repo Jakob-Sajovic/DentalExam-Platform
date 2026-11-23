@@ -32,6 +32,7 @@ import { STORED_TEETH, sessionTeeth, sessionDentition, normalizeDentition } from
 import { normalizeDemographics, effectiveAge, Sex, Settlement, StatRegion, SursSettlementType, DEGURBA_LABELS } from "../model/demographics";
 import { ANAMNESIS_COLUMNS, anamnesisRow, anamnesisFromRow } from "../model/anamnesis";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
+import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
 import { FINDINGS_COLUMNS, findingsRow, findingsFromRow, findingsToothColumns, findingsToothCells } from "../model/findings";
 import {
   RADIOGRAPH_JAWS,
@@ -120,6 +121,8 @@ export function getColumnHeaders(): string[] {
   h.push(...STAGING_COLUMNS);
   // Klinični izvid, per patient: entered (read back), then computed (never read back)
   h.push(...FINDINGS_COLUMNS);
+  // Onkologija (head and neck): entered (read back), then computed (never read back)
+  h.push(...ONCOLOGY_COLUMNS);
   // CPITN per sextant, modified (code 2 from API) and true (from calculus) — computed, never read back
   h.push(...CPITN_COLUMNS);
 
@@ -250,6 +253,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...toothLossRow(s));
   row.push(...stagingRow(s));
   row.push(...findingsRow(s));
+  row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...cpitnRow(s));
 
   // Plaque
@@ -727,6 +731,7 @@ export function rowToSession(
     anamnesis: anamnesisFromRow(str, num),
     staging: stagingFromRow(str, num),
     findings: findingsFromRow(str, num, STORED_TEETH),
+    oncology: oncologyFromRow(col),
     plaque: {} as ExaminationSession["plaque"],
     bleeding: {} as ExaminationSession["bleeding"],
     icdas: {} as ExaminationSession["icdas"],

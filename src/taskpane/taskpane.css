@@ -1943,3 +1943,11 @@ tr.furc-disabled {
 .find-xi-a { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
 .find-xi-a .fdi-option-btn { min-height: 44px; }
 #tr-result, #xe-cods-result, #xe-xi-result { margin: 6px 0 10px; }
+
+/* Onkologija (slice 10a) */
+.tab-btn[hidden] { display: none !important; }
+.onc-tnm { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.onc-tnm .form-group { margin-bottom: 4px; }
+.onc-tnm .form-input { padding-left: 4px; padding-right: 2px; }
+.onc-btn-row { flex-wrap: wrap; }
+.onc-warn { color: #a4262c; }
