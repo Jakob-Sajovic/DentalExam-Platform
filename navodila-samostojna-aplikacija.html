@@ -492,14 +492,27 @@ Na shemi pomeni rdeči <strong>EX</strong> ekstrakcijo pred obsevanjem, modre č
 oranžna barva polje visoke doze. Načrta veljata za prisotne zobe; v polju je lahko tudi vsadek. Ko zob označite kot manjkajoč,
 se njegov načrt izbriše. Opozorilo se izpiše, če je do začetka obsevanja manj kot 14 dni za celjenje po ekstrakciji, če se je
 obsevanje že začelo, ali če je po obsevanju načrtovana ekstrakcija zoba v polju visoke doze (tveganje za osteoradionekrozo).</li>
+<li><strong>Preventiva:</strong> remineralizacijska sredstva (več izbir: fluoridni gel v nosilcih, zobna pasta 5000 ppm F,
+fluoridni lak, CPP-ACP, klorheksidin, drugo) s podrobnostmi in ali so bila navodila podana.</li>
+<li><strong>Zapleti:</strong> oralni mukozitis po lestvici WHO 0–4 (med obsevanjem je polje poudarjeno — ocenite ga pri vsakem
+pregledu), kandidoza, sprememba okusa (brez / brez spremembe prehrane / s spremembo prehrane) in osteoradionekroza; ob »da«
+se pokažeta mesto (kvadrant čeljusti, več izbir) in stadij po Notaniju (I–III). Tveganje za MRONJ se ne vpisuje znova: če so na
+zavihku Anamneza označeni antiresorptivi, se nad zapleti izpiše opomba. Po obsevanju program namigne, na katerih zobeh ICDAS
+kaže karies na gladkih (bukalnih/lingvalnih) ploskvah — to je le namig, sevalni karies presodite skozi več pregledov.
+Opozorilo se izpiše, če je osteoradionekroza ali mukozitis označen pred obsevanjem, ali če je vpisano mesto/stadij brez
+označene osteoradionekroze.</li>
+<li><strong>Napotitve in mnenje:</strong> napotitve (več izbir) s podrobnostmi in prosto besedilo »Mnenje in navodila«.
+Rentgenske slike in fotografije vnesete na njihovih zavihkih.</li>
 </ul>
 <p>V izvozu so stolpci <code>onc_…</code>; vneseni se berejo nazaj, izračunani (<code>onc_tnm</code>,
 <code>onc_phase_suggested</code>, <code>onc_months_since_rt_end</code>, <code>onc_rt_dose_per_fraction_gy</code>,
 <code>onc_site_from_icd10</code>) ne. Za vsak zob so stolpci <code>onc_extract_&lt;zob&gt;</code> (razlog),
 <code>onc_after_&lt;zob&gt;</code> (npr. <code>endo+crown</code>) in <code>onc_hd_&lt;zob&gt;</code>; seštevki
 (<code>onc_extract_n</code>, <code>onc_after_…_n</code>, <code>onc_hd_teeth</code>, <code>onc_days_to_rt_start</code> …) so izračunani.
-Poročilo ima razdelek <em>Onkološki bolnik — glava in vrat</em> takoj za anamnezo, z načrtom po zobeh.
-Preventiva in zapleti bodo dodani v naslednji različici.</p>
+Večizbirni stolpci (<code>onc_remin_agents</code>, <code>onc_orn_sites</code>, <code>onc_referrals</code>) imajo
+vrednosti, združene s »+«; mukozitis je v <code>onc_mucositis_who</code> (0–4).
+Poročilo ima razdelek <em>Onkološki bolnik — glava in vrat</em> takoj za anamnezo, z načrtom po zobeh, preventivo, zapleti,
+napotitvami in mnenjem.</p>
 
 <h3>Anamneza</h3>
 <p>Nov zavihek <em>Anamneza</em> je takoj za zavihkom <em>Preiskovanec</em> (tudi v Excel dodatku). Vnesite telesno višino in

@@ -1,9 +1,10 @@
 import { TabController, TabManager } from "./tab-manager";
 import { SessionState } from "../model/session";
 import {
-  ONC_FIELDS, ONC_FIELD, ONC_PHASE_LABELS, ONC_SITE_LABELS, OncField, OncPhase,
-  dosePerFraction, isIcd10, monthsSinceRtEnd, oncologyWarnings, setOncValue, siteFromIcd10, suggestPhase, tnmText,
+  MUCOSITIS_GRADES, MUCOSITIS_LABELS, ONC_FIELDS, ONC_FIELD, ONC_PHASE_LABELS, ONC_SITE_LABELS, OncField, OncPhase,
+  dosePerFraction, isIcd10, monthsSinceRtEnd, oncMulti, oncologyWarnings, setOncValue, siteFromIcd10, suggestPhase, tnmText, toggleOncMulti,
 } from "../model/oncology";
+import { mronjRiskFromAnamnesis, oncCareWarnings, radiationCariesHint } from "../model/oncology-care";
 import { FdiToothNumber } from "../model/types";
 import { chartJaws, sessionDentition, ChartJaw, Dentition } from "../model/dentition";
 import {
@@ -18,6 +19,12 @@ const dec = (v: number) => String(v).replace(".", ",");
 function fieldHtml(f: OncField): string {
   const id = `onc-${f.key}`;
   const label = `${f.label}${f.unit ? ` (${f.unit})` : ""}${f.hint && f.kind !== "choice" ? ` <span class="form-hint">${f.hint}</span>` : ""}`;
+  if (f.kind === "multi")
+    return `<div class="staging-final-row onc-btn-row"><span class="anam-yn-label">${f.label}</span>
+      ${f.options!.map((o) => `<button type="button" class="fdi-option-btn" data-onc-multi="${f.key}" data-val="${o.value}">${o.label}</button>`).join("")}</div>`;
+  if (f.kind === "area")
+    return `<div class="form-group"><label class="form-label" for="${id}">${label}</label>
+      <textarea id="${id}" class="form-input" rows="4" data-onc-input="${f.key}"></textarea></div>`;
   if (f.kind === "choice" && f.buttons)
     return `<div class="staging-final-row onc-btn-row"><span class="anam-yn-label">${f.label}</span>
       ${f.options!.map((o) => `<button type="button" class="fdi-option-btn" data-onc="${f.key}" data-val="${o.value}">${o.label}</button>`).join("")}</div>`;
@@ -31,10 +38,12 @@ function fieldHtml(f: OncField): string {
 }
 
 const section = (name: OncField["section"]) => ONC_FIELDS.filter((f) => f.section === name);
+const isBtn = (f: OncField) => (f.kind === "choice" && !!f.buttons) || f.kind === "multi";
 const grid = (fs: OncField[]) => {
-  const btns = fs.filter((f) => f.kind === "choice" && f.buttons).map(fieldHtml).join("");
-  const rest = fs.filter((f) => !(f.kind === "choice" && f.buttons)).map(fieldHtml).join("");
-  return `${btns}${rest ? `<div class="demo-grid">${rest}</div>` : ""}`;
+  const btns = fs.filter(isBtn).map(fieldHtml).join("");
+  const rest = fs.filter((f) => !isBtn(f) && f.kind !== "area").map(fieldHtml).join("");
+  const areas = fs.filter((f) => f.kind === "area").map(fieldHtml).join("");
+  return `${btns}${rest ? `<div class="demo-grid">${rest}</div>` : ""}${areas}`;
 };
 
 /** Show the Onkologija tab only while the patient is flagged on Preiskovanec. */
@@ -112,9 +121,30 @@ export class OncologyTabController implements TabController {
           <button type="button" class="fdi-option-btn" data-ojaw="lower">Vsa spodnja čeljust</button></div>
         <div id="onc-plan-summary" class="perio-summary-box"></div>
         <div id="onc-plan-warnings"></div>
+
+        <h3 class="anam-heading">Preventiva</h3>
+        ${grid(section("prevention"))}
+
+        <h3 class="anam-heading">Zapleti</h3>
+        <div id="onc-mronj"></div>
+        <div id="onc-muc">
+          ${fieldHtml(ONC_FIELD("mucositis"))}
+          <div class="form-hint">WHO: ${MUCOSITIS_GRADES.map((g) => `${g} ${MUCOSITIS_LABELS[g]}`).join("; ")}.</div>
+          <div id="onc-muc-during" class="form-hint"></div>
+        </div>
+        ${grid(section("complications").filter((f) => f.key !== "mucositis"))}
+        <div id="onc-orn-detail">${grid(section("orn"))}</div>
+        <div id="onc-rcaries"></div>
+        <div id="onc-care-warnings"></div>
+
+        <h3 class="anam-heading">Napotitve in mnenje</h3>
+        ${grid(section("instructions"))}
+
         <p class="tab-help-footer">Faza se predlaga iz datuma pregleda (zavihek Preiskovanec) in datumov obsevanja;
           predlog je obrobljen črtkano in ga potrdite ali spremenite. Načrt ekstrakcij in načrt po zdravljenju veljata
-          za prisotne zobe; v polju visoke doze je lahko tudi vsadek. Preventivo in zaplete bomo dodali v naslednjem koraku.</p>
+          za prisotne zobe; v polju visoke doze je lahko tudi vsadek. Tveganje za MRONJ se prebere iz anamneze
+          (antiresorptivi); sevalni karies je le namig iz zavihka ICDAS. Rentgenske slike in fotografije sodijo
+          na svoja zavihka.</p>
       </div>`;
 
     panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-onc-input]").forEach((el) => {
@@ -136,6 +166,13 @@ export class OncologyTabController implements TabController {
     });
     panel.addEventListener("click", (e) => {
       if (this.planClick(e.target as HTMLElement)) return;
+      const m = (e.target as HTMLElement).closest("[data-onc-multi]") as HTMLElement | null;
+      if (m && this.session.hasSession()) {
+        toggleOncMulti(this.session.getOncology(), m.dataset.oncMulti as string, m.dataset.val as string);
+        this.session.touch();
+        this.refresh(false);
+        return;
+      }
       const b = (e.target as HTMLElement).closest("[data-onc]") as HTMLElement | null;
       if (!b || !this.session.hasSession()) return;
       const o = this.session.getOncology();
@@ -250,6 +287,34 @@ export class OncologyTabController implements TabController {
       : "";
   }
 
+  /** Prevention and complications (slice 10c). */
+  private refreshCare(phaseInUse: OncPhase | null): void {
+    if (!this.panel) return;
+    const s = this.session.getSession();
+    const o = this.session.getOncology();
+    const v = o.values;
+    const q = (sel: string) => this.panel!.querySelector(sel) as HTMLElement;
+    this.panel.querySelectorAll<HTMLElement>("[data-onc-multi]").forEach((b) =>
+      b.classList.toggle("selected", oncMulti(o, b.dataset.oncMulti as string).includes(b.dataset.val as string)));
+
+    q("#onc-mronj").innerHTML = mronjRiskFromAnamnesis(s)
+      ? `<div class="perio-wound-note onc-warn">Anamneza: antiresorptivi (bisfosfonati, denosumab) — tveganje za MRONJ.</div>`
+      : "";
+    q("#onc-muc").classList.toggle("onc-emph", phaseInUse === "during");
+    q("#onc-muc-during").textContent = phaseInUse === "during" ? "Med obsevanjem ocenite mukozitis pri vsakem pregledu." : "";
+    const orn = v.ornPresent === "yes" || oncMulti(o, "ornSites").length > 0 || !!v.ornStage;
+    q("#onc-orn-detail").style.display = orn ? "" : "none";
+
+    const rc = radiationCariesHint(s, phaseInUse);
+    q("#onc-rcaries").innerHTML = rc
+      ? `<div class="form-hint find-hint">Namig: karies na gladkih ploskvah (ICDAS, bukalno/lingvalno) po obsevanju na zobeh ${rc.smooth.join(", ")}${rc.cavitated.length ? `; koda 3 ali več: ${rc.cavitated.join(", ")}` : ""}. Sevalni karies presodite skozi več pregledov.</div>`
+      : "";
+    const w = oncCareWarnings(o, phaseInUse);
+    q("#onc-care-warnings").innerHTML = w.length
+      ? `<div class="perio-wound-note onc-warn">${w.map((x) => `<div>⚠ ${esc(x)}</div>`).join("")}</div>`
+      : "";
+  }
+
   onActivate(): void {
     if (!this.session.hasSession()) return;
     this.refresh(true);
@@ -301,7 +366,9 @@ export class OncologyTabController implements TabController {
     if (!exam) parts.push(`<span class="form-hint">Datum pregleda ni vpisan (Preiskovanec).</span>`);
     (this.panel.querySelector("#onc-phase-result") as HTMLElement).innerHTML = parts.join(" · ");
 
-    this.refreshPlan((v.phase as OncPhase | null) || sug);
+    const phaseInUse = (v.phase as OncPhase | null) || sug;
+    this.refreshPlan(phaseInUse);
+    this.refreshCare(phaseInUse);
 
     const w = oncologyWarnings(o, exam);
     (this.panel.querySelector("#onc-warnings") as HTMLElement).innerHTML = w.length

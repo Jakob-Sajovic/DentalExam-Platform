@@ -14,8 +14,9 @@ import {
 import { CODS_BAND_LABELS, CODS_SIGNS, TRISMUS_BAND_LABELS, codsBand, codsScore, trismusResult, xiAnswered, xiTotal } from "../model/oral-function";
 import { RIDGE_LABELS, STAGING_FLAGS, STAGING_FLAG_LABELS, normalizeStaging, stagingText, suggestStaging } from "../model/staging";
 import {
-  ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncologyWarnings, suggestPhase, tnmText,
+  MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
+import { mronjRiskFromAnamnesis, oncCareWarnings, radiationCariesHint } from "../model/oncology-care";
 import { AFTER_LABELS, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason, oncPlanWarnings, summarizeOncPlan } from "../model/oncology-plan";
 import { ExaminationSession } from "../model/types";
 import { RESTORATION_LABELS } from "../model/constants";
@@ -407,8 +408,25 @@ export function buildOncologySection(s: ExaminationSession): string {
     .filter(([, ts]) => ts.length).map(([r, ts]) => `${ts.join(", ")} (${EXTRACT_REASON_LABELS[r]})`).join("; ")]);
   rows.push(["Načrt po zdravljenju", x.afterTeeth.map((t) => `${t} ${(o.teeth[t]?.after || []).map((a) => AFTER_LABELS[a]).join(" + ")}`).join("; ")]);
   rows.push([`V polju visoke doze${typeof v.hdThresholdGy === "number" ? ` (≥ ${num(v.hdThresholdGy, 0)} Gy)` : ""}`, x.highDose.join(", ")]);
+  // Prevention and complications (slice 10c)
+  const phaseInUse = (v.phase as OncPhase | null) || sug;
+  const multi = (key: string) => {
+    const f = ONC_FIELD(key);
+    return oncMulti(o, key).map((m) => f.options!.find((op) => op.value === m)!.label).join(", ");
+  };
+  rows.push(["Remineralizacija", join([esc(multi("reminAgents")), esc(String(v.reminText || ""))])]);
+  rows.push(["Navodila za preventivo podana", esc(label("instructionGiven"))]);
+  rows.push(["Oralni mukozitis (WHO)", typeof v.mucositis === "string" ? `${v.mucositis} — ${MUCOSITIS_LABELS[v.mucositis as keyof typeof MUCOSITIS_LABELS]}` : ""]);
+  rows.push(["Osteoradionekroza", join([esc(label("ornPresent")), esc(multi("ornSites")), v.ornStage ? `Notani ${esc(String(v.ornStage))}` : ""])]);
+  rows.push(["Kandidoza", esc(label("candidiasis"))]);
+  rows.push(["Sprememba okusa", esc(label("tasteChange"))]);
+  if (mronjRiskFromAnamnesis(s)) rows.push(["MRONJ", "antiresorptivi v anamnezi — tveganje za osteonekrozo čeljusti"]);
+  const rc = radiationCariesHint(s, phaseInUse);
+  if (rc) rows.push(["Karies na gladkih ploskvah po obsevanju", `${rc.smooth.join(", ")}${rc.cavitated.length ? ` (koda 3 ali več: ${rc.cavitated.join(", ")})` : ""} — namig iz ICDAS`]);
+  rows.push(["Napotitve", join([esc(multi("referrals")), esc(String(v.referralText || ""))])]);
+  rows.push(["Mnenje in navodila", esc(String(v.opinion || "")).replace(/\n/g, " <br>")]); // the PDF walker reads cell text: keep a space between lines
   const shown = rows.filter(([, x]) => x);
-  const warn = [...oncologyWarnings(o, exam), ...oncPlanWarnings(s, exam, (v.phase as OncPhase | null) || sug)];
+  const warn = [...oncologyWarnings(o, exam), ...oncPlanWarnings(s, exam, phaseInUse), ...oncCareWarnings(o, phaseInUse)];
   return `
   <section class="section">
     <h2>Onkološki bolnik — glava in vrat</h2>

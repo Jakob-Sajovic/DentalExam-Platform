@@ -18,6 +18,11 @@
  * The per-tooth plan charts (slice 10b) live in oncology-plan.ts and are
  * stored here as `teeth`.
  *
+ * Prevention, complications, referrals and the opinion (slice 10c) are plain
+ * fields here; what needs the rest of the session (MRONJ risk from the
+ * anamnesis, a radiation-caries hint from ICDAS, the warnings) is in
+ * oncology-care.ts.
+ *
  * Pure module: no DOM.
  */
 
@@ -102,9 +107,66 @@ export const ONC_PHASE_LABELS: Record<OncPhase, string> = {
   pre: "pred zdravljenjem", during: "med obsevanjem", after: "po obsevanju",
 };
 
+// Slice 10c: prevention, complications, referrals
+export const REMIN_AGENTS = ["fluorideGelTrays", "toothpaste5000", "fluorideVarnish", "cppAcp", "chlorhexidine", "other"] as const;
+export const REMIN_LABELS: Record<(typeof REMIN_AGENTS)[number], string> = {
+  fluorideGelTrays: "fluoridni gel v nosilcih",
+  toothpaste5000: "zobna pasta 5000 ppm F",
+  fluorideVarnish: "fluoridni lak",
+  cppAcp: "CPP-ACP",
+  chlorhexidine: "klorheksidin",
+  other: "drugo",
+};
+
+export const YES_NO = ["yes", "no"] as const;
+export const YES_NO_LABELS: Record<(typeof YES_NO)[number], string> = { yes: "da", no: "ne" };
+
+/** WHO oral toxicity scale */
+export const MUCOSITIS_GRADES = ["0", "1", "2", "3", "4"] as const;
+export const MUCOSITIS_LABELS: Record<(typeof MUCOSITIS_GRADES)[number], string> = {
+  "0": "brez sprememb",
+  "1": "bolečina, rdečina",
+  "2": "rdečina, razjede; trdna hrana še mogoča",
+  "3": "razjede; samo tekoča hrana",
+  "4": "hranjenje skozi usta ni mogoče",
+};
+
+export const ORN_SITES = ["mandibleR", "mandibleL", "maxillaR", "maxillaL"] as const;
+export const ORN_SITE_LABELS: Record<(typeof ORN_SITES)[number], string> = {
+  mandibleR: "spodnja čeljust desno", mandibleL: "spodnja čeljust levo",
+  maxillaR: "zgornja čeljust desno", maxillaL: "zgornja čeljust levo",
+};
+
+/** Notani et al. 2003 */
+export const ORN_STAGES = ["I", "II", "III"] as const;
+export const ORN_STAGE_LABELS: Record<(typeof ORN_STAGES)[number], string> = {
+  I: "I — omejena na alveolni greben",
+  II: "II — alveolni greben in/ali čeljust nad mandibularnim kanalom",
+  III: "III — pod mandibularnim kanalom, kožna fistula ali patološki zlom",
+};
+
+/** CTCAE v5 dysgeusia grades 1 and 2 */
+export const TASTE_CHANGES = ["none", "g1", "g2"] as const;
+export const TASTE_LABELS: Record<(typeof TASTE_CHANGES)[number], string> = {
+  none: "ne", g1: "da, prehrana nespremenjena", g2: "da, spremenjena prehrana",
+};
+
+export const REFERRALS = ["personalDentist", "oralSurgery", "oncology", "prosthodontics", "ent", "physiotherapy", "dietitian", "other"] as const;
+export const REFERRAL_LABELS: Record<(typeof REFERRALS)[number], string> = {
+  personalDentist: "osebni zobozdravnik",
+  oralSurgery: "maksilofacialna / oralna kirurgija",
+  oncology: "onkolog / radioterapevt",
+  prosthodontics: "stomatološka protetika",
+  ent: "otorinolaringologija",
+  physiotherapy: "fizioterapija (trizmus)",
+  dietitian: "klinični dietetik",
+  other: "drugo",
+};
+
 // ── Field list ────────────────────────────────────────────────────
 
-export type OncFieldKind = "text" | "date" | "num" | "choice";
+/** "multi" is several choices stored as one "+"-joined string in option order; "area" is long free text. */
+export type OncFieldKind = "text" | "area" | "date" | "num" | "choice" | "multi";
 
 export interface OncField {
   key: string;
@@ -121,7 +183,8 @@ export interface OncField {
   step?: number;
   unit?: string;
   hint?: string;
-  section: "diagnosis" | "surgery" | "rt" | "dosimetry" | "chemo" | "care" | "phase" | "plan";
+  section: "diagnosis" | "surgery" | "rt" | "dosimetry" | "chemo" | "care" | "phase" | "plan"
+    | "prevention" | "complications" | "orn" | "instructions";
 }
 
 const gy = (key: string, col: string, label: string): OncField => ({
@@ -169,6 +232,21 @@ export const ONC_FIELDS: OncField[] = [
   { key: "phase", col: "onc_phase", label: "Faza tega pregleda", kind: "choice", options: opts(ONC_PHASES, ONC_PHASE_LABELS), buttons: true, section: "phase" },
 
   { key: "hdThresholdGy", col: "onc_hd_threshold_gy", label: "Prag visoke doze", kind: "num", min: 0, max: 100, step: 1, unit: "Gy", hint: "po načrtu obsevanja, npr. 50 ali 60", section: "plan" },
+
+  { key: "reminAgents", col: "onc_remin_agents", label: "Remineralizacijska sredstva", kind: "multi", options: opts(REMIN_AGENTS, REMIN_LABELS), section: "prevention" },
+  { key: "reminText", col: "onc_remin_text", label: "Sredstva — podrobnosti", kind: "text", hint: "pripravek, pogostost", section: "prevention" },
+  { key: "instructionGiven", col: "onc_instruction_given", label: "Navodila za preventivo podana", kind: "choice", options: opts(YES_NO, YES_NO_LABELS), buttons: true, section: "prevention" },
+
+  { key: "mucositis", col: "onc_mucositis_who", label: "Oralni mukozitis (WHO)", kind: "choice", options: opts(MUCOSITIS_GRADES), buttons: true, section: "complications" },
+  { key: "candidiasis", col: "onc_candidiasis", label: "Kandidoza", kind: "choice", options: opts(YES_NO, YES_NO_LABELS), buttons: true, section: "complications" },
+  { key: "tasteChange", col: "onc_taste_change", label: "Sprememba okusa", kind: "choice", options: opts(TASTE_CHANGES, TASTE_LABELS), buttons: true, section: "complications" },
+  { key: "ornPresent", col: "onc_orn", label: "Osteoradionekroza", kind: "choice", options: opts(YES_NO, YES_NO_LABELS), buttons: true, section: "complications" },
+  { key: "ornSites", col: "onc_orn_sites", label: "Mesto ORN", kind: "multi", options: opts(ORN_SITES, ORN_SITE_LABELS), section: "orn" },
+  { key: "ornStage", col: "onc_orn_stage", label: "Stadij ORN (Notani)", kind: "choice", options: opts(ORN_STAGES, ORN_STAGE_LABELS), section: "orn" },
+
+  { key: "referrals", col: "onc_referrals", label: "Napotitve", kind: "multi", options: opts(REFERRALS, REFERRAL_LABELS), section: "instructions" },
+  { key: "referralText", col: "onc_referral_text", label: "Napotitve — podrobnosti", kind: "text", section: "instructions" },
+  { key: "opinion", col: "onc_opinion", label: "Mnenje in navodila", kind: "area", section: "instructions" },
 ];
 
 export type OncValue = string | number | null;
@@ -182,7 +260,7 @@ export interface OncologyData {
   teeth: OncTeeth;
 }
 
-const emptyOf = (f: OncField): OncValue => (f.kind === "text" || f.kind === "date" ? "" : null);
+const emptyOf = (f: OncField): OncValue => (f.kind === "num" || f.kind === "choice" ? null : "");
 
 export function makeDefaultOncology(): OncologyData {
   const values: Record<string, OncValue> = {};
@@ -235,6 +313,12 @@ export function cleanOncValue(f: OncField, v: unknown): OncValue {
   switch (f.kind) {
     case "text":
       return f.key === "icd10" ? cleanIcd10(v) : String(v ?? "").slice(0, 500);
+    case "area":
+      return String(v ?? "").replace(/\r\n?/g, "\n").slice(0, 3000);
+    case "multi": {
+      const got = new Set((Array.isArray(v) ? v.map(String) : String(v ?? "").split("+")).map((x) => x.trim()));
+      return f.options!.filter((o) => got.has(o.value)).map((o) => o.value).join("+");
+    }
     case "date":
       return cleanDate(v);
     case "num":
@@ -271,6 +355,18 @@ export function setOncValue(o: OncologyData, key: string, raw: unknown): void {
     return;
   }
   o.values[key] = cleanOncValue(f, raw);
+}
+
+/** The values of a multi field, in option order. */
+export const oncMulti = (o: OncologyData, key: string): string[] => {
+  const x = o.values[key];
+  return typeof x === "string" && x ? x.split("+") : [];
+};
+
+/** Turn one option of a multi field on or off. */
+export function toggleOncMulti(o: OncologyData, key: string, value: string): void {
+  const cur = oncMulti(o, key);
+  setOncValue(o, key, cur.includes(value) ? cur.filter((x) => x !== value) : [...cur, value]);
 }
 
 // ── Derived ───────────────────────────────────────────────────────

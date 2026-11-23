@@ -1961,3 +1961,6 @@ tr.furc-disabled {
 .onc-key-ex { color: #a4262c; }
 .onc-key-after { color: #005a9e; font-weight: 600; }
 .onc-key-hd { background: #fde7d9; padding: 0 3px; border-radius: 3px; }
+#onc-muc.onc-emph { border-left: 4px solid #ca5010; padding-left: 8px; background: #fff8f3; border-radius: 4px; margin-bottom: 8px; }
+#onc-muc .anam-yn-label { flex: 1 0 100%; }
+#onc-muc [data-onc="mucositis"] { min-width: 44px; flex: 1 1 0; }

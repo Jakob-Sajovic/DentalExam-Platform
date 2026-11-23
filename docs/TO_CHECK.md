@@ -8,6 +8,21 @@ Choices made while building that a clinician should confirm, and the technical l
 
 ## For the clinical team
 
+### Onkologija prevention and complications (slice 10c, 2026-11-23) — “2026-11-23 Onkologija prevention, complications and referrals”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| C-01 | Remineralisation agents (several may be ticked): fluoridni gel v nosilcih, zobna pasta 5000 ppm F, fluoridni lak, CPP-ACP, klorheksidin, drugo; plus a free-text detail. Chlorhexidine is listed although it is antibacterial, not remineralising (the plan listed it). Instruction given: da/ne. | open |
+| C-02 | Oral mucositis on the WHO 0–4 scale, with the AI's short Slovenian grade wording (0 brez sprememb … 4 hranjenje skozi usta ni mogoče); emphasised when the phase is "med obsevanjem". | open |
+| C-03 | Taste change graded like CTCAE v5 dysgeusia: ne / da, prehrana nespremenjena / da, spremenjena prehrana. | open |
+| C-04 | Candidiasis da/ne only (no type: pseudomembranous, erythematous …). | open |
+| C-05 | Osteoradionecrosis: da/ne, site as jaw quadrants (spodnja/zgornja čeljust desno/levo, several allowed), stage by Notani I–III with the AI's Slovenian wording. No per-tooth site, no MRONJ (AAOMS) staging. | open |
+| C-06 | MRONJ risk is not entered on this tab: a note appears when antiresorptives are ticked on Anamneza (slice 4), and the report adds a MRONJ row. | open |
+| C-07 | Radiation caries only as a hint after RT: teeth whose buccal or lingual ICDAS caries code is ≥ 1 (and ≥ 3 listed separately) on this exam. Cervical/incisal sites are not coded separately in ICDAS here, so this is approximate. | open |
+| C-08 | Referral list (several may be ticked): osebni zobozdravnik, maksilofacialna / oralna kirurgija, onkolog / radioterapevt, stomatološka protetika, otorinolaringologija, fizioterapija (trizmus), klinični dietetik, drugo; plus free-text detail. | open |
+| C-09 | Warnings: osteoradionecrosis marked before RT (hint that it may be MRONJ); mucositis grade ≥ 1 before RT; ORN site or stage entered without ORN = da. | open |
+| C-10 | The opinion ("Mnenje in navodila") is free text up to 3000 characters, printed with its line breaks. | open |
+
 ### Onkologija plan charts (slice 10b, 2026-11-23) — “2026-11-23 Onkologija plan charts - extractions before RT, plan after treatment, high-dose field”
 
 | ID | What the app does now | Status |
@@ -102,7 +117,7 @@ Choices made while building that a clinician should confirm, and the technical l
 
 | ID | Item | Status |
 |---|---|---|
-| T-01 | Hands-on test on a tablet still to do for slices 1–10b (only Node tests and headless Chrome so far). | open |
+| T-01 | Hands-on test on a tablet still to do for slices 1–10c (only Node tests and headless Chrome so far). | open |
 | T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). One CSS line would raise them. | open |
 | T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. | open |
 | T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. | open |
