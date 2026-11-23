@@ -549,6 +549,28 @@ namesto števila. V izvozu so izpeljani stolpci s kodami študije Marhl (0 = ne,
 epidemiološka študija (<code>anam_dentist_band</code>, <code>anam_gp_band</code>: &lt; 1x / leto, 1x / leto,
 &gt;= 2x / leto, samo ob tezavah).</p>
 
+<h3>Telerentgen</h3>
+<p>Zavihek <em>Telerentgen</em> (le v samostojni aplikaciji, za RTG) sprejme stranski kefalogram kot sliko JPG ali PNG
+(DICOM bo dodan pozneje). Izvirna slika ostane v napravi, shranjena po kontrolni vsoti SHA-256, in gre v paket .dentx;
+v Excel se zapišejo ime datoteke, kontrolna vsota, kalibracija, točke in meritve ter pomanjšana slika za poročilo.</p>
+<ul>
+<li><strong>Kalibracija:</strong> po nalaganju je izbran način »Kalibracija (ravnilo)«. Tapnite dve točki na ravnilu na sliki
+(čim dlje narazen) in vpišite njuno razdaljo v mm. Program izračuna mm na piksel. Kote izračuna tudi brez kalibracije,
+razdalje v mm le s kalibracijo.</li>
+<li><strong>Točke:</strong> v načinu »Točke« tapnite sliko na mestu izbrane točke (vrstica nad sliko pove, katero); program
+nato izbere naslednjo neoznačeno. Točko premaknete tako, da jo izberete na seznamu in tapnete znova; »Izbriši točko« jo
+odstrani. Sliko povlečete za premik, povečate s prsti, kolescem ali gumboma ＋ / －; »Prilagodi« pokaže celo sliko.</li>
+<li><strong>Analiza po Steinerju:</strong> SNA, SNB, ANB, U1–NA in L1–NB (kot in razdalja), Pog–NB, medsekalčni kot,
+okluzalna ravnina–SN, GoGn–SN ter zgornja in spodnja ustnica do Steinerjeve S-linije, z normami; vrednost zunaj norme
+je rdeča s puščico. Iz ANB se izpiše skeletni razred. Razdalje so pozitivne v smeri obraza; smer obraza program
+prebere iz točk S in N, zato je slika lahko obrnjena v katero koli stran.</li>
+<li><strong>Zamenjava slike:</strong> če so točke že vnesene, je za zamenjavo potreben drugi pritisk (točke in kalibracija
+se izbrišejo). Če izvirne slike ni v napravi (npr. pregled je odprt iz .xlsx), naložite isto datoteko — točke ostanejo.</li>
+</ul>
+<p>Stolpci <code>ceph_…</code>: vneseni (datoteka, <code>ceph_cal_a/b/mm</code>, točke <code>ceph_pt_&lt;točka&gt;</code> kot
+»x,y« v pikslih slike) se berejo nazaj, meritve (<code>ceph_sna</code> …) in <code>ceph_mm_per_px</code> so izračunane.
+Poročilo ima razdelek <em>Telerentgen — analiza po Steinerju</em> s tabelo in sliko s točkami.</p>
+
 <h3>Zavihek 3D</h3>
 <p>Novost te različice. Na voljo je samo v samostojni aplikaciji, ne v Excel dodatku.</p>
 <ul>

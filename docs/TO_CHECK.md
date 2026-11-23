@@ -8,6 +8,19 @@ Choices made while building that a clinician should confirm, and the technical l
 
 ## For the clinical team
 
+### Telerentgen and Steiner analysis (slice 11, 2026-11-23) — “2026-11-23 Telerentgen tab with ruler calibration and the Steiner analysis”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| K-01 | Steiner landmark list (20): S, N, A, B, Pog, Gn, Me, Go, U1 and L1 tip and apex, functional occlusal plane through the molar and premolar overlaps, and soft tissue Prn, Sn, the middle of the S-curve, Ls, Li, Pog'. Slovenian names and hints are the AI's. | open |
+| K-02 | Measures: SNA, SNB, ANB, U1–NA and L1–NB (angle and mm), Pog–NB, interincisal angle, occlusal plane–SN, GoGn–SN, upper and lower lip to the S-line. SND and the Holdaway ratio are not included. | open |
+| K-03 | U1–NA and L1–NB distances are measured from the incisal edge, not from the most labial point of the crown (Steiner's original). Usually close; could add a labial-surface point. | open |
+| K-04 | Norms: Steiner's for Caucasian adults (SNA 82 ± 2, SNB 80 ± 2, ANB 2 ± 2, U1–NA 22° / 4 mm, L1–NB 25° / 4 mm, interincisal 131°, OcP–SN 14°, GoGn–SN 32°, lips 0 mm). Values outside norm ± 2 (± sd where given) are flagged. No age- or population-specific norms. | open |
+| K-05 | Skeletal class from ANB: < 0° class III, 0–4° class I, > 4° class II. | open |
+| K-06 | Signed distances are positive towards the face (in front of the line); the facing side is taken from S → N. | open |
+| K-07 | Calibration from two taps on the pictured ruler and the typed distance in mm, with no magnification correction (assumes the ruler is in the midsagittal plane, Q-P2). Warning when the two ruler points are closer than 5 % of the image size. | open |
+| K-08 | One telerentgen per examination; a second film (e.g. after treatment) would be a separate examination. | open |
+
 ### Onkologija prevention and complications (slice 10c, 2026-11-23) — “2026-11-23 Onkologija prevention, complications and referrals”
 
 | ID | What the app does now | Status |
@@ -117,7 +130,7 @@ Choices made while building that a clinician should confirm, and the technical l
 
 | ID | Item | Status |
 |---|---|---|
-| T-01 | Hands-on test on a tablet still to do for slices 1–10c (only Node tests and headless Chrome so far). | open |
+| T-01 | Hands-on test on a tablet still to do for slices 1–11 (only Node tests and headless Chrome so far). | open |
 | T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). One CSS line would raise them. | open |
 | T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. | open |
 | T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. | open |

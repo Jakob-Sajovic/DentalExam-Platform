@@ -39,13 +39,14 @@ output from either without changes.
 - **Oncology (Onkologija, head and neck)** — shown while the patient is flagged on Preiskovanec: ICD-10 with the site filled in from the code, TNM (c/p/yp, edition), histology, p16/HPV; surgery, radiotherapy (dates, dose, fractions, technique, organ doses) and chemotherapy; referral; exam phase suggested from the dates, months since the end of RT; per-tooth extraction plan before RT (with reason), plan after treatment and teeth in the high-dose field, with healing-time and osteoradionecrosis warnings; prevention (remineralisation agents, instruction), complications (WHO mucositis, candidiasis, taste change, osteoradionecrosis with site and Notani stage, MRONJ risk read from the anamnesis, a radiation-caries hint from ICDAS), referrals and the opinion. No patient contact data
 - **Radiographs (RTG)** — composite or partial mode with tooth-range picker per film and radiographic opinion
 - **Root caries**, **notes**, **FDI questionnaire** (Q1–2 from demographics, Q3–4 from the anamnesis, Q5–8 auto-calculated; Q7 from BOP, Q7–8 unanswered without probing), **OHIP-49**
+- **Telerentgen** (standalone app only) — lateral cephalogram (JPG/PNG) with ruler calibration (two taps + mm), tap-to-place Steiner landmarks with zoom and pan, the Steiner analysis with norms and the ANB skeletal class, signed distances independent of the facing side; the original stays on the device by SHA-256 and travels in the `.dentx` bundle; report picture with the points and lines
 - **3D scans** (standalone app only) — Artec head scans and TRIOS intraoral scans in a three.js viewer; landmark lists by dentition and cleft taken from the group's studies (head list still a placeholder); distances, angles, point-to-line and occlusal-frame bite measures, drawn as coloured lines; FDI **tooth labels** linked with missing teeth; **linked points** shared between the jaw and bite panels; mesh files stay on the device (IndexedDB, SHA-256)
 - **Report pictures** — fixed views of each scan with the visible points, lines and tooth labels, retaken automatically
-- **Examination bundle (.dentx)** — one file with the workbook and all scan files, optional AES-256 password
+- **Examination bundle (.dentx)** — one file with the workbook, all scan files and the telerentgen original, optional AES-256 password
 - **Persistence** — worksheet rows with a split JSON backup (`_json` … `_json_6`), or IndexedDB + `.xlsx` export
 - **PDF reports** — all sections above plus demographics, anamnesis, fillings, wound, periodontal summary, staging, clinical findings, oncology and 3D pictures
 
-**Planned next:** telerentgen and photo measurement (Part B, slices 11–16) — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
+**Planned next:** McNamara and Björk/Jarabak ceph analyses (slice 12), then the cleft/craniosynostosis set, photo slots, scale from 3D and DICOM (slices 13–16) — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
 
 ## Architecture
 

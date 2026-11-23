@@ -1964,3 +1964,25 @@ tr.furc-disabled {
 #onc-muc.onc-emph { border-left: 4px solid #ca5010; padding-left: 8px; background: #fff8f3; border-radius: 4px; margin-bottom: 8px; }
 #onc-muc .anam-yn-label { flex: 1 0 100%; }
 #onc-muc [data-onc="mucositis"] { min-width: 44px; flex: 1 1 0; }
+
+/* Telerentgen (slice 11) */
+.ceph-file-row { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; }
+.ceph-btn { min-height: 44px; flex: 1 1 140px; }
+.ceph-btn.ceph-armed { background: #a4262c; color: #fff; border-color: #a4262c; }
+.ceph-date { flex: 1 1 140px; margin-bottom: 0; }
+.ceph-cal-box { display: none; border-left: 4px solid #ff9500; padding: 4px 0 4px 8px; margin: 4px 0 8px; background: #fff8f0; border-radius: 4px; }
+.ceph-cal-box.ceph-cal-on { display: block; }
+.ceph-active { min-height: 22px; }
+.ceph-stage { position: relative; width: 100%; height: min(70vh, 560px); min-height: 300px; background: #111; border-radius: 4px; overflow: hidden; touch-action: none; }
+.ceph-stage canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.ceph-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #bbb; pointer-events: none; }
+.ceph-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 6px 0; }
+.ceph-tools .fdi-option-btn { min-height: 44px; padding: 0 4px; }
+.ceph-landmarks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.ceph-landmarks .fdi-option-btn { min-height: 44px; font-size: 12px; line-height: 1.2; padding: 2px 4px; text-align: left; }
+.ceph-lm.ceph-done:not(.selected) { background: #e6f4ea; border-color: #34a853; }
+.ceph-lm.ceph-soft { font-style: italic; }
+.ceph-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ceph-table th, .ceph-table td { border-bottom: 1px solid #edebe9; padding: 4px 3px; text-align: left; vertical-align: top; }
+.ceph-dev { color: #a4262c; }
+

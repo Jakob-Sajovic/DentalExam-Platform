@@ -11,6 +11,7 @@
  *                   (data sheet with the _json backup, image sheet with the
  *                   X-rays and the report pictures)
  *   skeni/…         the scan files, byte for byte
+ *   slike/…         the original pictures (telerentgen), byte for byte
  *
  * With a password, the whole zip is encrypted with AES-256-GCM under a key
  * derived from the password (PBKDF2-SHA-256). Without the password the file
@@ -21,6 +22,7 @@ import { zip, unzip, strToU8, strFromU8, Zippable, Unzipped } from "fflate";
 import { ExaminationSession } from "../model/types";
 import { SCAN_KINDS, ScanFileRef, fileExtension } from "../model/scans3d";
 import { ScanFileStore } from "../storage/scan-file-store";
+import { cephFileRef } from "../model/ceph";
 import { buildWorkbook, readWorkbook } from "./workbook";
 
 export const BUNDLE_EXTENSION = ".dentx";
@@ -99,6 +101,19 @@ export async function buildBundle(
         entries[path] = [data, { level: STORED_AS_IS.includes(fileExtension(ref.name)) ? 0 : 6 }];
         manifestFiles.push({ path, name: ref.name, size: ref.size, sha256: ref.sha256, kind });
       }
+    }
+  }
+
+  // Telerentgen original, kept like a scan file
+  const ceph = cephFileRef(session.ceph);
+  if (ceph && !seen.has(ceph.sha256)) {
+    seen.add(ceph.sha256);
+    const blob = await files.get(ceph.sha256);
+    if (!blob) missing.push(ceph);
+    else {
+      const path = `slike/ceph/${ceph.sha256.slice(0, 12)}_${safeName(ceph.name)}`;
+      entries[path] = [new Uint8Array(await blob.arrayBuffer()), { level: STORED_AS_IS.includes(fileExtension(ceph.name)) ? 0 : 6 }];
+      manifestFiles.push({ path, name: ceph.name, size: ceph.size, sha256: ceph.sha256, kind: "ceph" });
     }
   }
 

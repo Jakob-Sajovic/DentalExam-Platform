@@ -262,4 +262,6 @@ export interface ExaminationSession {
   findings?: FindingsData;
   /** Absent in sessions saved before the Onkologija tab existed */
   oncology?: OncologyData;
+  /** Absent in sessions saved before the Telerentgen tab existed */
+  ceph?: import("./ceph").CephData;
 }
