@@ -1,0 +1,107 @@
+# To check with the clinical team
+
+Mirrored in Jakob's vault (`Docs/DentalExam Platform/To check with the clinical team.md`, where the quoted titles are links to the decision notes). Update both together.
+
+Choices made while building that a clinician should confirm, and the technical loose ends. Each slice adds its own items here when it is built. When an item is settled, move it to **Resolved** with the date, who decided and what.
+
+**Status:** *open* = not yet checked; *Jakob OK* = Jakob accepts it, colleagues still to confirm; *resolved* = settled (see the last section).
+
+## For the clinical team
+
+### Onkologija tab (slice 10a, 2026-11-23, commit `2d7af34`) — “2026-11-23 Onkologija tab with diagnosis, treatment, dosimetry and exam phase”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| O-01 | Tumour site list (10): ustnica, ustna votlina, orofarinks, nazofarinks, hipofarinks, grlo, velike žleze slinavke, nosna votlina in obnosni sinusi, neznan primarni tumor, drugo. | Jakob OK |
+| O-02 | Site filled in from the ICD-10 code: C01 (base of tongue), C02.4 (lingual tonsil), C05.1–C05.2 (soft palate, uvula) count as **oropharynx**; C05.0 as oral cavity; C77.0 as unknown primary; a code outside head and neck (e.g. C50, C73) is not mapped. | Jakob OK |
+| O-03 | Histology list: ploščatocelični, adenoidnocistični, mukoepidermoidni, adenokarcinom, nediferencirani, limfom, melanom, sarkom, drugo (+ free text). | Jakob OK |
+| O-04 | TNM values in the style of the 8th edition: TX–T4b, NX–N3b (incl. N2a–c, N3a–b), M0/M1; prefix c / p / yp only; edition 8 or 7. | Jakob OK |
+| O-05 | RT technique list: IMRT, VMAT, 3D-CRT, protonska, brahiterapija, drugo. | Jakob OK |
+| O-06 | Organ doses (optional): mandible mean and max, each parotid mean, oral cavity mean. Enough, or more organs (e.g. submandibular glands, pharyngeal constrictors)? | Jakob OK |
+| O-07 | Phase suggestion: an exam from the first to the last RT day (inclusive) = during RT; from the day after the last = after RT; before the start = pre-treatment. Without dates, from the RT status. With no RT (surgery or chemo only) nothing is suggested. | Jakob OK |
+| O-08 | Months since RT end in 30.4375-day months, one decimal. | Jakob OK |
+| O-09 | Warning when dose per fraction is outside 1–8 Gy. | Jakob OK |
+| O-10 | Removing the "onkološki bolnik" flag keeps the entered data and exports it, but leaves it out of the report. | Jakob OK |
+
+### Klinični izvid, trismus, xerostomia (slice 10, 2026-11-20) — “2026-11-20 Klinični izvid tab with per-tooth findings, trismus and xerostomia”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| F-01 | Wear 0–3 labelled brez / blaga / zmerna / huda; the Marhl study's legend was not read. Does it define the grades differently? | open |
+| F-02 | Three-finger test → band: 3 none, 2 mild, 1 moderate, < 1 severe (marked "approximate" in the tab). | open |
+| F-03 | Trismus bands from the old oncology form: > 35 none, 26–35 mild, 16–25 moderate, ≤ 15 severe; trismus = MIO ≤ 35 mm. | open |
+| F-04 | Slovenian wording of the Xerostomia Inventory (11 items) and the 10 CODS signs is a working translation, not validated. Does the study need a validated version? | open |
+| F-05 | Per-tooth findings are stored as "marked" only; there is no per-tooth "examined, nothing found". | open |
+| F-06 | Angle class once per patient (not right/left); functional diagnosis as free text. | open |
+| F-07 | Inadequate fillings counts as "yes" from any ICDAS code 7 until the clinician answers. | open |
+| F-08 | 3D bite hints in words (prekrivanje / odprt griz / obratna stopnica) and the 16/26 side warning; tested on made-up points only, not on a real scan. | open |
+
+### Staging (slice 9, 2026-11-18) — “2026-11-18 Staging panel with suggested stage, extent and grade and the clinician's final choice”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| S-01 | Stage IV factors (mobility ≥ 2, bite collapse, drifting, < 10 opposing pairs, severe ridge defect, masticatory dysfunction) raise only a stage III case; at I–II they are a note. | open |
+| S-02 | "< 10 opposing pairs" is counted from the chart (natural teeth present at the same position in both jaws), not ticked. | open |
+| S-03 | Case definition (interdental CAL ≥ 1 mm at ≥ 2 non-adjacent teeth, or buccal/oral CAL ≥ 3 mm with PPD > 3 mm at ≥ 2 teeth) is checked before a stage is suggested. Written from memory of Papapanou 2018; not in the filed AAP chart. | open |
+| S-04 | Extent = share of present permanent teeth whose interdental CAL reaches the stage's band; < 30 % localised. Molar–incisor pattern when every such tooth is a first molar or an incisor and at least one is a first molar. | open |
+| S-05 | Radiographic bone loss is used for severity only when no CAL is entered. | open |
+| S-06 | Smoking and diabetes for the grade come from the anamnesis, otherwise from FDI Q3/Q4. | open |
+
+### Mobility and cause of tooth loss (slice 8, 2026-11-18) — “2026-11-18 Mobility per tooth and cause of tooth loss with FDI Q5 from the causes”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| M-01 | The cause keeps the ICDAS code pair in step (caries ↔ 91 / 93 / 97, any other known cause ↔ 90 / 92 / 98; picking 91, 93 or 97 by hand sets the cause to caries); "unknown" leaves the code as it is. | open |
+| M-02 | FDI Q5 stays unanswered while any lost permanent tooth has no known cause. | open |
+| M-03 | Codes 99 and 06 and primary teeth are left out of the tooth-loss counts. | open |
+
+### Recession and CAL (slice 7) — “2026-11-16 Recession per site and CAL with negative values kept”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| R-01 | Interdental CAL uses the four mesial/distal sites (mesio- and disto-buccal, mesio- and disto-oral). | open |
+
+### Anamnesis (slices 4–5) — “2026-11-05 Anamneza II - systemic diseases, pregnancy and medication”, “2026-11-10 Anamneza III - oral hygiene and care”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| A-01 | Pregnancy is hidden and not saved when sex is male. | open |
+| A-02 | Marhl's "any systemic disease" = 1 with any disease (incl. diabetes or other text), 0 only when every listed one is answered no; pregnancy not counted. | open |
+| A-03 | Combined interdental cleaning (Marhl): yes if brush or floss is yes, else sometimes if either is sometimes, no only when both are no. | open |
+| A-04 | Visit bands from the number per year: < 1 → "< 1x / leto", 1 to < 2 (e.g. 1,5) → "1x / leto", ≥ 2 → "≥ 2x / leto"; "Samo ob težavah" is its own category. | open |
+| A-05 | Answer kinds: fluoride toothpaste yes / no / does not know; mouthwash, interdental brush, floss yes / no / sometimes. | open |
+
+### Demographics (slice 6) — “2026-11-12 Settlement lookup on Kraj bivanja with the SURS type computed from 2026 data”
+
+| ID | What the app does now | Status |
+|---|---|---|
+| D-01 | SURS settlement type computed from 2026 population and SURS's urban list (split at 3 000). It approximates SURS's strata; check against the epidemiology study's own coding before relying on it. | open |
+| D-02 | Mixed dentition starts with all 52 teeth present; absent or unerupted teeth must be marked. (“2026-10-21 One patient-level dentition drives every chart”) | open |
+
+### 3D landmarks and periodontal wound
+
+| ID | What the app does now | Status |
+|---|---|---|
+| L-01 | diffrot built as the BCLP paper defines it (0° ideal), although the paper also says "any deviation from 90° is unfavourable". (“2026-10-21 Landmark lists by dentition and cleft, with frame-based bite measures”) | open |
+| L-02 | AI-added measures not from the papers: lower primary arch widths, permanent arch depths. The primary and permanent lists are drafts to agree with the team. | open |
+| W-01 | Skalerič periodontal-wound lookup tables were taken from a web search; the paper is not filed. Check against the paper. (“2026-10-21 Periodontal wound by the Skalerič method”) | open |
+
+## Technical, for Jakob
+
+| ID | Item | Status |
+|---|---|---|
+| T-01 | Hands-on test on a tablet still to do for slices 1–10a (only Node tests and headless Chrome so far). | open |
+| T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). One CSS line would raise them. | open |
+| T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. | open |
+| T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. | open |
+| T-05 | The stable app's service worker wipes the platform's offline cache on each stable deploy (one-line prefix filter on stable `main`). | open |
+| T-06 | Bundle (.dentx) save/open holds everything in memory; not tried on a tablet with a large textured head scan. | open |
+
+## Resolved
+
+| ID | Decision | When, who |
+|---|---|---|
+| X-01 | KLASIUS-SRV → Marhl 1–6 education mapping confirmed, with the Bologna master (17003) moved to 6. | 2026-11-11, Jakob |
+| X-02 | FDI Q7 and Q8 stay unanswered without probing. | 2026-11-11, Jakob |
+| X-03 | A negative CAL (recession below the CEJ line) is kept, not floored at 0. | 2026-11-16, Jakob |
+| X-04 | An empty recession field means "not measured", never 0. | 2026-11-18, Jakob |
