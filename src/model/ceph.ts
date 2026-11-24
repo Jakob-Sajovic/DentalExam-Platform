@@ -1,5 +1,5 @@
 /**
- * Telerentgen (lateral cephalogram), plan Part B slices 11–12; decisions Q-P1, Q-P2.
+ * Telerentgen (lateral cephalogram), plan Part B slices 11–13; decisions Q-P1, Q-P2.
  *
  * - The image is a JPG/PNG (DICOM comes later, slice 16). The original stays
  *   outside the workbook, kept by SHA-256 in the device's file store and
@@ -10,9 +10,12 @@
  * - Landmarks are clicked in image pixels (origin top left, y down). There is
  *   one landmark list for all analyses; each landmark names the analyses that
  *   use it. The list is versioned (`setVersion`); bump it when ids change.
- * - Analyses: Steiner (slice 11), McNamara and Björk–Jarabak (slice 12). The
- *   clinician switches analyses on; only their landmarks are asked for, but
- *   every measure whose points exist is computed and written out.
+ * - Analyses: Steiner (slice 11), McNamara and Björk–Jarabak (slice 12), and a
+ *   cleft / craniosynostosis set from the literature (slice 13; the study
+ *   folders measure casts and face scans, not cephs). The clinician switches
+ *   analyses on; only their landmarks are asked for, but every measure whose
+ *   points exist is computed and written out. A measure computed once can be
+ *   listed in several analyses' tables (`also`).
  * - Signed distances are positive towards the face. The facing side is taken
  *   from S → N, so a film facing either way gives the same signs.
  * - A downscaled report picture with the overlays is kept on the image sheet
@@ -48,10 +51,15 @@ export interface CephReportPicture {
   stamp: string;
 }
 
-export const CEPH_ANALYSES = ["steiner", "mcnamara", "bjork"] as const;
+export const CEPH_ANALYSES = ["steiner", "mcnamara", "bjork", "cleft"] as const;
 export type CephAnalysis = (typeof CEPH_ANALYSES)[number];
 export const CEPH_ANALYSIS_LABELS: Record<CephAnalysis, string> = {
-  steiner: "Steiner", mcnamara: "McNamara", bjork: "Björk–Jarabak",
+  steiner: "Steiner", mcnamara: "McNamara", bjork: "Björk–Jarabak", cleft: "Razcep / kraniosinostoza",
+};
+/** Table headings on the tab */
+export const CEPH_ANALYSIS_TITLES: Record<CephAnalysis, string> = {
+  steiner: "Analiza po Steinerju", mcnamara: "Analiza po McNamari", bjork: "Analiza po Björku in Jarabaku",
+  cleft: "Razcep in kraniosinostoza",
 };
 
 export interface CephData {
@@ -78,32 +86,33 @@ export interface CephLandmark {
   soft?: boolean;
 }
 
-/** 2: McNamara and Björk–Jarabak landmarks added (slice 12); Steiner ids unchanged */
-export const CEPH_SET_VERSION = 2;
+/** 2: McNamara and Björk–Jarabak landmarks added (slice 12); 3: PNS for the cleft set (slice 13). Ids never change. */
+export const CEPH_SET_VERSION = 3;
 
 const ST: CephAnalysis[] = ["steiner"];
 export const CEPH_LANDMARKS: CephLandmark[] = [
-  { id: "S", label: "S — sela", hint: "središče sele turcike", in: ["steiner", "bjork"] },
-  { id: "N", label: "N — nazion", hint: "najbolj sprednja točka frontonazalnega šiva", in: ["steiner", "mcnamara", "bjork"] },
-  { id: "Ba", label: "Ba — bazion", hint: "najnižja točka sprednjega roba foramna magnum", in: ["mcnamara"] },
+  { id: "S", label: "S — sela", hint: "središče sele turcike", in: ["steiner", "bjork", "cleft"] },
+  { id: "N", label: "N — nazion", hint: "najbolj sprednja točka frontonazalnega šiva", in: ["steiner", "mcnamara", "bjork", "cleft"] },
+  { id: "Ba", label: "Ba — bazion", hint: "najnižja točka sprednjega roba foramna magnum", in: ["mcnamara", "cleft"] },
   { id: "Ar", label: "Ar — artikulare", hint: "presečišče zadnjega roba ramusa in spodnjega roba lobanjske baze", in: ["bjork"] },
   { id: "Co", label: "Co — kondilion", hint: "najbolj zgornje-zadnja točka kondila", in: ["mcnamara"] },
   { id: "Po", label: "Po — porion", hint: "najvišja točka zunanjega sluhovoda (frankfurtska horizontala)", in: ["mcnamara"] },
   { id: "Or", label: "Or — orbitale", hint: "najnižja točka spodnjega roba orbite (frankfurtska horizontala)", in: ["mcnamara"] },
   { id: "Pt", label: "Pt — točka Pt", hint: "spodnje-zadnji rob pterigomaksilarne fisure (foramen rotundum)", in: ["mcnamara"] },
-  { id: "ANS", label: "ANS — sprednja nosna spina", hint: "vrh sprednje nosne spine", in: ["mcnamara"] },
-  { id: "A", label: "A — subspinale", hint: "najgloblja točka sprednje konture maksile med spino in alveolo", in: ["steiner", "mcnamara"] },
-  { id: "U1T", label: "U1 rob", hint: "incizalni rob najbolj izbočenega zgornjega sekalca", in: ["steiner", "mcnamara"] },
-  { id: "U1A", label: "U1 apeks", hint: "apeks korenine zgornjega sekalca", in: ST },
-  { id: "L1T", label: "L1 rob", hint: "incizalni rob najbolj izbočenega spodnjega sekalca", in: ["steiner", "mcnamara"] },
-  { id: "L1A", label: "L1 apeks", hint: "apeks korenine spodnjega sekalca", in: ST },
+  { id: "ANS", label: "ANS — sprednja nosna spina", hint: "vrh sprednje nosne spine", in: ["mcnamara", "cleft"] },
+  { id: "PNS", label: "PNS — zadnja nosna spina", hint: "vrh zadnje nosne spine (zadnji konec trdega neba)", in: ["cleft"] },
+  { id: "A", label: "A — subspinale", hint: "najgloblja točka sprednje konture maksile med spino in alveolo", in: ["steiner", "mcnamara", "cleft"] },
+  { id: "U1T", label: "U1 rob", hint: "incizalni rob najbolj izbočenega zgornjega sekalca", in: ["steiner", "mcnamara", "cleft"] },
+  { id: "U1A", label: "U1 apeks", hint: "apeks korenine zgornjega sekalca", in: ["steiner", "cleft"] },
+  { id: "L1T", label: "L1 rob", hint: "incizalni rob najbolj izbočenega spodnjega sekalca", in: ["steiner", "mcnamara", "cleft"] },
+  { id: "L1A", label: "L1 apeks", hint: "apeks korenine spodnjega sekalca", in: ["steiner", "cleft"] },
   { id: "OcM", label: "Okl. molarji", hint: "sredina prekrivanja prvih molarjev (funkcionalna okluzalna ravnina)", in: ST },
   { id: "OcP", label: "Okl. premolarji", hint: "sredina prekrivanja premolarjev (funkcionalna okluzalna ravnina)", in: ST },
-  { id: "B", label: "B — supramentale", hint: "najgloblja točka sprednje konture mandibule med alveolo in brado", in: ST },
+  { id: "B", label: "B — supramentale", hint: "najgloblja točka sprednje konture mandibule med alveolo in brado", in: ["steiner", "cleft"] },
   { id: "Pog", label: "Pog — pogonion", hint: "najbolj sprednja točka koščene brade", in: ["steiner", "mcnamara"] },
   { id: "Gn", label: "Gn — gnation", hint: "najbolj sprednje-spodnja točka koščene brade", in: ["steiner", "mcnamara"] },
-  { id: "Me", label: "Me — menton", hint: "najnižja točka simfize", in: ["steiner", "mcnamara", "bjork"] },
-  { id: "Go", label: "Go — gonion", hint: "najbolj spodnje-zadnja točka kota mandibule", in: ["steiner", "mcnamara", "bjork"] },
+  { id: "Me", label: "Me — menton", hint: "najnižja točka simfize", in: ["steiner", "mcnamara", "bjork", "cleft"] },
+  { id: "Go", label: "Go — gonion", hint: "najbolj spodnje-zadnja točka kota mandibule", in: ["steiner", "mcnamara", "bjork", "cleft"] },
   { id: "Prn", label: "Prn — vrh nosu", hint: "najbolj sprednja točka nosu", in: ST, soft: true },
   { id: "Sn", label: "Sn — subnazale", hint: "stik nosne pregrade in zgornje ustnice", in: ST, soft: true },
   { id: "Cm", label: "Sredina S-krivine", hint: "sredina S-krivine med subnazale in vrhom nosu (Steinerjeva S-linija)", in: ST, soft: true },
@@ -137,14 +146,17 @@ export interface CephMeasure {
   refs: string[];
   /** lineAngle: report the acute angle between the lines (undirected) */
   acute?: boolean;
+  /** Also listed in these analyses' tables (computed and written once) */
+  also?: CephAnalysis[];
 }
 
 const MC_SIZE = "po McNamarovi tabeli glede na Co–A";
+const CL_NORM = "kontrole iste starosti";
 export const CEPH_MEASURES: CephMeasure[] = [
   // Steiner (column names from slice 11 unchanged)
-  { id: "SNA", col: "ceph_sna", label: "SNA", unit: "°", analysis: "steiner", norm: 82, sd: 2, kind: "angle3", refs: ["S", "N", "A"] },
-  { id: "SNB", col: "ceph_snb", label: "SNB", unit: "°", analysis: "steiner", norm: 80, sd: 2, kind: "angle3", refs: ["S", "N", "B"] },
-  { id: "ANB", col: "ceph_anb", label: "ANB", unit: "°", analysis: "steiner", norm: 2, sd: 2, kind: "diff", refs: ["SNA", "SNB"] },
+  { id: "SNA", col: "ceph_sna", label: "SNA", unit: "°", analysis: "steiner", also: ["cleft"], norm: 82, sd: 2, kind: "angle3", refs: ["S", "N", "A"] },
+  { id: "SNB", col: "ceph_snb", label: "SNB", unit: "°", analysis: "steiner", also: ["cleft"], norm: 80, sd: 2, kind: "angle3", refs: ["S", "N", "B"] },
+  { id: "ANB", col: "ceph_anb", label: "ANB", unit: "°", analysis: "steiner", also: ["cleft"], norm: 2, sd: 2, kind: "diff", refs: ["SNA", "SNB"] },
   { id: "U1NAdeg", col: "ceph_u1_na_deg", label: "U1–NA (kot)", unit: "°", analysis: "steiner", norm: 22, kind: "lineAngle", refs: ["U1A", "U1T", "N", "A"] },
   { id: "U1NAmm", col: "ceph_u1_na_mm", label: "U1–NA (razdalja)", unit: "mm", analysis: "steiner", norm: 4, kind: "dist", refs: ["U1T", "N", "A"] },
   { id: "L1NBdeg", col: "ceph_l1_nb_deg", label: "L1–NB (kot)", unit: "°", analysis: "steiner", norm: 25, kind: "lineAngle", refs: ["L1A", "L1T", "B", "N"] },
@@ -161,7 +173,7 @@ export const CEPH_MEASURES: CephMeasure[] = [
   { id: "CoA", col: "ceph_mcn_co_a_mm", label: "Co–A (dolžina srednjega obraza)", unit: "mm", analysis: "mcnamara", norm: null, normNote: "glede na velikost", kind: "len", refs: ["Co", "A"] },
   { id: "CoGn", col: "ceph_mcn_co_gn_mm", label: "Co–Gn (dolžina mandibule)", unit: "mm", analysis: "mcnamara", norm: null, normNote: MC_SIZE, kind: "len", refs: ["Co", "Gn"] },
   { id: "MMD", col: "ceph_mcn_mm_differential_mm", label: "Maksilomandibularna razlika (Co–Gn − Co–A)", unit: "mm", analysis: "mcnamara", norm: null, normNote: MC_SIZE, kind: "diff", refs: ["CoGn", "CoA"] },
-  { id: "LAFH", col: "ceph_mcn_lafh_mm", label: "Spodnja višina obraza ANS–Me", unit: "mm", analysis: "mcnamara", norm: null, normNote: MC_SIZE, kind: "len", refs: ["ANS", "Me"] },
+  { id: "LAFH", col: "ceph_mcn_lafh_mm", label: "Spodnja višina obraza ANS–Me", unit: "mm", analysis: "mcnamara", also: ["cleft"], norm: null, normNote: MC_SIZE, kind: "len", refs: ["ANS", "Me"] },
   { id: "FMP", col: "ceph_mcn_fh_mp_deg", label: "Kot mandibularne ravnine (FH–GoMe)", unit: "°", analysis: "mcnamara", norm: 22, sd: 4, kind: "lineAngle", refs: ["Po", "Or", "Go", "Me"], acute: true },
   { id: "FAx", col: "ceph_mcn_facial_axis_deg", label: "Obrazna os (Ba–N / Pt–Gn)", unit: "°", analysis: "mcnamara", norm: 90, sd: 3.5, kind: "lineAngle", refs: ["N", "Ba", "Pt", "Gn"] },
   { id: "U1Av", col: "ceph_mcn_u1_avert_mm", label: "U1 do navpičnice skozi A", unit: "mm", analysis: "mcnamara", norm: 5, sd: 1, kind: "distPerp", refs: ["U1T", "Po", "Or", "A"] },
@@ -173,14 +185,31 @@ export const CEPH_MEASURES: CephMeasure[] = [
   { id: "BjSum", col: "ceph_bj_sum_deg", label: "Vsota kotov (Björkov poligon)", unit: "°", analysis: "bjork", norm: 396, sd: 6, kind: "sum", refs: ["Saddle", "Artic", "Gonial"] },
   { id: "GoU", col: "ceph_bj_upper_gonial_deg", label: "Zgornji gonialni kot Ar–Go–N", unit: "°", analysis: "bjork", norm: 53.5, sd: 1.5, kind: "angle3", refs: ["Ar", "Go", "N"] },
   { id: "GoL", col: "ceph_bj_lower_gonial_deg", label: "Spodnji gonialni kot N–Go–Me", unit: "°", analysis: "bjork", norm: 72.5, sd: 2.5, kind: "angle3", refs: ["N", "Go", "Me"] },
-  { id: "SNlen", col: "ceph_bj_s_n_mm", label: "Sprednja lobanjska baza S–N", unit: "mm", analysis: "bjork", norm: 71, sd: 3, kind: "len", refs: ["S", "N"] },
+  { id: "SNlen", col: "ceph_bj_s_n_mm", label: "Sprednja lobanjska baza S–N", unit: "mm", analysis: "bjork", also: ["cleft"], norm: 71, sd: 3, kind: "len", refs: ["S", "N"] },
   { id: "SArlen", col: "ceph_bj_s_ar_mm", label: "Zadnja lobanjska baza S–Ar", unit: "mm", analysis: "bjork", norm: 32, sd: 3, kind: "len", refs: ["S", "Ar"] },
   { id: "ArGolen", col: "ceph_bj_ar_go_mm", label: "Višina ramusa Ar–Go", unit: "mm", analysis: "bjork", norm: 44, sd: 5, kind: "len", refs: ["Ar", "Go"] },
   { id: "GoMelen", col: "ceph_bj_go_me_mm", label: "Telo mandibule Go–Me", unit: "mm", analysis: "bjork", norm: 71, sd: 5, kind: "len", refs: ["Go", "Me"] },
   { id: "SGo", col: "ceph_bj_s_go_mm", label: "Zadnja višina obraza S–Go", unit: "mm", analysis: "bjork", norm: null, kind: "len", refs: ["S", "Go"] },
-  { id: "NMe", col: "ceph_bj_n_me_mm", label: "Sprednja višina obraza N–Me", unit: "mm", analysis: "bjork", norm: null, kind: "len", refs: ["N", "Me"] },
+  { id: "NMe", col: "ceph_bj_n_me_mm", label: "Sprednja višina obraza N–Me", unit: "mm", analysis: "bjork", also: ["cleft"], norm: null, kind: "len", refs: ["N", "Me"] },
   { id: "Jarabak", col: "ceph_bj_jarabak_ratio_pct", label: "Jarabakovo razmerje S–Go / N–Me", unit: "%", analysis: "bjork", norm: 61, sd: 2, kind: "ratio", refs: ["S", "Go", "N", "Me"] },
+  // Cleft / craniosynostosis (Eurocleft–Americleft-type measures, cranial base). No single norm:
+  // children of a given age are compared with a control group (checklist K-14 to K-17).
+  { id: "NSBa", col: "ceph_cl_n_s_ba_deg", label: "Kot lobanjske baze N–S–Ba", unit: "°", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "angle3", refs: ["N", "S", "Ba"] },
+  { id: "SBalen", col: "ceph_cl_s_ba_mm", label: "Zadnja lobanjska baza S–Ba", unit: "mm", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "len", refs: ["S", "Ba"] },
+  { id: "SNNL", col: "ceph_cl_sn_nl_deg", label: "Nagib nebne ravnine SN–NL", unit: "°", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "lineAngle", refs: ["S", "N", "PNS", "ANS"], acute: true },
+  { id: "NLML", col: "ceph_cl_nl_ml_deg", label: "Medčeljustni kot NL–ML", unit: "°", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "lineAngle", refs: ["PNS", "ANS", "Go", "Me"], acute: true },
+  { id: "SNML", col: "ceph_cl_sn_ml_deg", label: "Nagib mandibularne ravnine SN–ML", unit: "°", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "lineAngle", refs: ["S", "N", "Go", "Me"], acute: true },
+  { id: "ANSPNS", col: "ceph_cl_ans_pns_mm", label: "Dolžina maksile ANS–PNS", unit: "mm", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "len", refs: ["ANS", "PNS"] },
+  { id: "NANS", col: "ceph_cl_n_ans_mm", label: "Zgornja višina obraza N–ANS", unit: "mm", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "len", refs: ["N", "ANS"] },
+  { id: "UFHpct", col: "ceph_cl_n_ans_n_me_pct", label: "Delež zgornje višine obraza N–ANS / N–Me", unit: "%", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "ratio", refs: ["N", "ANS", "N", "Me"] },
+  { id: "U1NL", col: "ceph_cl_u1_nl_deg", label: "Nagib zgornjega sekalca U1–NL", unit: "°", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "lineAngle", refs: ["U1A", "U1T", "ANS", "PNS"] },
+  { id: "L1ML", col: "ceph_cl_l1_ml_deg", label: "Nagib spodnjega sekalca L1–ML", unit: "°", analysis: "cleft", norm: null, normNote: CL_NORM, kind: "lineAngle", refs: ["L1A", "L1T", "Me", "Go"] },
 ];
+
+/** Measures shown in an analysis' table: its own and those listed with `also`, in list order. */
+export function measuresIn(a: CephAnalysis): CephMeasure[] {
+  return CEPH_MEASURES.filter((m) => m.analysis === a || m.also?.includes(a));
+}
 
 /** Back-compatible names (slice 11) */
 export const STEINER_LANDMARKS = CEPH_LANDMARKS.filter((l) => l.in.includes("steiner"));
@@ -201,6 +230,10 @@ export const CEPH_LINES: CephLine[] = [
   { a: "N", b: "S", kind: "ref", analysis: "bjork" }, { a: "S", b: "Ar", kind: "ref", analysis: "bjork" },
   { a: "Ar", b: "Go", kind: "ref", analysis: "bjork" }, { a: "Go", b: "Me", kind: "ref", analysis: "bjork" },
   { a: "S", b: "Go", kind: "soft", analysis: "bjork" }, { a: "N", b: "Me", kind: "soft", analysis: "bjork" },
+  { a: "S", b: "N", kind: "ref", analysis: "cleft" }, { a: "S", b: "Ba", kind: "ref", analysis: "cleft" },
+  { a: "ANS", b: "PNS", kind: "ref", analysis: "cleft" }, { a: "Go", b: "Me", kind: "ref", analysis: "cleft" },
+  { a: "N", b: "A", kind: "ref", analysis: "cleft" }, { a: "N", b: "B", kind: "ref", analysis: "cleft" },
+  { a: "U1A", b: "U1T", kind: "tooth", analysis: "cleft" }, { a: "L1A", b: "L1T", kind: "tooth", analysis: "cleft" },
 ];
 
 /** Landmarks of the analyses switched on, in list order. */

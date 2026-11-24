@@ -8,7 +8,7 @@ Choices made while building that a clinician should confirm, and the technical l
 
 ## For the clinical team
 
-### Telerentgen: Steiner (slice 11), McNamara and Björk–Jarabak (slice 12), 2026-11-23 — “2026-11-23 Telerentgen tab with ruler calibration and the Steiner analysis”
+### Telerentgen: Steiner (slice 11), McNamara and Björk–Jarabak (slice 12), cleft / craniosynostosis set (slice 13), 2026-11-23/24 — “2026-11-23 Telerentgen tab with ruler calibration and the Steiner analysis”, “2026-11-23 McNamara and Björk–Jarabak analyses on the Telerentgen tab”
 
 | ID | What the app does now | Status |
 |---|---|---|
@@ -25,6 +25,10 @@ Choices made while building that a clinician should confirm, and the technical l
 | K-11 | Björk–Jarabak adult norms used: saddle 123 ± 5°, articular 143 ± 6°, gonial 130 ± 7°, sum 396 ± 6°, upper gonial 53,5 ± 1,5°, lower 72,5 ± 2,5°, S–N 71 ± 3, S–Ar 32 ± 3, Ar–Go 44 ± 5, Go–Me 71 ± 5 mm, Jarabak ratio 61 ± 2 %. | open |
 | K-12 | Growth pattern read as: sum > 402° vertical, < 390° horizontal; Jarabak ratio < 59 % vertical, > 63 % horizontal (each shown separately). | open |
 | K-13 | One shared landmark list (Go, Me, N … entered once for all analyses); analyses switched on per film, Steiner by default; points of a switched-off analysis kept. | open |
+| K-14 | Cleft / craniosynostosis set (none of the study folders has a ceph analysis; chosen from the literature, Eurocleft/Americleft type plus the cranial base): N–S–Ba, S–Ba, SN–NL, NL–ML, SN–ML, ANS–PNS, N–ANS, N–ANS / N–Me in %, U1–NL, L1–ML, with SNA, SNB, ANB, S–N, ANS–Me and N–Me repeated from the other tables. Not included: Wits, PNS–Ba / pharynx, Ar–PNS, soft-tissue profile, nasal-tip points. | open |
+| K-15 | The cleft set shows no norm ("compared with age-matched controls"); the repeated SNA/SNB/ANB and S–N rows keep the adult Steiner/Björk norms and their flags, which do not suit children. | open |
+| K-16 | Mandibular plane for the cleft set is Go–Me (as in Björk), not the tangent to the lower border (Me–tGo) used by some cleft studies; palatal plane is ANS–PNS. | open |
+| K-17 | Incisor angles: U1–NL is the angle between the incisor axis (apex → tip) and the palatal plane towards PNS (≈ 110° typical); L1–ML is to the mandibular plane towards Go (≈ 95° typical). | open |
 
 ### Onkologija prevention and complications (slice 10c, 2026-11-23) — “2026-11-23 Onkologija prevention, complications and referrals”
 
@@ -135,7 +139,7 @@ Choices made while building that a clinician should confirm, and the technical l
 
 | ID | Item | Status |
 |---|---|---|
-| T-01 | Hands-on test on a tablet still to do for slices 1–12 (only Node tests and headless Chrome so far). | open |
+| T-01 | Hands-on test on a tablet still to do for slices 1–13 (only Node tests and headless Chrome so far). | open |
 | T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). One CSS line would raise them. | open |
 | T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. | open |
 | T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. | open |

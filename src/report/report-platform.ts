@@ -17,7 +17,7 @@ import {
   MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
 import { mronjRiskFromAnamnesis, oncCareWarnings, radiationCariesHint } from "../model/oncology-care";
-import { CEPH_ANALYSIS_LABELS, activeLandmarks, anbClass, cephValues, cephWarnings, growthPattern, hasCephData, mmPerPixel, normalizeCeph, placedCount } from "../model/ceph";
+import { CEPH_ANALYSIS_LABELS, activeLandmarks, anbClass, cephValues, cephWarnings, growthPattern, hasCephData, measuresIn, mmPerPixel, normalizeCeph, placedCount } from "../model/ceph";
 import { AFTER_LABELS, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason, oncPlanWarnings, summarizeOncPlan } from "../model/oncology-plan";
 import { ExaminationSession } from "../model/types";
 import { RESTORATION_LABELS } from "../model/constants";
@@ -452,7 +452,8 @@ export function buildCephSection(s: ExaminationSession): string {
   const normText = (n: number | null, sd: number | undefined, unit: string, note?: string) =>
     n === null ? note || "–" : `${num(n, n % 1 ? 1 : 0)}${sd ? ` ± ${num(sd, sd % 1 ? 1 : 0)}` : ""} ${unit}`;
   const tables = c.analyses.map((an) => {
-    const vals = all.filter((v) => v.m.analysis === an && v.value !== null);
+    const ids = new Set(measuresIn(an).map((m) => m.id));
+    const vals = all.filter((v) => ids.has(v.m.id) && v.value !== null);
     if (!vals.length) return `<h3>${esc(CEPH_ANALYSIS_LABELS[an])}</h3><p class="report-note">Meritve niso izračunane (manjkajo točke ali kalibracija).</p>`;
     const rows = vals.map((v) => `<tr><td>${esc(v.m.label)}</td><td>${num(v.value!)} ${v.m.unit}${v.deviation === "high" ? " (nad normo)" : v.deviation === "low" ? " (pod normo)" : ""}</td><td>${esc(normText(v.m.norm, v.m.sd, v.m.unit, v.m.normNote))}</td></tr>`).join("");
     return `<h3>${esc(CEPH_ANALYSIS_LABELS[an])}</h3><table><thead><tr><th>Meritev</th><th>Vrednost</th><th>Norma</th></tr></thead><tbody>${rows}</tbody></table>`;
@@ -470,7 +471,7 @@ export function buildCephSection(s: ExaminationSession): string {
     ${tables}
     ${cls ? `<p class="score">${esc(cls)}</p>` : ""}
     ${growth.map((g) => `<p class="score">${esc(g)}</p>`).join("")}
-    <p class="report-note">Razdalje so pozitivne v smeri obraza. Norme so za odrasle.</p>
+    <p class="report-note">Razdalje so pozitivne v smeri obraza. Norme so za odrasle.${c.analyses.includes("cleft") ? " Meritve za razcep in kraniosinostozo nimajo enotne norme; primerjajo se s kontrolami iste starosti." : ""}</p>
     ${warn.length ? `<p class="report-note">Preverite: ${warn.map(esc).join(" ")}</p>` : ""}
     ${c.note.trim() ? `<div class="notes-content">${esc(c.note.trim())}</div>` : ""}
     ${pic}

@@ -5,8 +5,8 @@ import { SessionState } from "../model/session";
 import { ScanFileStore } from "../storage/scan-file-store";
 import { isAcceptedImage } from "../images/image-utils";
 import {
-  CEPH_ANALYSES, CEPH_ANALYSIS_LABELS, CEPH_LANDMARKS, CephAnalysis, CephData, Pt, activeLandmarks, activeLines, anbClass,
-  cephStamp, cephValues, cephWarnings, cleanPt, growthPattern, makeDefaultCeph, mmPerPixel, perpLine, placedCount, toggleAnalysis,
+  CEPH_ANALYSES, CEPH_ANALYSIS_LABELS, CEPH_ANALYSIS_TITLES, CEPH_LANDMARKS, CephAnalysis, CephData, Pt, activeLandmarks, activeLines, anbClass,
+  cephStamp, cephValues, cephWarnings, cleanPt, growthPattern, makeDefaultCeph, measuresIn, mmPerPixel, perpLine, placedCount, toggleAnalysis,
 } from "../model/ceph";
 import { cleanDate } from "../model/oncology";
 
@@ -588,8 +588,9 @@ export class CephTabController implements TabController {
 
     const all = cephValues(c);
     q("#ceph-table").innerHTML = c.analyses.map((an) => {
-      const vals = all.filter((v) => v.m.analysis === an);
-      return `<h3 class="anam-heading">Analiza ${an === "steiner" ? "po Steinerju" : an === "mcnamara" ? "po McNamari" : "po Björku in Jarabaku"}</h3>
+      const ids = new Set(measuresIn(an).map((m) => m.id));
+      const vals = all.filter((v) => ids.has(v.m.id));
+      return `<h3 class="anam-heading">${CEPH_ANALYSIS_TITLES[an]}</h3>
       <table class="ceph-table"><thead><tr><th>Meritev</th><th>Vrednost</th><th>Norma</th></tr></thead><tbody>${vals.map((v) => {
       const val = v.value !== null
         ? `<strong class="${v.deviation ? "ceph-dev" : ""}">${dec(v.value)} ${v.m.unit}</strong>${v.deviation === "high" ? " ↑" : v.deviation === "low" ? " ↓" : ""}`
