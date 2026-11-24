@@ -560,16 +560,26 @@ razdalje v mm le s kalibracijo.</li>
 <li><strong>Točke:</strong> v načinu »Točke« tapnite sliko na mestu izbrane točke (vrstica nad sliko pove, katero); program
 nato izbere naslednjo neoznačeno. Točko premaknete tako, da jo izberete na seznamu in tapnete znova; »Izbriši točko« jo
 odstrani. Sliko povlečete za premik, povečate s prsti, kolescem ali gumboma ＋ / －; »Prilagodi« pokaže celo sliko.</li>
-<li><strong>Analiza po Steinerju:</strong> SNA, SNB, ANB, U1–NA in L1–NB (kot in razdalja), Pog–NB, medsekalčni kot,
+<li><strong>Analiza po Steinerju</strong> (vklopljena privzeto): SNA, SNB, ANB, U1–NA in L1–NB (kot in razdalja), Pog–NB, medsekalčni kot,
 okluzalna ravnina–SN, GoGn–SN ter zgornja in spodnja ustnica do Steinerjeve S-linije, z normami; vrednost zunaj norme
 je rdeča s puščico. Iz ANB se izpiše skeletni razred. Razdalje so pozitivne v smeri obraza; smer obraza program
 prebere iz točk S in N, zato je slika lahko obrnjena v katero koli stran.</li>
+<li><strong>Analize McNamara in Björk–Jarabak:</strong> z gumbi »Analize« vklopite eno ali več analiz (vsaj ena ostane
+vklopljena). Seznam točk pokaže le točke vklopljenih analiz; skupne točke (npr. N, Go, Me) označite enkrat. Točke izklopljene
+analize ostanejo shranjene. McNamara doda porion, orbitale (frankfurtska horizontala), bazion, točko Pt, kondilion in ANS ter
+izračuna A in Pog do N-pravokotnice, Co–A, Co–Gn in njuno razliko, ANS–Me, kot mandibularne ravnine, obrazno os, U1 do
+navpičnice skozi A in L1 do črte A–Pog. Dolžine Co–A, Co–Gn in ANS–Me imajo norme po McNamarovi tabeli glede na velikost,
+zato program norme ne izpiše. Björk–Jarabak doda artikulare in izračuna kote poligona (sedlo, artikularni, gonialni, vsota,
+zgornji in spodnji gonialni kot), dolžine lobanjske baze, ramusa in telesa mandibule ter Jarabakovo razmerje S–Go / N–Me;
+iz vsote in razmerja izpiše vzorec rasti. Brez točk S in N program smer obraza prebere iz Po–Or.</li>
 <li><strong>Zamenjava slike:</strong> če so točke že vnesene, je za zamenjavo potreben drugi pritisk (točke in kalibracija
 se izbrišejo). Če izvirne slike ni v napravi (npr. pregled je odprt iz .xlsx), naložite isto datoteko — točke ostanejo.</li>
 </ul>
 <p>Stolpci <code>ceph_…</code>: vneseni (datoteka, <code>ceph_cal_a/b/mm</code>, točke <code>ceph_pt_&lt;točka&gt;</code> kot
 »x,y« v pikslih slike) se berejo nazaj, meritve (<code>ceph_sna</code> …) in <code>ceph_mm_per_px</code> so izračunane.
-Poročilo ima razdelek <em>Telerentgen — analiza po Steinerju</em> s tabelo in sliko s točkami.</p>
+Seznam vklopljenih analiz je v <code>ceph_analyses</code> (npr. <code>steiner+bjork</code>); meritve McNamare imajo predpono
+<code>ceph_mcn_</code>, Björka in Jarabaka <code>ceph_bj_</code>. Poročilo ima razdelek <em>Telerentgen — kefalometrična
+analiza</em> s tabelo za vsako vklopljeno analizo in sliko s točkami.</p>
 
 <h3>Zavihek 3D</h3>
 <p>Novost te različice. Na voljo je samo v samostojni aplikaciji, ne v Excel dodatku.</p>

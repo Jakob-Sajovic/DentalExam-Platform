@@ -17,7 +17,7 @@ import {
   MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
 import { mronjRiskFromAnamnesis, oncCareWarnings, radiationCariesHint } from "../model/oncology-care";
-import { anbClass, cephValues, cephWarnings, hasCephData, mmPerPixel, normalizeCeph, placedCount, STEINER_LANDMARKS } from "../model/ceph";
+import { CEPH_ANALYSIS_LABELS, activeLandmarks, anbClass, cephValues, cephWarnings, growthPattern, hasCephData, mmPerPixel, normalizeCeph, placedCount } from "../model/ceph";
 import { AFTER_LABELS, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason, oncPlanWarnings, summarizeOncPlan } from "../model/oncology-plan";
 import { ExaminationSession } from "../model/types";
 import { RESTORATION_LABELS } from "../model/constants";
@@ -446,21 +446,31 @@ export function buildCephSection(s: ExaminationSession): string {
   if (c.takenDate) meta.push(`posnetek ${+c.takenDate.slice(8, 10)}. ${+c.takenDate.slice(5, 7)}. ${c.takenDate.slice(0, 4)}`);
   if (c.image) meta.push(`${c.image.name} (${c.image.width} × ${c.image.height} px)`);
   meta.push(scale !== null ? `kalibracija na ravnilu ${num(c.calibration.mm!)} mm = ${num(scale, 4)} mm/piksel` : "brez kalibracije (razdalje v mm niso izračunane)");
-  meta.push(`točk ${placedCount(c)}/${STEINER_LANDMARKS.length}`);
-  const vals = cephValues(c).filter((v) => v.value !== null);
-  const rows = vals.map((v) => `<tr><td>${esc(v.m.label)}</td><td>${num(v.value!)} ${v.m.unit}${v.deviation === "high" ? " (nad normo)" : v.deviation === "low" ? " (pod normo)" : ""}</td><td>${v.m.norm === null ? "–" : `${num(v.m.norm, 0)}${v.m.sd ? ` ± ${v.m.sd}` : ""} ${v.m.unit}`}</td></tr>`).join("");
-  const cls = anbClass(c);
+  meta.push(`analize: ${c.analyses.map((a) => CEPH_ANALYSIS_LABELS[a]).join(", ")}`);
+  meta.push(`točk ${placedCount(c)}/${activeLandmarks(c).length}`);
+  const all = cephValues(c);
+  const normText = (n: number | null, sd: number | undefined, unit: string, note?: string) =>
+    n === null ? note || "–" : `${num(n, n % 1 ? 1 : 0)}${sd ? ` ± ${num(sd, sd % 1 ? 1 : 0)}` : ""} ${unit}`;
+  const tables = c.analyses.map((an) => {
+    const vals = all.filter((v) => v.m.analysis === an && v.value !== null);
+    if (!vals.length) return `<h3>${esc(CEPH_ANALYSIS_LABELS[an])}</h3><p class="report-note">Meritve niso izračunane (manjkajo točke ali kalibracija).</p>`;
+    const rows = vals.map((v) => `<tr><td>${esc(v.m.label)}</td><td>${num(v.value!)} ${v.m.unit}${v.deviation === "high" ? " (nad normo)" : v.deviation === "low" ? " (pod normo)" : ""}</td><td>${esc(normText(v.m.norm, v.m.sd, v.m.unit, v.m.normNote))}</td></tr>`).join("");
+    return `<h3>${esc(CEPH_ANALYSIS_LABELS[an])}</h3><table><thead><tr><th>Meritev</th><th>Vrednost</th><th>Norma</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }).join("");
+  const cls = c.analyses.includes("steiner") ? anbClass(c) : null;
+  const growth = c.analyses.includes("bjork") ? growthPattern(c) : [];
   const warn = cephWarnings(c);
   const pic = c.report?.dataUrl
-    ? `<div class="s3-r-grid" data-cols="1" style="grid-template-columns: 1fr"><div class="s3-r-cell"><div class="s3-r-frame"><img src="${c.report.dataUrl}" alt="Telerentgen" /></div><div class="s3-r-label">Telerentgen s točkami po Steinerju</div></div></div>`
+    ? `<div class="s3-r-grid" data-cols="1" style="grid-template-columns: 1fr"><div class="s3-r-cell"><div class="s3-r-frame"><img src="${c.report.dataUrl}" alt="Telerentgen" /></div><div class="s3-r-label">Telerentgen s kefalometričnimi točkami</div></div></div>`
     : "";
   return `
   <section class="section">
-    <h2>Telerentgen — analiza po Steinerju</h2>
+    <h2>Telerentgen — kefalometrična analiza</h2>
     <p class="report-note">${esc(meta.join(" · "))}</p>
-    ${rows ? `<table><thead><tr><th>Meritev</th><th>Vrednost</th><th>Norma</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="report-note">Meritve niso izračunane (točke niso označene).</p>`}
+    ${tables}
     ${cls ? `<p class="score">${esc(cls)}</p>` : ""}
-    <p class="report-note">Razdalje so pozitivne v smeri obraza. Norme so Steinerjeve za odrasle.</p>
+    ${growth.map((g) => `<p class="score">${esc(g)}</p>`).join("")}
+    <p class="report-note">Razdalje so pozitivne v smeri obraza. Norme so za odrasle.</p>
     ${warn.length ? `<p class="report-note">Preverite: ${warn.map(esc).join(" ")}</p>` : ""}
     ${c.note.trim() ? `<div class="notes-content">${esc(c.note.trim())}</div>` : ""}
     ${pic}

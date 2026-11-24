@@ -8,7 +8,7 @@ Choices made while building that a clinician should confirm, and the technical l
 
 ## For the clinical team
 
-### Telerentgen and Steiner analysis (slice 11, 2026-11-23) — “2026-11-23 Telerentgen tab with ruler calibration and the Steiner analysis”
+### Telerentgen: Steiner (slice 11), McNamara and Björk–Jarabak (slice 12), 2026-11-23 — “2026-11-23 Telerentgen tab with ruler calibration and the Steiner analysis”
 
 | ID | What the app does now | Status |
 |---|---|---|
@@ -20,6 +20,11 @@ Choices made while building that a clinician should confirm, and the technical l
 | K-06 | Signed distances are positive towards the face (in front of the line); the facing side is taken from S → N. | open |
 | K-07 | Calibration from two taps on the pictured ruler and the typed distance in mm, with no magnification correction (assumes the ruler is in the midsagittal plane, Q-P2). Warning when the two ruler points are closer than 5 % of the image size. | open |
 | K-08 | One telerentgen per examination; a second film (e.g. after treatment) would be a separate examination. | open |
+| K-09 | McNamara landmarks and measures: N-perpendicular to FH (Po–Or) through N; A and Pog to it; Co–A, Co–Gn, their difference and ANS–Me shown without a norm (McNamara's size table); FH–GoMe, facial axis Ba–N / Pt–Gn, U1 to the vertical through A, L1 to A–Pog. The pharynx widths are not included. | open |
+| K-10 | McNamara adult norms used: A–Nperp 1 ± 2 mm, Pog–Nperp 0 ± 3 mm, FH–MP 22 ± 4°, facial axis 90 ± 3,5°, U1–A vertical 5 ± 1 mm, L1–APog 2 ± 1 mm. Children's norms differ (e.g. Pog–Nperp −8 to −6 in mixed dentition). | open |
+| K-11 | Björk–Jarabak adult norms used: saddle 123 ± 5°, articular 143 ± 6°, gonial 130 ± 7°, sum 396 ± 6°, upper gonial 53,5 ± 1,5°, lower 72,5 ± 2,5°, S–N 71 ± 3, S–Ar 32 ± 3, Ar–Go 44 ± 5, Go–Me 71 ± 5 mm, Jarabak ratio 61 ± 2 %. | open |
+| K-12 | Growth pattern read as: sum > 402° vertical, < 390° horizontal; Jarabak ratio < 59 % vertical, > 63 % horizontal (each shown separately). | open |
+| K-13 | One shared landmark list (Go, Me, N … entered once for all analyses); analyses switched on per film, Steiner by default; points of a switched-off analysis kept. | open |
 
 ### Onkologija prevention and complications (slice 10c, 2026-11-23) — “2026-11-23 Onkologija prevention, complications and referrals”
 
@@ -130,7 +135,7 @@ Choices made while building that a clinician should confirm, and the technical l
 
 | ID | Item | Status |
 |---|---|---|
-| T-01 | Hands-on test on a tablet still to do for slices 1–11 (only Node tests and headless Chrome so far). | open |
+| T-01 | Hands-on test on a tablet still to do for slices 1–12 (only Node tests and headless Chrome so far). | open |
 | T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). One CSS line would raise them. | open |
 | T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. | open |
 | T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. | open |

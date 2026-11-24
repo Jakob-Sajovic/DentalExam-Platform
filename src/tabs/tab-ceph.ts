@@ -5,14 +5,14 @@ import { SessionState } from "../model/session";
 import { ScanFileStore } from "../storage/scan-file-store";
 import { isAcceptedImage } from "../images/image-utils";
 import {
-  CephData, Pt, STEINER_LANDMARKS, STEINER_LINES, anbClass, cephStamp, cephValues, cephWarnings,
-  cleanPt, makeDefaultCeph, mmPerPixel, placedCount,
+  CEPH_ANALYSES, CEPH_ANALYSIS_LABELS, CEPH_LANDMARKS, CephAnalysis, CephData, Pt, activeLandmarks, activeLines, anbClass,
+  cephStamp, cephValues, cephWarnings, cleanPt, growthPattern, makeDefaultCeph, mmPerPixel, perpLine, placedCount, toggleAnalysis,
 } from "../model/ceph";
 import { cleanDate } from "../model/oncology";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const dec = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
-const short = (id: string) => (STEINER_LANDMARKS.find((l) => l.id === id)?.label || id).split(" — ")[0];
+const short = (id: string) => (CEPH_LANDMARKS.find((l) => l.id === id)?.label || id).split(" — ")[0];
 
 const REPORT_W = 1200;
 const REPORT_H = 900;
@@ -51,18 +51,28 @@ const COL = { ref: "#00b7ff", tooth: "#ffd400", soft: "#ff7ad9", point: "#ff3b30
 function drawOverlay(ctx: CanvasRenderingContext2D, c: CephData, k: number, opts: { labels: boolean; active: string | null; mode: Mode; unit: number }): void {
   const u = opts.unit / k; // one target "unit" (CSS px on screen) in image pixels
   ctx.lineCap = "round";
-  for (const [a, b, kind] of STEINER_LINES) {
-    const p = c.points[a], q = c.points[b];
-    if (!p || !q) continue;
-    ctx.strokeStyle = COL[kind];
+  for (const ln of activeLines(c)) {
+    const p0 = c.points[ln.a], q0 = c.points[ln.b];
+    if (!p0 || !q0) continue;
+    let p = p0, q = q0, ext = ln.kind === "tooth" ? 0 : 0.15;
+    if (ln.perp) {
+      // The N-perpendicular: through a, at right angles to b–c, as long as the face
+      const r = ln.c ? c.points[ln.c] : null;
+      const seg = r ? perpLine(p0, q0, r, Math.max(200, (c.points.Me ? Math.abs(c.points.Me[1] - p0[1]) : 0) * 1.1)) : null;
+      if (!seg) continue;
+      [p, q] = seg;
+      ext = 0;
+      ctx.setLineDash([8 * u, 5 * u]);
+    }
+    ctx.strokeStyle = COL[ln.kind];
     ctx.lineWidth = 2 * u;
     ctx.beginPath();
     // Reference lines run a little past their points
     const dx = q[0] - p[0], dy = q[1] - p[1];
-    const ext = kind === "tooth" ? 0 : 0.15;
     ctx.moveTo(p[0] - dx * ext, p[1] - dy * ext);
     ctx.lineTo(q[0] + dx * ext, q[1] + dy * ext);
     ctx.stroke();
+    ctx.setLineDash([]);
   }
   const { a, b } = c.calibration;
   for (const p of [a, b]) {
@@ -81,7 +91,7 @@ function drawOverlay(ctx: CanvasRenderingContext2D, c: CephData, k: number, opts
   }
   ctx.font = `600 ${12 * u}px "Segoe UI", sans-serif`;
   ctx.textBaseline = "middle";
-  for (const l of STEINER_LANDMARKS) {
+  for (const l of activeLandmarks(c)) {
     const p = c.points[l.id];
     if (!p) continue;
     const act = opts.mode === "points" && opts.active === l.id;
@@ -114,7 +124,7 @@ export class CephTabController implements TabController {
   private img: HTMLImageElement | null = null;
   private imgSha = "";
   private mode: Mode = "points";
-  private active: string | null = STEINER_LANDMARKS[0].id;
+  private active: string | null = CEPH_LANDMARKS[0].id;
   private labels = true;
   /** View: canvas CSS px per image px, and the image origin in CSS px */
   private zoom = 1;
@@ -165,11 +175,12 @@ export class CephTabController implements TabController {
           <button type="button" class="fdi-option-btn" data-cview="clear">Izbriši točko</button>
         </div>
 
-        <h3 class="anam-heading">Točke (<span id="ceph-count">0</span>/${STEINER_LANDMARKS.length})</h3>
-        <div id="ceph-landmarks" class="ceph-landmarks">${STEINER_LANDMARKS.map((l) =>
+        <div class="staging-final-row onc-btn-row ceph-analyses"><span class="anam-yn-label">Analize</span>
+          ${CEPH_ANALYSES.map((a) => `<button type="button" class="fdi-option-btn" data-canalysis="${a}">${CEPH_ANALYSIS_LABELS[a]}</button>`).join("")}</div>
+        <h3 class="anam-heading">Točke (<span id="ceph-count">0</span>/<span id="ceph-total">0</span>)</h3>
+        <div id="ceph-landmarks" class="ceph-landmarks">${CEPH_LANDMARKS.map((l) =>
           `<button type="button" class="fdi-option-btn ceph-lm${l.soft ? " ceph-soft" : ""}" data-clm="${l.id}" title="${esc(l.hint)}">${esc(l.label)}</button>`).join("")}</div>
 
-        <h3 class="anam-heading">Analiza po Steinerju</h3>
         <div id="ceph-table"></div>
         <div id="ceph-class" class="perio-wound-bar"></div>
         <div id="ceph-warnings"></div>
@@ -178,7 +189,8 @@ export class CephTabController implements TabController {
           <textarea id="ceph-note" class="form-input" rows="3"></textarea></div>
         <p class="tab-help-footer">Izvirna slika ostane v tej napravi (shranjena po kontrolni vsoti SHA-256) in gre v paket .dentx;
           v Excel se zapišejo ime datoteke, kalibracija, točke in meritve ter pomanjšana slika za poročilo. Razdalje so pozitivne
-          v smeri obraza (pred črto). Norme so Steinerjeve za odrasle belce; za otroke in druge skupine so le orientacijske.
+          v smeri obraza (pred črto). Norme so za odrasle (Steiner, McNamara, Björk–Jarabak); za otroke in druge skupine so le
+          orientacijske. Točke, ki si jih analize delijo, označite enkrat; točke izklopljene analize ostanejo shranjene.
           Povlecite za premik, s prsti ali kolescem povečajte.</p>
       </div>`;
 
@@ -257,7 +269,7 @@ export class CephTabController implements TabController {
         c.points = fresh.points;
         c.calibration = fresh.calibration;
         c.report = null;
-        this.active = STEINER_LANDMARKS[0].id;
+        this.active = activeLandmarks(c)[0].id;
         this.mode = "cal";
       }
       c.image = { name: file.name, size: file.size, sha256: sha, width: img.naturalWidth, height: img.naturalHeight };
@@ -282,6 +294,15 @@ export class CephTabController implements TabController {
   private click(t: HTMLElement): void {
     if (!this.session.hasSession()) return;
     const c = this.session.getCeph();
+    const an = t.closest("[data-canalysis]") as HTMLElement | null;
+    if (an) {
+      toggleAnalysis(c, an.dataset.canalysis as CephAnalysis);
+      const ids = activeLandmarks(c).map((l) => l.id);
+      if (!this.active || !ids.includes(this.active)) this.active = ids.find((id) => !c.points[id]) || ids[0];
+      this.session.touch();
+      this.refresh(false);
+      return;
+    }
     const m = t.closest("[data-cmode]") as HTMLElement | null;
     if (m) {
       this.mode = m.dataset.cmode as Mode;
@@ -297,7 +318,7 @@ export class CephTabController implements TabController {
     }
     const v = t.closest("[data-cview]") as HTMLElement | null;
     if (!v) return;
-    const ids = STEINER_LANDMARKS.map((l) => l.id);
+    const ids = activeLandmarks(c).map((l) => l.id);
     const i = this.active ? ids.indexOf(this.active) : -1;
     switch (v.dataset.cview) {
       case "in": this.zoomAt(1.4); break;
@@ -394,8 +415,8 @@ export class CephTabController implements TabController {
       else c.calibration = { ...cal, b: pt };
     } else if (this.active) {
       c.points[this.active] = pt;
-      // Move on to the next landmark not yet placed
-      const ids = STEINER_LANDMARKS.map((l) => l.id);
+      // Move on to the next landmark of the active analyses not yet placed
+      const ids = activeLandmarks(c).map((l) => l.id);
       const start = ids.indexOf(this.active);
       const next = ids.slice(start + 1).concat(ids.slice(0, start)).find((id) => !c.points[id]);
       this.active = next || this.active;
@@ -550,27 +571,38 @@ export class CephTabController implements TabController {
     q("#ceph-cal-result").textContent = scale !== null
       ? `Kalibrirano: ${dec(scale, 4)} mm na piksel (${dec(c.calibration.mm!)} mm na ravnilu).`
       : !a ? "Tapnite prvo točko na ravnilu." : !b ? "Tapnite drugo točko na ravnilu." : "Vpišite razdaljo v mm.";
-    const act = STEINER_LANDMARKS.find((l) => l.id === this.active);
+    const act = activeLandmarks(c).find((l) => l.id === this.active);
     q("#ceph-active").innerHTML = this.mode === "cal"
       ? `<strong>Kalibracija:</strong> ${!a || (a && b) ? "tapnite prvo točko na ravnilu" : "tapnite drugo točko na ravnilu"}`
       : act ? `<strong>Tapnite: ${esc(act.label)}</strong> — ${esc(act.hint)}${c.points[act.id] ? " (ponovni tap jo premakne)" : ""}` : "";
+    this.panel.querySelectorAll<HTMLElement>("[data-canalysis]").forEach((b) => b.classList.toggle("selected", c.analyses.includes(b.dataset.canalysis as CephAnalysis)));
+    const shown = new Set(activeLandmarks(c).map((l) => l.id));
+    q("#ceph-total").textContent = String(shown.size);
     this.panel.querySelectorAll<HTMLElement>("[data-clm]").forEach((b) => {
+      b.style.display = shown.has(b.dataset.clm as string) ? "" : "none";
       b.classList.toggle("ceph-done", !!c.points[b.dataset.clm as string]);
       b.classList.toggle("selected", this.mode === "points" && b.dataset.clm === this.active);
     });
     q("[data-cview=\"labels\"]").classList.toggle("selected", this.labels);
     q("#ceph-count").textContent = String(placedCount(c));
 
-    const vals = cephValues(c);
-    q("#ceph-table").innerHTML = `<table class="ceph-table"><thead><tr><th>Meritev</th><th>Vrednost</th><th>Norma</th></tr></thead><tbody>${vals.map((v) => {
+    const all = cephValues(c);
+    q("#ceph-table").innerHTML = c.analyses.map((an) => {
+      const vals = all.filter((v) => v.m.analysis === an);
+      return `<h3 class="anam-heading">Analiza ${an === "steiner" ? "po Steinerju" : an === "mcnamara" ? "po McNamari" : "po Björku in Jarabaku"}</h3>
+      <table class="ceph-table"><thead><tr><th>Meritev</th><th>Vrednost</th><th>Norma</th></tr></thead><tbody>${vals.map((v) => {
       const val = v.value !== null
         ? `<strong class="${v.deviation ? "ceph-dev" : ""}">${dec(v.value)} ${v.m.unit}</strong>${v.deviation === "high" ? " ↑" : v.deviation === "low" ? " ↓" : ""}`
         : v.needsCalibration ? `<span class="form-hint">potrebna kalibracija</span>` : `<span class="form-hint">manjka ${esc(v.missing.join(", "))}</span>`;
-      const norm = v.m.norm === null ? "—" : `${dec(v.m.norm, 0)}${v.m.sd ? ` ± ${v.m.sd}` : ""} ${v.m.unit}`;
+      const norm = v.m.norm === null ? (v.m.normNote ? `<span class="form-hint">${esc(v.m.normNote)}</span>` : "—") : `${dec(v.m.norm, v.m.norm % 1 ? 1 : 0)}${v.m.sd ? ` ± ${dec(v.m.sd, v.m.sd % 1 ? 1 : 0)}` : ""} ${v.m.unit}`;
       return `<tr><td>${esc(v.m.label)}</td><td>${val}</td><td>${norm}</td></tr>`;
     }).join("")}</tbody></table>`;
-    const cls = anbClass(c);
-    q("#ceph-class").innerHTML = cls ? `<strong>${esc(cls)}</strong>` : `<span class="form-hint">Za skeletni razred označite S, N, A in B.</span>`;
+    }).join("");
+    const cls = c.analyses.includes("steiner") ? anbClass(c) : null;
+    const growth = c.analyses.includes("bjork") ? growthPattern(c) : [];
+    const lines = [cls ? `<strong>${esc(cls)}</strong>` : c.analyses.includes("steiner") ? `<span class="form-hint">Za skeletni razred označite S, N, A in B.</span>` : "", ...growth.map((g) => `<div>${esc(g)}</div>`)].filter(Boolean);
+    q("#ceph-class").innerHTML = lines.join("");
+    q("#ceph-class").style.display = lines.length ? "" : "none";
     const w = cephWarnings(c);
     q("#ceph-warnings").innerHTML = w.length ? `<div class="perio-wound-note onc-warn">${w.map((x) => `<div>⚠ ${esc(x)}</div>`).join("")}</div>` : "";
     this.draw();
