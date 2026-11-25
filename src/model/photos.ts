@@ -10,7 +10,9 @@
  *   identify the patient: each photo can be left out of the report.
  * - Measuring, in order of effort (Part B): without scale angles and ratios
  *   only; with a ruler or known object in the photo (two taps + mm) distances
- *   in mm too. Scale from the 3D model is slice 15.
+ *   in mm too; or (slice 15) from the 3D model: the distance between two
+ *   points placed on a 3D scan whose counterparts are visible on the photo.
+ *   Valid only near the plane of that segment, roughly square to the camera.
  * - Measurements are free: distance (2 points), angle (3 points, vertex in
  *   the middle), ratio of two distances (4 points, first / second in %).
  * - A downscaled report picture per photo with its measurements drawn is kept
@@ -21,6 +23,9 @@
 
 import { cleanDate } from "./oncology";
 import { CephCalibration, CephImageRef, CephReportPicture, Pt, cleanPt } from "./ceph";
+import {
+  SCAN_KINDS, SCAN_KIND_LABELS, SCAN_UNIT_TO_MM, ScanKind, Scans3DData, activeSet, allLandmarks, distance as dist3, linkedLandmarks, normalizeScans3D,
+} from "./scans3d";
 
 export type PhotoGroup = "face" | "intra" | "extra";
 
@@ -61,6 +66,13 @@ export interface PhotoMeasure {
   pts: Pt[];
 }
 
+/** Two points of a 3D scan whose distance gives the photo's scale (slice 15). */
+export interface PhotoRef3D {
+  scan: ScanKind;
+  a: string;
+  b: string;
+}
+
 export interface PhotoItem {
   image: CephImageRef;
   /** Free caption (required in practice for extras) */
@@ -68,6 +80,8 @@ export interface PhotoItem {
   /** Shown in the report (face photos identify the patient) */
   inReport: boolean;
   calibration: CephCalibration;
+  /** When set, calibration.mm follows this 3D distance (the two taps mark its points). */
+  ref3d: PhotoRef3D | null;
   measures: PhotoMeasure[];
   report: CephReportPicture | null;
 }
@@ -127,6 +141,15 @@ export function cleanCalibration(v: unknown): CephCalibration {
   return { a: cleanPt(c.a), b: cleanPt(c.b), mm: mm !== null && mm > 0 && mm <= 500 ? Math.round(mm * 10) / 10 : null };
 }
 
+export function cleanRef3d(v: unknown): PhotoRef3D | null {
+  const x = v as Record<string, unknown> | null;
+  if (!x || typeof x !== "object" || !SCAN_KINDS.includes(x.scan as ScanKind)) return null;
+  const scan = x.scan as ScanKind;
+  const ids = new Set(allLandmarks(scan).map((l) => l.id));
+  const a = String(x.a ?? ""), b = String(x.b ?? "");
+  return ids.has(a) && ids.has(b) && a !== b ? { scan, a, b } : null;
+}
+
 export function normalizePhotos(d: unknown): PhotosData {
   const out = makeDefaultPhotos();
   if (!d || typeof d !== "object") return out;
@@ -145,6 +168,7 @@ export function normalizePhotos(d: unknown): PhotosData {
       caption: cleanLabel(it.caption),
       inReport: it.inReport !== false,
       calibration: cleanCalibration(it.calibration),
+      ref3d: cleanRef3d(it.ref3d),
       measures: (Array.isArray(it.measures) ? it.measures : []).map(cleanMeasure).filter((m): m is PhotoMeasure => !!m).slice(0, PHOTO_MEASURE_MAX),
       report: r && typeof r === "object" && typeof r.dataUrl === "string"
         ? { dataUrl: r.dataUrl, width: finite(r.width) || 0, height: finite(r.height) || 0, stamp: String(r.stamp || "") }
@@ -152,6 +176,85 @@ export function normalizePhotos(d: unknown): PhotosData {
     };
   }
   return out;
+}
+
+// ── Scale from the 3D model (slice 15) ───────────────────────────
+
+export const PHOTO_3D_PLANE_NOTE = "Merilo iz 3D velja le blizu ravnine izbranih točk, ki naj bo približno pravokotna na smer fotografiranja.";
+
+export interface Photo3DOption extends PhotoRef3D {
+  label: string;
+  /** mm, or null while a point is missing on the scan */
+  mm: number | null;
+  /** One of the scan's own distance measurements (else a free pair of points) */
+  preset: boolean;
+}
+
+const pairKey = (a: string, b: string) => [a, b].sort().join("|");
+
+/** Name and current length of a 3D pair: the scan's distance measurement if one joins the two points. */
+export function ref3dInfo(scans: Scans3DData | undefined, ref: PhotoRef3D): Photo3DOption {
+  const sc = normalizeScans3D(scans);
+  const rec = sc[ref.scan];
+  const defs = activeSet(ref.scan, rec).measurements;
+  const def = defs.find((d) => d.kind === "distance" && pairKey(d.points[0], d.points[1]) === pairKey(ref.a, ref.b));
+  const lms = allLandmarks(ref.scan);
+  const abbr = (id: string) => lms.find((l) => l.id === id)?.abbr || id;
+  const pa = rec.landmarks[ref.a], pb = rec.landmarks[ref.b];
+  const mm = pa && pb ? Math.round(dist3(pa, pb) * (SCAN_UNIT_TO_MM[rec.unit] || 1) * 100) / 100 : null;
+  return { ...ref, label: def ? def.label : `${abbr(ref.a)}–${abbr(ref.b)} (${SCAN_KIND_LABELS[ref.scan]})`, mm, preset: !!def };
+}
+
+/** The scans' distance measurements with both points placed: the usual choices for a photo scale. */
+export function photo3DOptions(scans: Scans3DData | undefined): Photo3DOption[] {
+  const sc = normalizeScans3D(scans);
+  const out: Photo3DOption[] = [];
+  for (const kind of SCAN_KINDS) {
+    for (const d of activeSet(kind, sc[kind]).measurements) {
+      if (d.kind !== "distance") continue;
+      const o = ref3dInfo(sc, { scan: kind, a: d.points[0], b: d.points[1] });
+      if (o.mm !== null) out.push(o);
+    }
+  }
+  return out;
+}
+
+/** Placed points of each scan, for a free pair; a point shared with another panel is listed once. */
+export function placed3DPoints(scans: Scans3DData | undefined): { scan: ScanKind; id: string; abbr: string; label: string }[] {
+  const sc = normalizeScans3D(scans);
+  return SCAN_KINDS.flatMap((kind) => {
+    const set = activeSet(kind, sc[kind]);
+    const seen = new Set<string>();
+    return allLandmarks(kind).filter((l) => {
+      if (!sc[kind].landmarks[l.id] || linkedLandmarks(set, l.id).some((x) => seen.has(x.id))) return false;
+      seen.add(l.id);
+      return true;
+    }).map((l) => ({ scan: kind, id: l.id, abbr: l.abbr, label: l.label }));
+  });
+}
+
+/** calibration.mm from the 3D pair, when the pair is set and both points are placed; else unchanged. */
+export function synced3DMm(item: PhotoItem, scans: Scans3DData | undefined): number | null {
+  if (!item.ref3d) return item.calibration.mm;
+  const mm = ref3dInfo(scans, item.ref3d).mm;
+  return mm !== null && mm > 0 && mm <= 500 ? Math.round(mm * 10) / 10 : item.calibration.mm;
+}
+
+/** A copy whose 3D-based calibrations follow the current 3D points (for the workbook and the report). */
+export function syncPhotos3D(p: PhotosData, scans: Scans3DData | undefined): PhotosData {
+  const items: Record<string, PhotoItem> = {};
+  for (const [k, it] of Object.entries(p.items)) {
+    const mm = synced3DMm(it, scans);
+    items[k] = mm === it.calibration.mm ? it : { ...it, calibration: { ...it.calibration, mm } };
+  }
+  return { ...p, items };
+}
+
+/** Workbook cell of a 3D pair: "head:ex_r:ex_l". */
+export const ref3dCell = (r: PhotoRef3D | null) => (r ? `${r.scan}:${r.a}:${r.b}` : "");
+export function ref3dFromCell(v: unknown): PhotoRef3D | null {
+  const [scan, a, b] = String(v ?? "").trim().split(":");
+  return cleanRef3d({ scan, a, b });
 }
 
 // ── Values ────────────────────────────────────────────────────────
@@ -205,14 +308,19 @@ export function photoValueText(v: PhotoValue): string {
   return `${v.m.label}: ${val}`;
 }
 
-export function photoWarnings(item: PhotoItem): string[] {
+export function photoWarnings(item: PhotoItem, scans?: Scans3DData): string[] {
   const w: string[] = [];
   const { a, b, mm } = item.calibration;
-  if ((a || b) && (!a || !b)) w.push("Kalibracija: označena je le ena točka na ravnilu.");
-  if (a && b && mm === null) w.push("Kalibracija: vpišite razdaljo med točkama (mm).");
+  const where = item.ref3d ? "na fotografiji" : "na ravnilu";
+  if ((a || b) && (!a || !b)) w.push(`Kalibracija: označena je le ena točka ${where}.`);
+  if (item.ref3d) {
+    const info = ref3dInfo(scans, item.ref3d);
+    if (info.mm === null) w.push(`Merilo iz 3D: točki ${info.label} na 3D posnetku nista obe postavljeni${mm !== null ? ` — uporabljena je shranjena dolžina ${dec(mm)} mm` : ""}.`);
+    if (!normalizeScans3D(scans)[item.ref3d.scan].unitConfirmed) w.push("Merilo iz 3D: enota 3D posnetka še ni preverjena.");
+  } else if (a && b && mm === null) w.push("Kalibracija: vpišite razdaljo med točkama (mm).");
   if (a && b && dist(a, b) < 5) w.push("Kalibracijski točki sta preblizu.");
   if (item.measures.some((m) => m.kind === "dist" && m.pts.length === 2) && photoScale(item) === null)
-    w.push("Razdalje v mm potrebujejo kalibracijo na ravnilu ali predmetu znane velikosti v ravnini meritve.");
+    w.push("Razdalje v mm potrebujejo kalibracijo: ravnilo ali predmet znane velikosti v ravnini meritve, ali razdaljo iz 3D posnetka.");
   return w;
 }
 
@@ -253,7 +361,7 @@ export function measuresFromCell(v: unknown): PhotoMeasure[] {
   }).filter((m): m is PhotoMeasure => !!m).slice(0, PHOTO_MEASURE_MAX);
 }
 
-const SLOT_INPUTS = ["file", "sha256", "width_px", "height_px", "size_bytes", "caption", "in_report", "cal_a", "cal_b", "cal_mm", "measures"];
+const SLOT_INPUTS = ["file", "sha256", "width_px", "height_px", "size_bytes", "caption", "in_report", "cal_a", "cal_b", "cal_mm", "cal_ref3d", "measures"];
 const SLOT_COMPUTED = ["mm_per_px", "values"];
 
 export const PHOTO_INPUT_COLUMNS = ["foto_date", "foto_note", ...PHOTO_SLOTS.flatMap((s) => SLOT_INPUTS.map((k) => `foto_${s.id}_${k}`))];
@@ -271,7 +379,7 @@ export function photoRow(p: PhotosData): (number | string | null)[] {
       continue;
     }
     inputs.push(it.image.name, it.image.sha256, it.image.width, it.image.height, it.image.size, it.caption, it.inReport ? 1 : 0,
-      ptCell(it.calibration.a), ptCell(it.calibration.b), it.calibration.mm, measuresCell(it.measures));
+      ptCell(it.calibration.a), ptCell(it.calibration.b), it.calibration.mm, ref3dCell(it.ref3d) || null, measuresCell(it.measures));
     const sc = photoScale(it);
     computed.push(sc === null ? null : Math.round(sc * 1e5) / 1e5, it.measures.map((m) => photoValueText(photoValue(it, m))).join("; "));
   }
@@ -289,6 +397,7 @@ export function photosFromRow(raw: (name: string) => unknown): PhotosData {
       caption: c("caption") ?? "",
       inReport: String(c("in_report") ?? "1") !== "0",
       calibration: { a: cellPt(c("cal_a")), b: cellPt(c("cal_b")), mm: c("cal_mm") },
+      ref3d: ref3dFromCell(c("cal_ref3d")),
       measures: measuresFromCell(c("measures")),
     };
   }

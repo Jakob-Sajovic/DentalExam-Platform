@@ -1993,5 +1993,8 @@ tr.furc-disabled {
 .photo-mbtns { white-space: nowrap; width: 1%; }
 .photo-mbtns .fdi-option-btn { min-height: 44px; min-width: 44px; padding: 0 6px; margin: 1px 0; }
 .photo-mactive td { background: #e6f4ea; }
+.photo-cal-free { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+.photo-cal-free .form-group { margin-bottom: 6px; }
+#photo-cal-3dbox select { min-height: 44px; max-width: 100%; }
 
 

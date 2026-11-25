@@ -8,9 +8,11 @@ import { ImageViewport, loadImg, renderPicture, sha256Hex } from "../images/imag
 import { Pt, cleanPt } from "../model/ceph";
 import { cleanDate } from "../model/oncology";
 import {
-  PHOTO_GROUP_LABELS, PHOTO_MEASURE_LABELS, PHOTO_MEASURE_MAX, PHOTO_MEASURE_POINTS, PHOTO_SLOTS, PhotoGroup, PhotoItem, PhotoMeasureKind,
-  cleanLabel, photoScale, photoStamp, photoTitle, photoValue, photoWarnings, slotOf,
+  PHOTO_3D_PLANE_NOTE, PHOTO_GROUP_LABELS, PHOTO_MEASURE_LABELS, PHOTO_MEASURE_MAX, PHOTO_MEASURE_POINTS, PHOTO_SLOTS, PhotoGroup, PhotoItem,
+  PhotoMeasureKind, cleanLabel, cleanRef3d, photo3DOptions, photoScale, photoStamp, photoTitle, photoValue, photoWarnings, placed3DPoints,
+  ref3dCell, ref3dInfo, slotOf, synced3DMm,
 } from "../model/photos";
+import { SCAN_KIND_LABELS } from "../model/scans3d";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const dec = (v: number, d = 1) => v.toFixed(d).replace(".", ",");
@@ -24,6 +26,7 @@ const ACTIVE = "#34c759";
 const CAL = "#ff9500";
 
 type Mode = "measure" | "cal";
+type CalSource = "ruler" | "3d";
 
 /** Draw the calibration and the measurements on a context that maps image pixels to the target. */
 function drawPhotoOverlay(ctx: CanvasRenderingContext2D, it: PhotoItem, k: number, opts: { labels: boolean; active: number | null; unit: number }): void {
@@ -96,6 +99,10 @@ export class PhotosTabController implements TabController {
   private active: number | null = null;
   private labels = true;
   private loading = false;
+  /** Where the photo's scale comes from (slice 15); a 3D pair may be chosen later */
+  private calSrc: CalSource = "ruler";
+  /** The free pair pickers are open (a pair that is not one of the scan's measurements) */
+  private freePair = false;
   /** Two-press actions (confirm() is blocked in Office): "replace" | "remove", until a time */
   private armed: { what: string; until: number } | null = null;
 
@@ -130,10 +137,22 @@ export class PhotosTabController implements TabController {
             <button type="button" class="fdi-option-btn" data-pinrep="0">Ne</button></div>
           <div class="staging-final-row onc-btn-row ceph-modes"><span class="anam-yn-label">Tap na sliko</span>
             <button type="button" class="fdi-option-btn" data-pmode="measure">Meritve</button>
-            <button type="button" class="fdi-option-btn" data-pmode="cal">Kalibracija (ravnilo)</button></div>
+            <button type="button" class="fdi-option-btn" data-pmode="cal">Kalibracija</button></div>
           <div id="photo-cal-box" class="ceph-cal-box">
-            <div class="form-group"><label class="form-label" for="photo-cal-mm">Razdalja med točkama (mm)</label>
+            <div class="staging-final-row onc-btn-row"><span class="anam-yn-label">Merilo</span>
+              <button type="button" class="fdi-option-btn" data-pcalsrc="ruler">Ravnilo</button>
+              <button type="button" class="fdi-option-btn" data-pcalsrc="3d">3D posnetek</button></div>
+            <div id="photo-cal-ruler" class="form-group"><label class="form-label" for="photo-cal-mm">Razdalja med točkama (mm)</label>
               <input type="number" id="photo-cal-mm" class="form-input" min="1" max="500" step="0.1" inputmode="decimal" /></div>
+            <div id="photo-cal-3dbox">
+              <div class="form-group"><label class="form-label" for="photo-cal-3d">Razdalja na 3D posnetku</label>
+                <select id="photo-cal-3d" class="form-input"></select></div>
+              <div id="photo-cal-free" class="photo-cal-free">
+                <div class="form-group"><label class="form-label" for="photo-cal-3da">Prva točka</label><select id="photo-cal-3da" class="form-input"></select></div>
+                <div class="form-group"><label class="form-label" for="photo-cal-3db">Druga točka</label><select id="photo-cal-3db" class="form-input"></select></div>
+              </div>
+              <div class="form-hint">${esc(PHOTO_3D_PLANE_NOTE)} Na fotografiji tapnite isti točki kot na 3D posnetku.</div>
+            </div>
             <div id="photo-cal-result" class="form-hint"></div>
           </div>
           <div id="photo-active" class="perio-wound-bar ceph-active"></div>
@@ -205,6 +224,22 @@ export class PhotosTabController implements TabController {
       this.session.touch();
       this.refresh(false);
     });
+    (panel.querySelector("#photo-cal-3d") as HTMLSelectElement).addEventListener("change", (e) => {
+      const v = (e.target as HTMLSelectElement).value;
+      this.freePair = v === "free";
+      if (!this.freePair) this.setRef3d(v ? cleanRef3d(Object.fromEntries(["scan", "a", "b"].map((k, i) => [k, v.split(":")[i]]))) : null);
+      this.refresh(true);
+    });
+    for (const id of ["#photo-cal-3da", "#photo-cal-3db"])
+      (panel.querySelector(id) as HTMLSelectElement).addEventListener("change", () => {
+        const [sa, a] = (panel.querySelector("#photo-cal-3da") as HTMLSelectElement).value.split(":");
+        const [sb, b] = (panel.querySelector("#photo-cal-3db") as HTMLSelectElement).value.split(":");
+        const mixed = !!a && !!b && sa !== sb;
+        if (a && b && !mixed) this.setRef3d(cleanRef3d({ scan: sa, a, b }));
+        this.refresh(false);
+        // After the refresh, which rewrites the status line
+        if (mixed) this.status("Obe točki morata biti na istem 3D posnetku.", true);
+      });
     panel.addEventListener("input", (e) => {
       const el = e.target as HTMLInputElement;
       if (el.dataset.plabel === undefined) return;
@@ -216,6 +251,15 @@ export class PhotosTabController implements TabController {
       this.vp.draw();
     });
     panel.addEventListener("click", (e) => this.click(e.target as HTMLElement));
+  }
+
+  /** Scale the open photo from a 3D pair (or stop following one); its mm is taken from the scan. */
+  private setRef3d(ref: ReturnType<typeof cleanRef3d>): void {
+    const it = this.item();
+    if (!it) return;
+    it.ref3d = ref;
+    it.calibration.mm = synced3DMm(it, this.session.getSession().scans3d);
+    this.session.touch();
   }
 
   private item(): PhotoItem | undefined {
@@ -280,7 +324,7 @@ export class PhotosTabController implements TabController {
       if (old && old.image.sha256 === sha) old.image = image;
       else {
         // A different photo: the old ruler and measurements do not apply
-        photos.items[slot] = { image, caption: old?.caption || "", inReport: old ? old.inReport : true, calibration: { a: null, b: null, mm: null }, measures: [], report: null };
+        photos.items[slot] = { image, caption: old?.caption || "", inReport: old ? old.inReport : true, calibration: { a: null, b: null, mm: null }, ref3d: null, measures: [], report: null };
         this.active = null;
       }
       this.loading = false;
@@ -310,6 +354,18 @@ export class PhotosTabController implements TabController {
       it.inReport = ir.dataset.pinrep === "1";
       this.session.touch();
       this.refresh(false);
+      return;
+    }
+    const cs = t.closest("[data-pcalsrc]") as HTMLElement | null;
+    if (cs && it) {
+      this.calSrc = cs.dataset.pcalsrc as CalSource;
+      // Back to the ruler: the length stays as it was, editable
+      if (this.calSrc === "ruler" && it.ref3d) {
+        it.ref3d = null;
+        this.session.touch();
+      }
+      this.freePair = false;
+      this.refresh(true);
       return;
     }
     const md = t.closest("[data-pmode]") as HTMLElement | null;
@@ -364,6 +420,8 @@ export class PhotosTabController implements TabController {
     this.active = null;
     this.mode = "measure";
     this.armed = null;
+    this.calSrc = "ruler";
+    this.freePair = false;
     this.refresh(true);
     await this.ensureImage();
   }
@@ -439,6 +497,15 @@ export class PhotosTabController implements TabController {
 
   onActivate(): void {
     if (!this.session.hasSession()) return;
+    // Photos scaled from a 3D pair follow points moved on the 3D tab
+    const scans = this.session.getSession().scans3d;
+    for (const it of Object.values(this.session.getPhotos().items)) {
+      const mm = synced3DMm(it, scans);
+      if (mm !== it.calibration.mm) {
+        it.calibration.mm = mm;
+        this.session.touch();
+      }
+    }
     this.refresh(true);
     void this.ensureImage();
   }
@@ -504,6 +571,7 @@ export class PhotosTabController implements TabController {
       (q("#photo-note") as HTMLTextAreaElement).value = photos.note;
       (q("#photo-caption") as HTMLInputElement).value = it?.caption || "";
       (q("#photo-cal-mm") as HTMLInputElement).value = it?.calibration.mm == null ? "" : String(it.calibration.mm);
+      this.fill3DPickers(it);
     }
     this.refreshSlots();
     const load = q("#photo-load"), remove = q("#photo-remove");
@@ -523,15 +591,25 @@ export class PhotosTabController implements TabController {
     this.panel.querySelectorAll<HTMLElement>("[data-pmode]").forEach((b) => b.classList.toggle("selected", b.dataset.pmode === this.mode));
     q("[data-pview=\"labels\"]").classList.toggle("selected", this.labels);
     q("#photo-cal-box").classList.toggle("ceph-cal-on", this.mode === "cal");
+    this.panel.querySelectorAll<HTMLElement>("[data-pcalsrc]").forEach((b) => b.classList.toggle("selected", b.dataset.pcalsrc === this.calSrc));
+    q("#photo-cal-ruler").style.display = this.calSrc === "ruler" ? "" : "none";
+    q("#photo-cal-3dbox").style.display = this.calSrc === "3d" ? "" : "none";
+    q("#photo-cal-free").style.display = this.calSrc === "3d" && this.freePair ? "" : "none";
     if (it) {
       const scale = photoScale(it);
       const { a, b } = it.calibration;
-      q("#photo-cal-result").textContent = scale !== null
-        ? `Kalibrirano: ${dec(scale, 4)} mm na piksel (${dec(it.calibration.mm!)} mm).`
-        : !a ? "Tapnite prvo točko na ravnilu." : !b ? "Tapnite drugo točko na ravnilu." : "Vpišite razdaljo v mm.";
+      const on3d = this.calSrc === "3d";
+      const where = on3d ? "na fotografiji" : "na ravnilu";
+      const info = it.ref3d ? ref3dInfo(this.session.getSession().scans3d, it.ref3d) : null;
+      q("#photo-cal-result").textContent = on3d && !info
+        ? (photo3DOptions(this.session.getSession().scans3d).length || this.freePair
+          ? "Izberite razdaljo na 3D posnetku." : "Na 3D posnetkih še ni postavljenih točk — postavite jih na zavihku 3D.")
+        : scale !== null
+          ? `Kalibrirano: ${dec(scale, 4)} mm na piksel (${dec(it.calibration.mm!)} mm${info ? ` iz 3D: ${info.label}` : ""}).`
+          : !a ? `Tapnite prvo točko ${where}.` : !b ? `Tapnite drugo točko ${where}.` : on3d ? "Dolžine na 3D posnetku ni (točka manjka)." : "Vpišite razdaljo v mm.";
       const m = this.active !== null ? it.measures[this.active] : undefined;
       q("#photo-active").innerHTML = this.mode === "cal"
-        ? `<strong>Kalibracija:</strong> ${!a || (a && b) ? "tapnite prvo točko na ravnilu" : "tapnite drugo točko na ravnilu"}`
+        ? `<strong>Kalibracija:</strong> ${!a || (a && b) ? `tapnite prvo točko ${where}` : `tapnite drugo točko ${where}`}${info ? ` (${esc(info.label)})` : ""}`
         : m ? `<strong>${esc(m.label)}:</strong> ${m.pts.length < PHOTO_MEASURE_POINTS[m.kind]
           ? `tapnite ${m.pts.length + 1}. točko od ${PHOTO_MEASURE_POINTS[m.kind]}${m.kind === "angle" ? (m.pts.length === 1 ? " (vrh kota)" : "") : m.kind === "ratio" ? (m.pts.length < 2 ? " (prva razdalja)" : " (druga razdalja)") : ""}`
           : "končano — tap premakne najbližjo točko"}`
@@ -548,9 +626,35 @@ export class PhotosTabController implements TabController {
             <button type="button" class="fdi-option-btn" data-pdel="${i}" aria-label="Izbriši meritev ${i + 1}">✕</button></td></tr>`;
         }).join("")}</tbody></table>`
         : `<p class="form-hint">Ni meritev. Dodajte razdaljo (2 točki), kot (3 točke, vrh v sredini) ali razmerje dveh razdalj (4 točke).</p>`;
-      const w = photoWarnings(it);
+      const w = photoWarnings(it, this.session.getSession().scans3d);
       q("#photo-warnings").innerHTML = w.length ? `<div class="perio-wound-note onc-warn">${w.map((x) => `<div>⚠ ${esc(x)}</div>`).join("")}</div>` : "";
     }
     this.vp.draw();
+  }
+
+  /** Options of the 3D pickers from the points placed now; the source follows the open photo. */
+  private fill3DPickers(it: PhotoItem | undefined): void {
+    const q = (sel: string) => this.panel!.querySelector(sel) as HTMLSelectElement;
+    const scans = this.session.getSession().scans3d;
+    const opts = photo3DOptions(scans);
+    const cur = it?.ref3d ? ref3dInfo(scans, it.ref3d) : null;
+    if (it) this.calSrc = it.ref3d ? "3d" : this.calSrc;
+    if (cur && !cur.preset) this.freePair = true;
+    const mmText = (mm: number | null) => (mm === null ? "točka manjka" : `${dec(mm)} mm`);
+    const curKey = cur ? ref3dCell(cur) : "";
+    const presetOpts = opts.map((o) => `<option value="${ref3dCell(o)}">${esc(o.label)} — ${mmText(o.mm)}</option>`);
+    // A chosen preset whose point has since been removed stays listed
+    if (cur && cur.preset && !opts.some((o) => ref3dCell(o) === curKey)) presetOpts.push(`<option value="${curKey}">${esc(cur.label)} — ${mmText(cur.mm)}</option>`);
+    q("#photo-cal-3d").innerHTML = `<option value="">— izberite —</option>${presetOpts.join("")}<option value="free">Poljuben par točk …</option>`;
+    q("#photo-cal-3d").value = this.freePair ? "free" : cur ? curKey : "";
+    const pts = placed3DPoints(scans);
+    const ptOpts = (["head", "intraoral"] as const).map((k) => {
+      const list = pts.filter((x) => x.scan === k);
+      return list.length ? `<optgroup label="${SCAN_KIND_LABELS[k]}">${list.map((x) => `<option value="${k}:${x.id}">${esc(x.abbr)} — ${esc(x.label)}</option>`).join("")}</optgroup>` : "";
+    }).join("");
+    for (const [sel, id] of [["#photo-cal-3da", cur?.a], ["#photo-cal-3db", cur?.b]] as const) {
+      q(sel).innerHTML = `<option value="">— izberite —</option>${ptOpts}`;
+      q(sel).value = cur && id ? `${cur.scan}:${id}` : "";
+    }
   }
 }

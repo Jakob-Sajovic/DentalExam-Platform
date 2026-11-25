@@ -17,7 +17,7 @@ import {
   MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
 import { mronjRiskFromAnamnesis, oncCareWarnings, radiationCariesHint } from "../model/oncology-care";
-import { PHOTO_SLOTS, hasPhotoData, normalizePhotos, photoScale, photoTitle, photoValue } from "../model/photos";
+import { PHOTO_3D_PLANE_NOTE, PHOTO_SLOTS, hasPhotoData, normalizePhotos, photoScale, photoTitle, photoValue, ref3dInfo, syncPhotos3D } from "../model/photos";
 import { CEPH_ANALYSIS_LABELS, activeLandmarks, anbClass, cephValues, cephWarnings, growthPattern, hasCephData, measuresIn, mmPerPixel, normalizeCeph, placedCount } from "../model/ceph";
 import { AFTER_LABELS, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason, oncPlanWarnings, summarizeOncPlan } from "../model/oncology-plan";
 import { ExaminationSession } from "../model/types";
@@ -441,7 +441,7 @@ export function buildOncologySection(s: ExaminationSession): string {
 
 export function buildPhotoSection(s: ExaminationSession): string {
   if (!hasPhotoData(s.photos)) return "";
-  const p = normalizePhotos(s.photos);
+  const p = syncPhotos3D(normalizePhotos(s.photos), s.scans3d);
   const ids = PHOTO_SLOTS.map((x) => x.id).filter((id) => p.items[id]);
   const shown = ids.filter((id) => p.items[id].inReport);
   const meta: string[] = [];
@@ -460,7 +460,7 @@ export function buildPhotoSection(s: ExaminationSession): string {
     return it.measures.map((m, i) => {
       const v = photoValue(it, m);
       const val = v.value !== null ? `${num(v.value)} ${v.unit}` : v.missing ? "nedokončana" : v.needsCalibration ? "brez kalibracije" : "–";
-      return `<tr><td>${i === 0 ? esc(photoTitle(id, it)) + (sc !== null ? ` <br><span class="report-note">${num(it.calibration.mm!)} mm na ravnilu</span>` : "") : ""}</td><td>${i + 1}. ${esc(m.label)}</td><td>${val}</td></tr>`;
+      return `<tr><td>${i === 0 ? esc(photoTitle(id, it)) + (sc !== null ? ` <br><span class="report-note">${num(it.calibration.mm!)} mm ${it.ref3d ? `iz 3D: ${esc(ref3dInfo(s.scans3d, it.ref3d).label)}` : "na ravnilu"}</span>` : "") : ""}</td><td>${i + 1}. ${esc(m.label)}</td><td>${val}</td></tr>`;
     });
   });
   return `
@@ -470,7 +470,7 @@ export function buildPhotoSection(s: ExaminationSession): string {
     ${grid}
     ${missingPic.length ? `<p class="report-note">Brez slike v poročilu (izvirnika ni v napravi): ${missingPic.map((id) => esc(photoTitle(id, p.items[id]))).join(", ")}.</p>` : ""}
     ${rows.length ? `<table><thead><tr><th>Fotografija</th><th>Meritev</th><th>Vrednost</th></tr></thead><tbody>${rows.join("")}</tbody></table>
-    <p class="report-note">Koti in razmerja ne potrebujejo merila; razdalje v mm veljajo v ravnini ravnila.</p>` : ""}
+    <p class="report-note">Koti in razmerja ne potrebujejo merila; razdalje v mm veljajo v ravnini ravnila.${shown.some((id) => p.items[id].ref3d && photoScale(p.items[id]) !== null) ? " " + PHOTO_3D_PLANE_NOTE : ""}</p>` : ""}
     ${p.note.trim() ? `<div class="notes-content">${esc(p.note.trim())}</div>` : ""}
   </section>`;
 }

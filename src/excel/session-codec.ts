@@ -35,7 +35,7 @@ import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
 import { ONC_PLAN_COLUMNS, oncPlanRow, oncToothColumns, oncToothCells } from "../model/oncology-plan";
 import { CEPH_COLUMNS, cephRow, cephFromRow, normalizeCeph } from "../model/ceph";
-import { PHOTO_COLUMNS, PHOTO_SLOTS, normalizePhotos, photoRow, photosFromRow } from "../model/photos";
+import { PHOTO_COLUMNS, PHOTO_SLOTS, normalizePhotos, photoRow, photosFromRow, syncPhotos3D } from "../model/photos";
 import { FINDINGS_COLUMNS, findingsRow, findingsFromRow, findingsToothColumns, findingsToothCells } from "../model/findings";
 import {
   RADIOGRAPH_JAWS,
@@ -266,7 +266,8 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
-  row.push(...photoRow(normalizePhotos(s.photos)));
+  // A photo scaled from a 3D pair follows the current 3D points
+  row.push(...photoRow(syncPhotos3D(normalizePhotos(s.photos), s.scans3d)));
   row.push(...cpitnRow(s));
 
   // Plaque

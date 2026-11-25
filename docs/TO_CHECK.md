@@ -8,7 +8,16 @@ Choices made while building that a clinician should confirm, and the technical l
 
 ## For the clinical team
 
-### Fotografije (slice 14, 2026-11-24)
+### Merilo iz 3D (slice 15, 2026-11-25)
+
+| ID | What the app does now | Status |
+|---|---|---|
+| H-01 | Choices for the scale: the scans' own distance measurements with both points placed (e.g. ex–ex, al–al, 13–23, 16–26), plus a free pair of any two placed points on the same scan. No tooth crown widths in the 3D lists yet, so a crown width needs its two points placed as a free pair. | open |
+| H-02 | The photo follows the 3D points: moving a point on the 3D tab changes the photo's scale (in the workbook and report at once, on the tab when it is opened). If a point is removed, the last length is kept and a warning shown. | open |
+| H-03 | Validity is only stated, not checked: "Merilo iz 3D velja le blizu ravnine izbranih točk, ki naj bo približno pravokotna na smer fotografiranja" (tab and report). No check of camera angle or distance. | open |
+| H-04 | An unconfirmed 3D unit (mm/cm/m) only warns; the scale is still used. Workbook: `foto_<slot>_cal_ref3d` = "scan:point:point" (e.g. `head:ex_r:ex_l`), the length in `foto_<slot>_cal_mm`. | open |
+
+### Fotografije (slice 14, 2026-11-24) — “2026-11-24 Fotografije tab with the standard photo set and free measurements”
 
 | ID | What the app does now | Status |
 |---|---|---|
@@ -151,7 +160,7 @@ Choices made while building that a clinician should confirm, and the technical l
 
 | ID | Item | Status |
 |---|---|---|
-| T-01 | Hands-on test on a tablet still to do for slices 1–14 (only Node tests and headless Chrome so far). | open |
+| T-01 | Hands-on test on a tablet still to do for slices 1–15 (only Node tests and headless Chrome so far). | open |
 | T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). One CSS line would raise them. | open |
 | T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. | open |
 | T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. | open |
