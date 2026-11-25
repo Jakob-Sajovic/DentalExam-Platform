@@ -586,6 +586,26 @@ Seznam vklopljenih analiz je v <code>ceph_analyses</code> (npr. <code>steiner+bj
 <code>ceph_mcn_</code>, Björka in Jarabaka <code>ceph_bj_</code>, nabora za razcep in kraniosinostozo <code>ceph_cl_</code>. Poročilo ima razdelek <em>Telerentgen — kefalometrična
 analiza</em> s tabelo za vsako vklopljeno analizo in sliko s točkami.</p>
 
+<h3>Zavihek Fotografije</h3>
+<p>Na voljo samo v samostojni aplikaciji. Zavihek hrani standardni ortodontski nabor fotografij in dodatne fotografije z opisom.</p>
+<ul>
+<li><strong>Mesta:</strong> obraz (en face v mirovanju in z nasmehom, profil desno in levo, 45° desno in levo), intraoralno
+(frontalno, bukalno desno in levo, okluzalno zgoraj in spodaj) ter do 6 dodatnih fotografij, ki jih poimenujete z opisom.
+Izberite mesto in naložite fotografijo (JPG ali PNG); zeleno obarvana mesta že imajo fotografijo.</li>
+<li><strong>Meritve:</strong> »＋ Razdalja« (2 točki), »＋ Kot« (3 točke, druga je vrh kota) in »＋ Razmerje« (4 točke: prva in
+druga razdalja, rezultat v %). Meritev poimenujete v tabeli. Ko so vse točke označene, tap premakne najbližjo točko izbrane
+meritve. Kote in razmerja program izračuna brez merila.</li>
+<li><strong>Kalibracija:</strong> za razdalje v mm na fotografiji označite dve točki na ravnilu ali predmetu znane velikosti in
+vpišite razdaljo. Velja le v ravnini ravnila, ki naj bo približno pravokotna na smer fotografiranja.</li>
+<li><strong>Poročilo:</strong> fotografije obraza razkrivajo identiteto — z »V poročilu: Ne« fotografijo izpustite iz poročila
+(v Excelu in paketu ostane). Poročilo ima razdelek <em>Fotografije</em> s slikami (po dve v vrsti, z vrisanimi meritvami) in
+tabelo meritev.</li>
+<li><strong>Zamenjava in odstranitev:</strong> zamenjava fotografije z meritvami in odstranitev zahtevata drugi pritisk.</li>
+</ul>
+<p>Stolpci <code>foto_…</code>: <code>foto_date</code>, <code>foto_note</code> in za vsako mesto (npr. <code>foto_face_rest_…</code>)
+datoteka, opis, <code>in_report</code>, kalibracija in <code>measures</code> (vrsta|ime|točke) se berejo nazaj;
+<code>foto_&lt;mesto&gt;_values</code> (»ime: vrednost; …«) in <code>foto_n</code> so izračunani.</p>
+
 <h3>Zavihek 3D</h3>
 <p>Novost te različice. Na voljo je samo v samostojni aplikaciji, ne v Excel dodatku.</p>
 <ul>

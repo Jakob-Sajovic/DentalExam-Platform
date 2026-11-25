@@ -37,6 +37,7 @@ import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings
 import { syncOncologyTooth } from "./oncology-plan";
 import { OncologyData, makeDefaultOncology, normalizeOncology } from "./oncology";
 import { CephData, makeDefaultCeph, normalizeCeph } from "./ceph";
+import { PhotosData, makeDefaultPhotos, normalizePhotos } from "./photos";
 import { Dentition, STORED_TEETH, sessionDentition, sessionTeeth } from "./dentition";
 import { stageForDentition } from "./scans3d";
 import { clearToothRecession, normalizeRecession } from "./recession";
@@ -220,6 +221,7 @@ function createBlankSession(): ExaminationSession {
     findings: makeDefaultFindings(),
     oncology: makeDefaultOncology(),
     ceph: makeDefaultCeph(),
+    photos: makeDefaultPhotos(),
   };
 }
 
@@ -283,6 +285,7 @@ export class SessionState {
     if (data.findings !== undefined) data.findings = normalizeFindings(data.findings);
     if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
+    if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
     this.session = data;
     this.clearedPB = {};
     this.notifyListeners();
@@ -377,6 +380,13 @@ export class SessionState {
     // Sessions saved before the Telerentgen tab existed
     if (!s.ceph) s.ceph = makeDefaultCeph();
     return s.ceph;
+  }
+
+  getPhotos(): PhotosData {
+    const s = this.getSession();
+    // Sessions saved before the Fotografije tab existed
+    if (!s.photos) s.photos = makeDefaultPhotos();
+    return s.photos;
   }
 
   getOncology(): OncologyData {

@@ -14,6 +14,7 @@ import { ProbingTabController } from "../tabs/tab-probing";
 import { FindingsTabController } from "../tabs/tab-findings";
 import { OncologyTabController, wireOncologyTab } from "../tabs/tab-oncology";
 import { CephTabController } from "../tabs/tab-ceph";
+import { PhotosTabController } from "../tabs/tab-photos";
 import { RadiographsTabController } from "../tabs/tab-radiographs";
 import { Scans3DTabController } from "../tabs/tab-scans3d";
 import { NotesTabController } from "../tabs/tab-notes";
@@ -50,6 +51,7 @@ function initApp(): void {
   wireOncologyTab(tabManager, session);
   tabManager.registerController("radiographs", new RadiographsTabController(session));
   tabManager.registerController("ceph", new CephTabController(session, store.scanFiles));
+  tabManager.registerController("photos", new PhotosTabController(session, store.scanFiles));
   tabManager.registerController("scans3d", new Scans3DTabController(session, store.scanFiles));
   tabManager.registerController("notes", new NotesTabController(session));
   tabManager.registerController("ohip", new OhipTabController(session));

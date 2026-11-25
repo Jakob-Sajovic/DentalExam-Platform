@@ -17,6 +17,7 @@ import {
   MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
 import { mronjRiskFromAnamnesis, oncCareWarnings, radiationCariesHint } from "../model/oncology-care";
+import { PHOTO_SLOTS, hasPhotoData, normalizePhotos, photoScale, photoTitle, photoValue } from "../model/photos";
 import { CEPH_ANALYSIS_LABELS, activeLandmarks, anbClass, cephValues, cephWarnings, growthPattern, hasCephData, measuresIn, mmPerPixel, normalizeCeph, placedCount } from "../model/ceph";
 import { AFTER_LABELS, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason, oncPlanWarnings, summarizeOncPlan } from "../model/oncology-plan";
 import { ExaminationSession } from "../model/types";
@@ -433,6 +434,44 @@ export function buildOncologySection(s: ExaminationSession): string {
     <h2>Onkološki bolnik — glava in vrat</h2>
     ${shown.length ? `<table><tbody>${shown.map(([k, x]) => `<tr><td class="surface-label-cell">${k}</td><td>${x}</td></tr>`).join("")}</tbody></table>` : `<p class="report-note">Onkološki podatki niso vpisani.</p>`}
     ${warn.length ? `<p class="report-note">Preverite: ${warn.map(esc).join(" ")}</p>` : ""}
+  </section>`;
+}
+
+// ── Fotografije (slice 14) ────────────────────────────────────────
+
+export function buildPhotoSection(s: ExaminationSession): string {
+  if (!hasPhotoData(s.photos)) return "";
+  const p = normalizePhotos(s.photos);
+  const ids = PHOTO_SLOTS.map((x) => x.id).filter((id) => p.items[id]);
+  const shown = ids.filter((id) => p.items[id].inReport);
+  const meta: string[] = [];
+  if (p.takenDate) meta.push(`fotografirano ${+p.takenDate.slice(8, 10)}. ${+p.takenDate.slice(5, 7)}. ${p.takenDate.slice(0, 4)}`);
+  meta.push(`fotografij ${ids.length}`);
+  if (shown.length < ids.length) meta.push(`v poročilu ${shown.length} (druge izpuščene na željo)`);
+  const pics = shown.filter((id) => p.items[id].report?.dataUrl);
+  const grid = pics.length
+    ? `<div class="s3-r-grid" data-cols="2" style="grid-template-columns: repeat(2, 1fr)">${pics.map((id) =>
+      `<div class="s3-r-cell"><div class="s3-r-frame"><img src="${p.items[id].report!.dataUrl}" alt="${esc(photoTitle(id, p.items[id]))}" /></div><div class="s3-r-label">${esc(photoTitle(id, p.items[id]))}</div></div>`).join("")}</div>`
+    : "";
+  const missingPic = shown.filter((id) => !p.items[id].report?.dataUrl);
+  const rows = shown.flatMap((id) => {
+    const it = p.items[id];
+    const sc = photoScale(it);
+    return it.measures.map((m, i) => {
+      const v = photoValue(it, m);
+      const val = v.value !== null ? `${num(v.value)} ${v.unit}` : v.missing ? "nedokončana" : v.needsCalibration ? "brez kalibracije" : "–";
+      return `<tr><td>${i === 0 ? esc(photoTitle(id, it)) + (sc !== null ? ` <br><span class="report-note">${num(it.calibration.mm!)} mm na ravnilu</span>` : "") : ""}</td><td>${i + 1}. ${esc(m.label)}</td><td>${val}</td></tr>`;
+    });
+  });
+  return `
+  <section class="section">
+    <h2>Fotografije</h2>
+    <p class="report-note">${esc(meta.join(" · "))}</p>
+    ${grid}
+    ${missingPic.length ? `<p class="report-note">Brez slike v poročilu (izvirnika ni v napravi): ${missingPic.map((id) => esc(photoTitle(id, p.items[id]))).join(", ")}.</p>` : ""}
+    ${rows.length ? `<table><thead><tr><th>Fotografija</th><th>Meritev</th><th>Vrednost</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <p class="report-note">Koti in razmerja ne potrebujejo merila; razdalje v mm veljajo v ravnini ravnila.</p>` : ""}
+    ${p.note.trim() ? `<div class="notes-content">${esc(p.note.trim())}</div>` : ""}
   </section>`;
 }
 

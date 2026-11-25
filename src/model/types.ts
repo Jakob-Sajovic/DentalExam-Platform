@@ -264,4 +264,5 @@ export interface ExaminationSession {
   oncology?: OncologyData;
   /** Absent in sessions saved before the Telerentgen tab existed */
   ceph?: import("./ceph").CephData;
+  photos?: import("./photos").PhotosData;
 }

@@ -8,6 +8,18 @@ Choices made while building that a clinician should confirm, and the technical l
 
 ## For the clinical team
 
+### Fotografije (slice 14, 2026-11-24)
+
+| ID | What the app does now | Status |
+|---|---|---|
+| G-01 | Slot names (Q-P3 set decided; Slovenian names are the AI's): En face — mirovanje, En face — nasmeh, Profil desno/levo, 45° desno/levo; Frontalno, Bukalno desno/levo, Okluzalno zgoraj/spodaj; up to 6 extras named by their caption. | open |
+| G-02 | Measurements are free and named by the clinician: distance (2 points), angle (3 points, vertex in the middle), ratio of two distances (4 points, %); at most 12 per photo. No preset photo analyses (facial thirds, smile arc, nasolabial angle …) yet. | open |
+| G-03 | Face photos go into the report by default; each photo can be left out ("V poročilu: Ne"). Left-out photos still count in the report header and stay in the workbook and bundle. | open |
+| G-04 | Report pictures are letterboxed to 4:3 (1000 × 750 JPEG, two per row) with the measurements drawn; the measurement table lists only photos in the report. | open |
+| G-05 | Ruler calibration on a photo without perspective correction; distances in mm are valid only near the ruler's plane, roughly perpendicular to the camera (the tab says so). | open |
+| G-06 | Workbook: per photo, the measurements are one text cell (`foto_<slot>_measures`: kind, name, points) and the values another (`foto_<slot>_values`: "name: value; …"), not one column per measurement — fine for reading, harder for statistics. | open |
+| G-07 | One photo date per examination (not per photo). | open |
+
 ### Telerentgen: Steiner (slice 11), McNamara and Björk–Jarabak (slice 12), cleft / craniosynostosis set (slice 13), 2026-11-23/24 — “2026-11-23 Telerentgen tab with ruler calibration and the Steiner analysis”, “2026-11-23 McNamara and Björk–Jarabak analyses on the Telerentgen tab”
 
 | ID | What the app does now | Status |
@@ -139,7 +151,7 @@ Choices made while building that a clinician should confirm, and the technical l
 
 | ID | Item | Status |
 |---|---|---|
-| T-01 | Hands-on test on a tablet still to do for slices 1–13 (only Node tests and headless Chrome so far). | open |
+| T-01 | Hands-on test on a tablet still to do for slices 1–14 (only Node tests and headless Chrome so far). | open |
 | T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). One CSS line would raise them. | open |
 | T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. | open |
 | T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. | open |

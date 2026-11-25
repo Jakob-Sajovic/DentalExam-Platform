@@ -40,13 +40,14 @@ output from either without changes.
 - **Radiographs (RTG)** — composite or partial mode with tooth-range picker per film and radiographic opinion
 - **Root caries**, **notes**, **FDI questionnaire** (Q1–2 from demographics, Q3–4 from the anamnesis, Q5–8 auto-calculated; Q7 from BOP, Q7–8 unanswered without probing), **OHIP-49**
 - **Telerentgen** (standalone app only) — lateral cephalogram (JPG/PNG) with ruler calibration (two taps + mm), tap-to-place landmarks with zoom and pan, the Steiner, McNamara and Björk–Jarabak analyses and a cleft / craniosynostosis set (switched on as needed, shared landmarks entered once) with norms, the ANB skeletal class and the Björk/Jarabak growth pattern, signed distances independent of the facing side; the original stays on the device by SHA-256 and travels in the `.dentx` bundle; report picture with the points and lines
+- **Fotografije** (standalone app only) — the standard orthodontic photo set (face at rest and smiling, profiles, 45° views; intraoral front, buccal, occlusal) plus captioned extras; free distance, angle and ratio measurements on each photo, mm via a ruler in the picture; each photo can be left out of the report; originals by SHA-256 on the device and in the `.dentx` bundle
 - **3D scans** (standalone app only) — Artec head scans and TRIOS intraoral scans in a three.js viewer; landmark lists by dentition and cleft taken from the group's studies (head list still a placeholder); distances, angles, point-to-line and occlusal-frame bite measures, drawn as coloured lines; FDI **tooth labels** linked with missing teeth; **linked points** shared between the jaw and bite panels; mesh files stay on the device (IndexedDB, SHA-256)
 - **Report pictures** — fixed views of each scan with the visible points, lines and tooth labels, retaken automatically
 - **Examination bundle (.dentx)** — one file with the workbook, all scan files and the telerentgen original, optional AES-256 password
 - **Persistence** — worksheet rows with a split JSON backup (`_json` … `_json_6`), or IndexedDB + `.xlsx` export
 - **PDF reports** — all sections above plus demographics, anamnesis, fillings, wound, periodontal summary, staging, clinical findings, oncology and 3D pictures
 
-**Planned next:** photo slots (slice 14), then scale from 3D and DICOM (slices 15–16) — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
+**Planned next:** scale for photos from a 3D measurement (slice 15), then DICOM telerentgen (slice 16) — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
 
 ## Architecture
 

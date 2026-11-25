@@ -171,6 +171,7 @@ export const TABS: TabDefinition[] = [
   { id: "oncology", label: "Onkologija", icon: "🎗️" },
   { id: "radiographs", label: "RTG", icon: "🩻" },
   { id: "ceph", label: "Telerentgen", icon: "🧭", pwaOnly: true },
+  { id: "photos", label: "Fotografije", icon: "📷", pwaOnly: true },
   { id: "scans3d", label: "3D", icon: "📐", pwaOnly: true },
   { id: "notes", label: "Opombe", icon: "📝" },
   { id: "ohip", label: "OHIP", icon: "📋" },

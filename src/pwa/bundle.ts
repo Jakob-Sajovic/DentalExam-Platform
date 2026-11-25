@@ -23,6 +23,7 @@ import { ExaminationSession } from "../model/types";
 import { SCAN_KINDS, ScanFileRef, fileExtension } from "../model/scans3d";
 import { ScanFileStore } from "../storage/scan-file-store";
 import { cephFileRef } from "../model/ceph";
+import { photoFileRefs } from "../model/photos";
 import { buildWorkbook, readWorkbook } from "./workbook";
 
 export const BUNDLE_EXTENSION = ".dentx";
@@ -114,6 +115,19 @@ export async function buildBundle(
       const path = `slike/ceph/${ceph.sha256.slice(0, 12)}_${safeName(ceph.name)}`;
       entries[path] = [new Uint8Array(await blob.arrayBuffer()), { level: STORED_AS_IS.includes(fileExtension(ceph.name)) ? 0 : 6 }];
       manifestFiles.push({ path, name: ceph.name, size: ceph.size, sha256: ceph.sha256, kind: "ceph" });
+    }
+  }
+
+  // Photo originals, kept the same way
+  for (const ref of photoFileRefs(session.photos)) {
+    if (seen.has(ref.sha256)) continue;
+    seen.add(ref.sha256);
+    const blob = await files.get(ref.sha256);
+    if (!blob) missing.push(ref);
+    else {
+      const path = `slike/foto/${ref.sha256.slice(0, 12)}_${safeName(ref.name)}`;
+      entries[path] = [new Uint8Array(await blob.arrayBuffer()), { level: STORED_AS_IS.includes(fileExtension(ref.name)) ? 0 : 6 }];
+      manifestFiles.push({ path, name: ref.name, size: ref.size, sha256: ref.sha256, kind: "photo" });
     }
   }
 

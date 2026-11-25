@@ -1,9 +1,10 @@
-/* global document, Image, URL, crypto, HTMLCanvasElement, PointerEvent, WheelEvent, window */
+/* global HTMLCanvasElement, window */
 
 import { TabController } from "./tab-manager";
 import { SessionState } from "../model/session";
 import { ScanFileStore } from "../storage/scan-file-store";
 import { isAcceptedImage } from "../images/image-utils";
+import { ImageViewport, loadImg, renderPicture, sha256Hex } from "../images/image-viewport";
 import {
   CEPH_ANALYSES, CEPH_ANALYSIS_LABELS, CEPH_ANALYSIS_TITLES, CEPH_LANDMARKS, CephAnalysis, CephData, Pt, activeLandmarks, activeLines, anbClass,
   cephStamp, cephValues, cephWarnings, cleanPt, growthPattern, makeDefaultCeph, measuresIn, mmPerPixel, perpLine, placedCount, toggleAnalysis,
@@ -16,27 +17,6 @@ const short = (id: string) => (CEPH_LANDMARKS.find((l) => l.id === id)?.label ||
 
 const REPORT_W = 1200;
 const REPORT_H = 900;
-/** A press that moves less than this (CSS px) is a tap, not a pan */
-const TAP_SLOP = 8;
-
-async function sha256Hex(blob: Blob): Promise<string> {
-  if (!crypto || !crypto.subtle) throw new Error("Brskalnik ne omogoča preverjanja datotek (potrebna je varna povezava https).");
-  const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function loadImg(blob: Blob): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(blob);
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Slike ni bilo mogoče odpreti."));
-    };
-    img.src = url;
-  });
-}
 
 type Mode = "points" | "cal";
 
@@ -121,18 +101,10 @@ function drawOverlay(ctx: CanvasRenderingContext2D, c: CephData, k: number, opts
 export class CephTabController implements TabController {
   private panel: HTMLElement | null = null;
   private canvas!: HTMLCanvasElement;
-  private img: HTMLImageElement | null = null;
-  private imgSha = "";
+  private vp!: ImageViewport;
   private mode: Mode = "points";
   private active: string | null = CEPH_LANDMARKS[0].id;
   private labels = true;
-  /** View: canvas CSS px per image px, and the image origin in CSS px */
-  private zoom = 1;
-  private tx = 0;
-  private ty = 0;
-  private pointers = new Map<number, { x: number; y: number; sx: number; sy: number }>();
-  private moved = false;
-  private pinch: { d: number; zoom: number; cx: number; cy: number; tx: number; ty: number } | null = null;
   private replaceArmedUntil = 0;
   private loading = false;
 
@@ -221,14 +193,11 @@ export class CephTabController implements TabController {
     });
     panel.addEventListener("click", (e) => this.click(e.target as HTMLElement));
 
-    const c = this.canvas;
-    c.addEventListener("pointerdown", (e) => this.down(e));
-    c.addEventListener("pointermove", (e) => this.move(e));
-    c.addEventListener("pointerup", (e) => this.up(e));
-    c.addEventListener("pointercancel", (e) => this.pointers.delete(e.pointerId));
-    c.addEventListener("wheel", (e) => this.wheel(e), { passive: false });
-    window.addEventListener("resize", () => {
-      if (this.panel?.offsetParent) this.draw();
+    this.vp = new ImageViewport(this.canvas, {
+      onTap: (ix, iy) => this.tap(ix, iy),
+      drawOverlay: (ctx, k, unit) => {
+        if (this.session.hasSession()) drawOverlay(ctx, this.session.getCeph(), k, { labels: this.labels, active: this.active, mode: this.mode, unit });
+      },
     });
   }
 
@@ -239,7 +208,7 @@ export class CephTabController implements TabController {
     const c = this.session.getCeph();
     const btn = this.panel!.querySelector("#ceph-load") as HTMLButtonElement;
     // Replacing a picture that has points takes a second press (confirm() is blocked in Office)
-    if (c.image && placedCount(c) > 0 && this.img && Date.now() > this.replaceArmedUntil) {
+    if (c.image && placedCount(c) > 0 && this.vp.img && Date.now() > this.replaceArmedUntil) {
       this.replaceArmedUntil = Date.now() + 4000;
       btn.textContent = "Potrdi zamenjavo — točke se izbrišejo";
       btn.classList.add("ceph-armed");
@@ -273,22 +242,16 @@ export class CephTabController implements TabController {
         this.mode = "cal";
       }
       c.image = { name: file.name, size: file.size, sha256: sha, width: img.naturalWidth, height: img.naturalHeight };
-      this.setImage(img, sha);
+      this.vp.setImage(img, sha);
       this.loading = false;
       this.session.touch();
-      this.fit();
+      this.vp.fit();
       this.refresh(true);
       if (!stored) this.status("Slika je odprta, v napravi pa je ni bilo mogoče shraniti (prostor) — ob naslednjem odprtju jo naložite znova.", true);
     } catch (err) {
       this.loading = false;
       this.status((err as Error).message, true);
     }
-  }
-
-  private setImage(img: HTMLImageElement | null, sha: string): void {
-    if (this.img && this.img.src.startsWith("blob:")) URL.revokeObjectURL(this.img.src);
-    this.img = img;
-    this.imgSha = sha;
   }
 
   private click(t: HTMLElement): void {
@@ -321,9 +284,9 @@ export class CephTabController implements TabController {
     const ids = activeLandmarks(c).map((l) => l.id);
     const i = this.active ? ids.indexOf(this.active) : -1;
     switch (v.dataset.cview) {
-      case "in": this.zoomAt(1.4); break;
-      case "out": this.zoomAt(1 / 1.4); break;
-      case "fit": this.fit(); break;
+      case "in": this.vp.zoomAt(1.4); break;
+      case "out": this.vp.zoomAt(1 / 1.4); break;
+      case "fit": this.vp.fit(); break;
       case "labels": this.labels = !this.labels; break;
       case "prev": this.active = ids[(i - 1 + ids.length) % ids.length]; this.mode = "points"; break;
       case "next": this.active = ids[(i + 1) % ids.length]; this.mode = "points"; break;
@@ -336,77 +299,9 @@ export class CephTabController implements TabController {
     this.refresh(false);
   }
 
-  // ── Pointer: tap places, drag pans, two fingers or the wheel zoom ─────
-
-  private local(e: { clientX: number; clientY: number }): [number, number] {
-    const r = this.canvas.getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top];
-  }
-
-  private down(e: PointerEvent): void {
-    if (!this.img) return;
-    try {
-      this.canvas.setPointerCapture(e.pointerId);
-    } catch {
-      /* not every pointer can be captured (e.g. one already released); the gesture still works */
-    }
-    const [x, y] = this.local(e);
-    this.pointers.set(e.pointerId, { x, y, sx: x, sy: y });
-    if (this.pointers.size === 1) this.moved = false;
-    if (this.pointers.size === 2) {
-      const [p, q] = Array.from(this.pointers.values());
-      this.moved = true;
-      this.pinch = { d: Math.hypot(p.x - q.x, p.y - q.y) || 1, zoom: this.zoom, cx: (p.x + q.x) / 2, cy: (p.y + q.y) / 2, tx: this.tx, ty: this.ty };
-    }
-  }
-
-  private move(e: PointerEvent): void {
-    const p = this.pointers.get(e.pointerId);
-    if (!p) return;
-    const [x, y] = this.local(e);
-    const dx = x - p.x, dy = y - p.y;
-    p.x = x;
-    p.y = y;
-    if (this.pointers.size === 2 && this.pinch) {
-      const [a, b] = Array.from(this.pointers.values());
-      const z = Math.max(this.minZoom() / 2, Math.min(8, (this.pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / this.pinch.d));
-      const cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
-      // Keep the image point under the first midpoint under the current midpoint
-      const ix = (this.pinch.cx - this.pinch.tx) / this.pinch.zoom, iy = (this.pinch.cy - this.pinch.ty) / this.pinch.zoom;
-      this.zoom = z;
-      this.tx = cx - ix * z;
-      this.ty = cy - iy * z;
-      this.draw();
-      return;
-    }
-    if (!this.moved && Math.hypot(x - p.sx, y - p.sy) > TAP_SLOP) this.moved = true;
-    if (this.moved) {
-      this.tx += dx;
-      this.ty += dy;
-      this.draw();
-    }
-  }
-
-  private up(e: PointerEvent): void {
-    const p = this.pointers.get(e.pointerId);
-    this.pointers.delete(e.pointerId);
-    if (this.pointers.size < 2) this.pinch = null;
-    if (!p || this.moved || this.pointers.size) return;
-    this.tap(p.x, p.y);
-  }
-
-  private wheel(e: WheelEvent): void {
-    if (!this.img) return;
-    e.preventDefault();
-    const [x, y] = this.local(e);
-    this.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, x, y);
-  }
-
-  /** Place the active landmark (or a ruler point) where the canvas was tapped. */
-  tap(x: number, y: number): void {
-    if (!this.img || !this.session.hasSession()) return;
-    const ix = (x - this.tx) / this.zoom, iy = (y - this.ty) / this.zoom;
-    if (ix < 0 || iy < 0 || ix > this.img.naturalWidth || iy > this.img.naturalHeight) return;
+  /** Place the active landmark (or a ruler point) where the image was tapped (image pixels). */
+  private tap(ix: number, iy: number): void {
+    if (!this.vp.img || !this.session.hasSession()) return;
     const pt = cleanPt([ix, iy]) as Pt;
     const c = this.session.getCeph();
     if (this.mode === "cal") {
@@ -425,73 +320,15 @@ export class CephTabController implements TabController {
     this.refresh(false);
   }
 
-  // ── View ───────────────────────────────────────────────────────
-
-  private minZoom(): number {
-    if (!this.img) return 1;
-    const w = this.canvas.clientWidth || 300, h = this.canvas.clientHeight || 300;
-    return Math.min(w / this.img.naturalWidth, h / this.img.naturalHeight);
-  }
-
-  private fit(): void {
-    if (!this.img) return;
-    const w = this.canvas.clientWidth || 300, h = this.canvas.clientHeight || 300;
-    this.zoom = this.minZoom();
-    this.tx = (w - this.img.naturalWidth * this.zoom) / 2;
-    this.ty = (h - this.img.naturalHeight * this.zoom) / 2;
-    this.draw();
-  }
-
-  private zoomAt(f: number, x?: number, y?: number): void {
-    if (!this.img) return;
-    const cx = x ?? (this.canvas.clientWidth || 300) / 2, cy = y ?? (this.canvas.clientHeight || 300) / 2;
-    const z = Math.max(this.minZoom() / 2, Math.min(8, this.zoom * f));
-    this.tx = cx - ((cx - this.tx) / this.zoom) * z;
-    this.ty = cy - ((cy - this.ty) / this.zoom) * z;
-    this.zoom = z;
-    this.draw();
-  }
-
-  private draw(): void {
-    const cv = this.canvas;
-    if (!cv) return;
-    const dpr = window.devicePixelRatio || 1;
-    const w = cv.clientWidth, h = cv.clientHeight;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
-    }
-    const ctx = cv.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = "#111";
-    ctx.fillRect(0, 0, cv.width, cv.height);
-    if (!this.img || !this.session.hasSession()) return;
-    const k = this.zoom * dpr;
-    ctx.setTransform(k, 0, 0, k, this.tx * dpr, this.ty * dpr);
-    ctx.imageSmoothingEnabled = this.zoom < 2;
-    ctx.drawImage(this.img, 0, 0);
-    drawOverlay(ctx, this.session.getCeph(), k, { labels: this.labels, active: this.active, mode: this.mode, unit: dpr });
-  }
-
   /** The report picture: the film fitted into 4:3 with the overlays, as JPEG. */
   private renderReport(): void {
-    if (!this.img || !this.session.hasSession()) return;
+    if (!this.vp.img || !this.session.hasSession()) return;
     const c = this.session.getCeph();
     const stamp = cephStamp(c);
-    if (c.report?.stamp === stamp || !c.image || c.image.sha256 !== this.imgSha) return;
-    const cv = document.createElement("canvas");
-    cv.width = REPORT_W;
-    cv.height = REPORT_H;
-    const ctx = cv.getContext("2d");
-    if (!ctx) return;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, REPORT_W, REPORT_H);
-    const k = Math.min(REPORT_W / this.img.naturalWidth, REPORT_H / this.img.naturalHeight);
-    ctx.setTransform(k, 0, 0, k, (REPORT_W - this.img.naturalWidth * k) / 2, (REPORT_H - this.img.naturalHeight * k) / 2);
-    ctx.drawImage(this.img, 0, 0);
-    drawOverlay(ctx, c, k, { labels: true, active: null, mode: "points", unit: 1.6 });
-    c.report = { dataUrl: cv.toDataURL("image/jpeg", 0.85), width: REPORT_W, height: REPORT_H, stamp };
+    if (c.report?.stamp === stamp || !c.image || c.image.sha256 !== this.vp.sha) return;
+    const pic = renderPicture(this.vp.img, REPORT_W, REPORT_H, true, (ctx, k) => drawOverlay(ctx, c, k, { labels: true, active: null, mode: "points", unit: 1.6 }));
+    if (!pic) return;
+    c.report = { ...pic, stamp };
     this.session.touch();
   }
 
@@ -511,24 +348,24 @@ export class CephTabController implements TabController {
   private async ensureImage(): Promise<void> {
     const c = this.session.getCeph();
     if (!c.image) {
-      this.setImage(null, "");
+      this.vp.setImage(null, "");
       this.refresh(false);
       return;
     }
-    if (this.img && this.imgSha === c.image.sha256) {
-      this.fit();
+    if (this.vp.img && this.vp.sha === c.image.sha256) {
+      this.vp.fit();
       return;
     }
-    this.setImage(null, "");
+    this.vp.setImage(null, "");
     const blob = await this.files.get(c.image.sha256);
     if (blob) {
       try {
-        this.setImage(await loadImg(blob), c.image.sha256);
+        this.vp.setImage(await loadImg(blob), c.image.sha256);
       } catch {
         /* reported below as missing */
       }
     }
-    this.fit();
+    this.vp.fit();
     this.refresh(false);
   }
 
@@ -557,12 +394,12 @@ export class CephTabController implements TabController {
       this.status(
         !c.image
           ? "Slika ni naložena."
-          : this.img && this.imgSha === c.image.sha256
+          : this.vp.img && this.vp.sha === c.image.sha256
             ? `${c.image.name} · ${c.image.width} × ${c.image.height} px`
             : `Izvirne slike (${c.image.name}) ni v tej napravi — naložite isto datoteko, točke ostanejo.`,
-        !!c.image && !(this.img && this.imgSha === c.image.sha256)
+        !!c.image && !(this.vp.img && this.vp.sha === c.image.sha256)
       );
-    q("#ceph-empty").style.display = this.img ? "none" : "";
+    q("#ceph-empty").style.display = this.vp.img ? "none" : "";
 
     this.panel.querySelectorAll<HTMLElement>("[data-cmode]").forEach((b) => b.classList.toggle("selected", b.dataset.cmode === this.mode));
     q("#ceph-cal-box").classList.toggle("ceph-cal-on", this.mode === "cal");
@@ -606,6 +443,6 @@ export class CephTabController implements TabController {
     q("#ceph-class").style.display = lines.length ? "" : "none";
     const w = cephWarnings(c);
     q("#ceph-warnings").innerHTML = w.length ? `<div class="perio-wound-note onc-warn">${w.map((x) => `<div>⚠ ${esc(x)}</div>`).join("")}</div>` : "";
-    this.draw();
+    this.vp.draw();
   }
 }

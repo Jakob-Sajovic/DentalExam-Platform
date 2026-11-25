@@ -1,6 +1,7 @@
 import { ExaminationSession } from "../model/types";
 import { SCAN_KINDS } from "../model/scans3d";
 import { cephFileRef } from "../model/ceph";
+import { photoFileRefs } from "../model/photos";
 import { ScanFileStore } from "../storage/scan-file-store";
 import { STORE_SCAN_FILES, idbPut, idbGet, idbGetAllKeys, idbDelete } from "./idb";
 
@@ -46,6 +47,7 @@ export class PwaScanFiles implements ScanFileStore {
     for (const s of sessions) {
       const ceph = cephFileRef(s.ceph);
       if (ceph) used.add(ceph.sha256);
+      for (const ref of photoFileRefs(s.photos)) used.add(ref.sha256);
       if (!s.scans3d) continue;
       for (const kind of SCAN_KINDS) {
         for (const part of s.scans3d[kind]?.parts || []) {

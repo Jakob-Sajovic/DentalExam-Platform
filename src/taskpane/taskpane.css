@@ -1985,4 +1985,13 @@ tr.furc-disabled {
 .ceph-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ceph-table th, .ceph-table td { border-bottom: 1px solid #edebe9; padding: 4px 3px; text-align: left; vertical-align: top; }
 .ceph-dev { color: #a4262c; }
+/* Fotografije (slice 14) */
+.photo-add { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.photo-mtable td { vertical-align: middle; }
+.photo-mtable .photo-mlabel { min-height: 36px; width: 100%; box-sizing: border-box; margin: 2px 0; }
+.photo-mno { font-weight: 600; }
+.photo-mbtns { white-space: nowrap; width: 1%; }
+.photo-mbtns .fdi-option-btn { min-height: 44px; min-width: 44px; padding: 0 6px; margin: 1px 0; }
+.photo-mactive td { background: #e6f4ea; }
+
 

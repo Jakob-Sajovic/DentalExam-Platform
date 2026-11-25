@@ -35,6 +35,7 @@ import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
 import { ONC_PLAN_COLUMNS, oncPlanRow, oncToothColumns, oncToothCells } from "../model/oncology-plan";
 import { CEPH_COLUMNS, cephRow, cephFromRow, normalizeCeph } from "../model/ceph";
+import { PHOTO_COLUMNS, PHOTO_SLOTS, normalizePhotos, photoRow, photosFromRow } from "../model/photos";
 import { FINDINGS_COLUMNS, findingsRow, findingsFromRow, findingsToothColumns, findingsToothCells } from "../model/findings";
 import {
   RADIOGRAPH_JAWS,
@@ -128,6 +129,8 @@ export function getColumnHeaders(): string[] {
   h.push(...ONC_PLAN_COLUMNS);
   // Telerentgen: file reference, calibration and landmarks (read back), then measurements (never read back)
   h.push(...CEPH_COLUMNS);
+  // Fotografije: per slot file, calibration and measurements (read back), then values (never read back)
+  h.push(...PHOTO_COLUMNS);
   // CPITN per sextant, modified (code 2 from API) and true (from calculus) — computed, never read back
   h.push(...CPITN_COLUMNS);
 
@@ -263,6 +266,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
+  row.push(...photoRow(normalizePhotos(s.photos)));
   row.push(...cpitnRow(s));
 
   // Plaque
@@ -427,7 +431,10 @@ function buildJsonBackup(s: ExaminationSession): string {
   }
   // The ceph report picture goes to the image sheet too
   const ceph = s.ceph ? { ...normalizeCeph(s.ceph), report: null } : undefined;
-  const copy = { ...s, radiographs: slimRadio, scans3d: slimScans, ...(ceph ? { ceph } : {}) };
+  // and so do the photo report pictures
+  let photos = s.photos ? normalizePhotos(s.photos) : undefined;
+  if (photos) photos = { ...photos, items: Object.fromEntries(Object.entries(photos.items).map(([k, it]) => [k, { ...it, report: null }])) };
+  const copy = { ...s, radiographs: slimRadio, scans3d: slimScans, ...(ceph ? { ceph } : {}), ...(photos ? { photos } : {}) };
   const json = JSON.stringify(copy);
   if (json.length > MAX_CELL_CHARS * JSON_COLUMNS.length) {
     // eslint-disable-next-line no-console
@@ -545,6 +552,10 @@ export function radiographsToImageRows(s: ExaminationSession): (string | number)
   const cephPic = s.ceph?.report;
   if (cephPic?.dataUrl)
     entries.push({ key: CEPH_PICTURE_KEY, img: { dataUrl: cephPic.dataUrl, fileName: "", width: cephPic.width, height: cephPic.height }, caption: cephPic.stamp });
+  // Photo report pictures, keyed P3_<slot>
+  for (const [id, it] of Object.entries(s.photos?.items || {}))
+    if (it.report?.dataUrl)
+      entries.push({ key: `${PHOTO_PICTURE_KEY}${id}`, img: { dataUrl: it.report.dataUrl, fileName: "", width: it.report.width, height: it.report.height }, caption: it.report.stamp });
 
   const rows: (string | number)[][] = [];
   for (const { key, img, caption } of entries) {
@@ -629,6 +640,18 @@ export function imageRowsToRadiographs(
  */
 const SNAPSHOT_KEY = "S3_";
 const CEPH_PICTURE_KEY = "P2_ceph";
+const PHOTO_PICTURE_KEY = "P3_";
+
+/** Photo report pictures from the image sheet (each caption carries its stamp). */
+function restorePhotoPictures(s: ExaminationSession, stored: StoredRadiographImages): void {
+  if (!s.photos) return;
+  for (const slot of PHOTO_SLOTS) {
+    const it = s.photos.items[slot.id];
+    if (!it) continue;
+    const got = stored[`${PHOTO_PICTURE_KEY}${slot.id}`];
+    it.report = got ? { dataUrl: got.image.dataUrl, width: got.image.width, height: got.image.height, stamp: got.caption } : null;
+  }
+}
 
 /** The ceph report picture from the image sheet (the caption carries its stamp). */
 function restoreCephPicture(s: ExaminationSession, stored: StoredRadiographImages): void {
@@ -657,6 +680,7 @@ function restoreScanSnapshots(s: ExaminationSession, stored: StoredRadiographIma
 export function restoreRadiographs(s: ExaminationSession, stored: StoredRadiographImages): void {
   restoreScanSnapshots(s, stored);
   restoreCephPicture(s, stored);
+  restorePhotoPictures(s, stored);
   const radio = s.radiographs || ({} as RadiographData);
 
   // Old 10-slot mount: merge sheet images into the legacy map, then migrate
@@ -759,6 +783,7 @@ export function rowToSession(
     findings: findingsFromRow(str, num, STORED_TEETH),
     oncology: oncologyFromRow(col, STORED_TEETH),
     ceph: cephFromRow(col),
+    photos: photosFromRow(col),
     plaque: {} as ExaminationSession["plaque"],
     bleeding: {} as ExaminationSession["bleeding"],
     icdas: {} as ExaminationSession["icdas"],

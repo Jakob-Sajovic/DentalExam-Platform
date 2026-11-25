@@ -57,6 +57,7 @@ import {
   buildFindingsSection,
   buildScans3DSection,
   buildCephSection,
+  buildPhotoSection,
   REPORT_PLATFORM_CSS,
 } from "./report-platform";
 
@@ -177,6 +178,7 @@ export function buildReportBody(s: ExaminationSession): string {
   ${buildNotesSection(s)}
   ${buildRadiographSection(s)}
   ${buildCephSection(s)}
+  ${buildPhotoSection(s)}
   ${buildScans3DSection(s)}
   ${buildOhipSection(s)}
   ${buildFdiSection(s)}

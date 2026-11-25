@@ -194,9 +194,16 @@ class DomPdfWriter {
     this.y += 6;
   }
 
-  /** A heading never ends a page on its own: it needs room for what follows. */
+  /**
+   * A heading never ends a page on its own: it needs room for what follows.
+   * After a one-line note (e.g. the file and calibration line) it also keeps
+   * room for the block after the note, so a picture is not cut from its title.
+   */
   private heading(el: HTMLElement, level: 2 | 3, next?: HTMLElement): void {
-    const followH = next ? Math.min(60, this.mm(next.getBoundingClientRect().height)) : 10;
+    let followH = next ? Math.min(60, this.mm(next.getBoundingClientRect().height)) : 10;
+    const after = next?.nextElementSibling as HTMLElement | null | undefined;
+    if (next && next.tagName === "P" && followH < 12 && after && !/^H[23]$/.test(after.tagName))
+      followH = Math.min(75, followH + this.mm(after.getBoundingClientRect().height));
     const text = (el.textContent || "").trim();
     if (level === 2) {
       this.ensure(11 + followH);
