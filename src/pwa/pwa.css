@@ -306,7 +306,7 @@
 .s3-view-btn:first-child { border-left: 0; }
 .s3-view-btn.active { background: #0078d4; color: #fff; }
 .s3-view-btn.active .s3-count { color: rgba(255, 255, 255, 0.85); }
-.s3-role-select { width: auto; min-width: 150px; min-height: 36px; padding: 2px 6px; flex: none; }
+.s3-role-select { width: auto; min-width: 150px; min-height: 44px; padding: 2px 6px; flex: none; }
 
 /* Rotation controls under the 3D viewer */
 .s3-rotate-bar {

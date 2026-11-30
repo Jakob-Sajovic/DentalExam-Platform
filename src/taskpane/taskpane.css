@@ -257,7 +257,7 @@ h2 {
 
 .form-input {
   width: 100%;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 12px;
   border: 1px solid #8a8886;
   border-radius: 4px;
@@ -689,7 +689,7 @@ h2 {
 }
 
 .icdas-mode-select {
-  min-height: 36px;
+  min-height: 44px;
   padding: 4px 8px;
   border: 1px solid #8a8886;
   border-radius: 4px;
@@ -1048,7 +1048,7 @@ h2 {
 
 .bulk-set-select {
   flex: 1;
-  min-height: 36px;
+  min-height: 44px;
   padding: 4px 8px;
   border: 1px solid #c8c6c4;
   border-radius: 4px;

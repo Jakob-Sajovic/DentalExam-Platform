@@ -161,11 +161,11 @@ Choices made while building that a clinician should confirm, and the technical l
 | ID | Item | Status |
 |---|---|---|
 | T-01 | Hands-on test on a tablet still to do for slices 1–15 (only Node tests and headless Chrome so far). | open |
-| T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). One CSS line would raise them. | open |
-| T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. | open |
-| T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. | open |
-| T-05 | The stable app's service worker wipes the platform's offline cache on each stable deploy (one-line prefix filter on stable `main`). | open |
-| T-06 | Bundle (.dentx) save/open holds everything in memory; not tried on a tablet with a large textured head scan. | open |
+| T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). **Fixed 2026-11-30:** text fields, the ICDAS and bulk-set dropdowns and the 3D role dropdown are now 44 px; 320 px screenshots of Anamneza, Onkologija and Fotografije checked. | fixed, Jakob to check on the tablet (T-01) |
+| T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. **Fixed 2026-11-30:** the `.bas` used to put empty (and 100–999) checkups on “Pregled 1” silently. Now 1–999 are accepted; an empty or invalid number still goes to “Pregled 1” but is listed in the result box and on a new sheet “Opozorila”. Files from versions without the column go to 1 without a warning, as before. Tested in Windows Excel on synthetic files. | fixed; the new `.bas` must be re-sent to the team |
+| T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. **Fixed 2026-11-30:** both compilers skip every `_json*` column (they copied `_json_2`…`_json_6` as text columns); `extract_dental_data.py` joins the split cells before parsing. The `.bas` also now takes the union of all files' columns, so newer columns are no longer dropped when the first file is old. | fixed; the new `.bas` must be re-sent to the team |
+| T-05 | The stable app's service worker wipes the platform's offline cache on each stable deploy (one-line prefix filter on stable `main`). **Fixed 2026-11-30** in the stable repo `src/pwa/static/sw.js`: it deletes only caches named `dentalexam-pwa-…`. Takes effect once the stable app is deployed. | fixed; deploy the stable app |
+| T-06 | Bundle (.dentx) save/open holds everything in memory; not tried on a tablet with a large textured head scan. The largest head scans are about 130 MB; save holds the file, the zip, the encrypted copy and the download at once (about 4×, ~500 MB peak), which may be too much for an iPad. Decide after a tablet try. | open |
 
 ## Resolved
 

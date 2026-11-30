@@ -87,7 +87,7 @@ Per-patient yes/no vs per-tooth: Q-C1.
 
 ## Cross-cutting
 
-- New columns in the codec (computed ones never read back); the `_json` backup grows (split cells already handle it); `DentalCompiler.bas` drops columns missing from the first file (known quirk).
+- New columns in the codec (computed ones never read back); the `_json` backup grows (split cells already handle it); `DentalCompiler.bas` used to drop columns missing from the first file; since 2026-11-30 it takes the union of all files' columns and skips every `_json*` column (T-03/T-04).
 - Report: new sections; save-tab FDI summary; `SCHEMA_VERSION` bump with back-fill.
 - Desktop add-in gets the anamnesis and findings too (not PWA-only).
 - UI reorganisation later (Jakob: "finesse, not concern now").
