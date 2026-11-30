@@ -47,7 +47,7 @@ output from either without changes.
 - **Persistence** — worksheet rows with a split JSON backup (`_json` … `_json_6`), or IndexedDB + `.xlsx` export
 - **PDF reports** — all sections above plus demographics, anamnesis, fillings, wound, periodontal summary, staging, clinical findings, oncology and 3D pictures
 
-**Planned next:** DICOM telerentgen (slice 16), once a real file has been checked — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
+**Planned next:** all planned slices are done (slice 16, DICOM, closed 2026-11-30: cephs are JPG). Later phase: 3D→photo registration and the head-scan profile over the ceph — see [`docs/PLAN_parodont_anamneza.md`](docs/PLAN_parodont_anamneza.md).
 
 ## Architecture
 
