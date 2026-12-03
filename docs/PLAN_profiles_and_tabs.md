@@ -1,0 +1,270 @@
+# Plan: new clinical content, tab regrouping, profiles with component pickers
+
+Status: **decided 2026-12-03** (Jakob answered Q-1 to Q-9, section 7). **P1 built 2026-12-03** (not committed): `src/model/components.ts` (32 components, `checkHidden`, `showFrom`), a `data-comp` wrapper per component in every panel, `REPORT_SECTIONS` as parts per component with a `show` predicate, `tabs/components-dom.ts` for P16; no visible change. Tests: `t-components.js` 19, headless `components` 35. Sources:
+- `docs/PROTOCOL_GAPS.md`: the 6th-year teaching protocols compared with the platform.
+- `docs/ORTHO_GAPS.md`: the earlier study folders (Birth to bite, Andraž, Žan) compared with the platform.
+- Jakob's answers of 2026-12-03, quoted where they decide something.
+
+Decisions still open are marked **Q-n** and collected in section 7.
+
+---
+
+## 1. What Jakob decided (2026-12-03)
+
+| Area | Decision |
+|---|---|
+| Anamnesis | "Anamnesis should be updated": chief complaint, present illness, allergies, dental history (previous treatments), family history, habits and parafunctions, diet. **Pain history** goes here. Jakob also suggests the **endodontic diagnosis list** goes here (see Q-2). |
+| Extraoral, TMJ | "Extraoral and TMJ should be added." |
+| Occlusion | "Occlusion should be added, along with Huddart Bodenham". Also check the earlier orthodontic work: done in `ORTHO_GAPS.md`. Jakob will supply an orthodontic checklist later. |
+| Teeth | Caries activity stays with ICDAS, plus **a simplified yes/no version**. Add **erosion per surface**. The vitality flag gets **"yes/no, or the tests if available"**. |
+| Endodontics | New tab: **root-filled status, percussion, PAI, DMFT** (DMFT "communicates two-way with ICDAS"). |
+| Periodontal | A periodontal tab: check how much can talk to ICDAS (two-way). Add **suppuration**, **bone loss** and **prognosis**. |
+| Prosthodontics | A tab with the **Kennedy class (calculated)** and **dentures**. |
+| Student profile | Agreed (last stage). |
+| Profiles | Component pickers *inside* tabs, not only tab choice. For example, ICDAS without root caries. |
+| Tab groups | "Go over our groupings of items in tabs and review it." Done in section 2. |
+
+---
+
+## 2. Proposed tab layout
+
+The order follows the examination: history, then extraoral, soft tissues, teeth, periodontium, occlusion, imaging, questionnaires, close.
+- **New** marks a new tab.
+- **←** marks content that moves from another tab.
+
+| # | Tab (label) | Contents | Change |
+|---|---|---|---|
+| 0 | Začetek | as now | – |
+| 1 | Preiskovanec | demographics, examiner | – |
+| 2 | Anamneza | body measures, social, smoking, diabetes, systemic diseases + oncology flag, **allergies**, medication | allergies new |
+| 3 | **Stomatološka anamneza** (new) | **chief complaint, present illness, pain history** (status, intensity 0–10, quality, triggers, relief, duration), **previous dental treatment**, oral hygiene ← Anamneza, **diet / sugar**, **habits and parafunctions** (bruxism night/day ← Ohranjenost, nail biting, other), family history | splits the long Anamneza |
+| 4 | **Ekstraoralni pregled** (new) | **vital signs** (BP, pulse, temperature), face (shape, symmetry), **lymph nodes**, salivary glands, extraoral swelling/fistula, **TMJ** (sounds, pain, tenderness), **opening path** (straight / deviation / deflection, side), masticatory muscles, **jaw movements** (MIO, laterotrusion R/L, protrusion, retrusion) ← Trizmus, **trismus result** ← Trizmus | the trismus measures *are* the jaw-movement measures, so they join the TMJ |
+| 5 | **Ustna sluznica** (new) | lips, mucosa (structured lesion list by site), frenula, palate (torus), tongue, floor of mouth; **xerostomia + CODS + saliva flow + XI questionnaire** ← Kserostomija; soft-tissue flag ← Ohranjenost | CODS signs are mucosa and tongue signs |
+| 6 | VPI/GBI | as now, plus **Silness–Löe PI 0–3** and **IPMP / ISK** (interdental plaque and sulcus bleeding, % of sites) as components; the profile picks which | new indices |
+| 7 | Zalivke | as now | – |
+| 8 | ICDAS | full ICDAS (as now); **simplified mode** (caries yes/no, activity +/−); root caries; **caries risk** (low / medium / high, with new lesions in the last year and the diet answer from Stomatološka anamneza as inputs) | simplified mode, caries risk new |
+| 9 | Ohranjenost/anomalije | fracture, **erosion per surface (BEWE 0–3)** + abrasion, enamel defects / MIH, shape anomalies, position anomalies, crowding | erosion per surface new; vitality → Endodontija (Q-3); prosthetics → Protetika |
+| 10 | **Endodontija** (new) | **vitality** (yes/no, or cold ± / EPT value; the flag follows the tests) ← Ohranjenost, **percussion**, apical palpation, **root-filled tooth**, periapical lesion, **PAI 1–5**, **DMFT/KEP** chart and totals, endodontic diagnosis per tooth (Q-2) | |
+| 11 | **Parodontalni status** (renamed Globine) | probing chart: PD, recession/CAL, BOP, **suppuration**, mobility, furcation; summary, wound surface | suppuration new |
+| 12 | **Parodontalna diagnoza** (new, split from Globine) | **radiographic bone loss per tooth** (M/D, fraction, H/V; it fills the staging bone loss instead of manual entry), staging and grade, CPITN, **prognosis per tooth 1–4** | bone loss and prognosis new |
+| 13 | **Protetika** (new) | **Kennedy class** upper/lower + modifications (calculated from the tooth map, override allowed), **existing dentures** per jaw (type, age, retention, hygiene), edentulous ridge (mucosa, form, resorption), freeway space; inadequate prosthetics per tooth ← Ohranjenost | |
+| 14 | Okluzija | **Angle class per side** (molar and canine, half classes), **overjet / overbite** mm with categories, midline mm + side, **crossbite per tooth**, guidance, open/deep bite; **Huddart–Bodenham** grid (when a cleft is recorded, or chosen in the profile); functional diagnosis; dental age | big extension |
+| 15 | Onkologija | as now, shown from the Anamneza flag | – |
+| 16–19 | RTG, Telerentgen, Fotografije, 3D | as now; 3D head landmark set extended with the measurements from Žan's study that are missing (zygion, gl–me, gl–sn, philtrum and lip heights, eye widths, distances to a facial midline point, nasofrontal and mentolabial angles, asymmetry values; `docs/ORTHO_GAPS.md` 2.3) | 3D face measures new |
+| 20 | **Vprašalniki** (new, replaces the OHIP and FDI tabs) | sub-sections: OHIP-49, FDI, **CHASQ** (adolescent / parent; cleft or craniosynostosis wording; item 15 left out without either condition), **RS-14**; the Xerostomia Inventory stays on Ustna sluznica next to CODS | Jakob: "Questionnaires - should probably be its own tab, including OHIP etc." |
+| 21 | **Načrt zdravljenja** (new) | per-tooth treatment plan grid (hygiene phase, extraction, preventive, filling, endo, perio, fixed, removable, notes; legend codes from the SKUPNI / Parodonto protocols) | Jakob added it under Q-9 |
+| 22 | Opombe | as now | – |
+| 23 | Shrani | as now | – |
+
+**Why move Kserostomija/Trizmus again** (it was renamed yesterday): with TMJ and extraoral tabs added, the trismus measurements (MIO, laterotrusion, protrusion) duplicate the TMJ jaw-movement fields. Xerostomia signs (CODS) are mucosa and tongue findings. Keeping the old tab means two places for jaw opening. If Jakob prefers the current tab, the TMJ tab can read MIO from it instead. That is **Q-1**.
+
+**Tab bar.** Flat bar, filtered and ordered by the profile (Jakob, Q-6). About 23 tabs with everything on; most profiles show 8 to 12.
+
+---
+
+## 3. Links between tabs (how much can be two-way)
+
+**Tooth presence** is already two-way across VPI/GBI, ICDAS, probing and 3D (`setToothPresence`). New tabs join that list: Endodontija, Protetika and the HB grid read it and do not keep a separate copy.
+
+**DMFT / KEP ↔ ICDAS.**
+- **From ICDAS, computed:**
+  - D = a caries code at or above the threshold on any surface (Q-5: ICDAS ≥ 3 or ≥ 4).
+  - M = codes 97/98 with the loss cause "caries". Other causes are not M. The cause buttons already exist.
+  - F = restoration codes 3/4/5/6/8 (code 7 = failed or defective: D if caries is present, else F).
+- **Entered on the simplified chart (K / E / P per tooth, or caries yes/no):**
+  - "E" sets the tooth missing through `setToothPresence` (two-way, as now).
+  - "K" and "P" are stored as their own per-tooth field. They are **not** written into ICDAS surfaces, because that would invent surface codes the examiner never gave.
+  - When ICDAS data exist for a tooth, the simplified cell shows the derived value, locked, with "iz ICDAS".
+- So: two-way for presence, ICDAS → simple for caries and fillings, and the simple layer only where ICDAS is empty. That is **Q-4**.
+
+**Simplified caries** is the same chart as DMFT, so one component serves both. It sits on ICDAS as a mode (full / simplified), and the DMFT totals also show on Endodontija.
+
+**Periodontium ↔ ICDAS**, honestly limited:
+- presence (as now);
+- implants 90/91 switch probing off (as now);
+- tooth-loss cause feeds staging (as now).
+- New:
+  - root caries is offered only where recession > 0, or with a hint when recession is 0;
+  - ICDAS code 7 and a "previs" (overhang) appear as local prognostic factors next to the prognosis;
+  - root-filled and PAI from Endodontija appear in the prognosis factors.
+- Nothing in the periodontal chart can sensibly write back into ICDAS surface codes.
+
+**Bone loss → staging:** the per-tooth radiographic bone loss replaces the manual "največja izguba kosti % + zob" fields. Staging takes the worst tooth. Old sessions keep their manual value.
+
+**Kennedy** comes from the presence map:
+- implants and pontics (90–93) count as teeth for the class, with a note (to check, U-list);
+- third molars are ignored (Applegate rules);
+- the examiner can override, and the override is kept separately.
+
+**Vitality → Ohranjenost / report:** the old `nonVital` flag becomes derived ("avitalen" when a test is negative, or when the yes/no is "ne"). Old sessions keep their flag.
+
+---
+
+## 4. Profiles with component pickers
+
+### 4.1 Model
+- **Component registry** (`src/model/components.ts`), one entry per piece a user could hide:
+  - `{ id: "icdas.rootCaries", tab: "icdas", label: "Koreninski karies", required?: true, feeds?: [...] }`.
+  - The inventory found about 60 such pieces today. Each new tab registers its own from the start.
+- **Panels** wrap each component in `data-comp="<id>"`. One function, `applyProfile(panel, profile)`, sets `hidden`. No tab code changes beyond the wrappers.
+- **Report:** `REPORT_SECTIONS` becomes per component (`{ comp, build }`). The same map that orders the report also decides what is printed. **By default the report leaves out components the profile hides**; an option on Shrani, "natisni tudi skrite komponente", prints them as well when they hold data (Jakob, Q-8).
+- **Profile:** `{ id, name, preset?: true, tabs: TabId[] (order = shown order), hidden: CompId[], options: { icdasMode: "full" | "simple", plaqueIndex: "vpi" | …, hbVersion: … } }`.
+- **Dependency rules** in the registry, checked by the picker. These warn or block; they never silently break:
+  - at least one tooth-presence source stays visible;
+  - hiding BOP warns "FDI Q7 and CPITN code 1 will not fill in by themselves";
+  - hiding the Anamneza systemic-disease block warns that the Onkologija tab can then only be opened from the profile;
+  - Začetek, Preiskovanec and Shrani cannot be hidden.
+
+### 4.2 Storage
+- **On the device:**
+  - PWA: an IndexedDB `profiles` store, which needs a DB version bump.
+  - Excel add-in: there is no per-user store, so use `localStorage` in the add-in frame, with a fallback to the built-in default profile.
+- **Export and import** a profile as a small `.json` file, so a team can share one.
+- **Each session records the profile it was taken with:** profile id, name and hidden components, as columns `profile`, `profile_hidden` and the JSON backup.
+  - This matters for the data: an empty field must read as "not assessed in this profile", not "absent".
+  - The compiler and the dashboard get that distinction for free.
+
+### 4.3 Presets (read-only; "Podvoji" makes an editable copy)
+- **COMFORTage raziskava**: everything (today's set). This is the default.
+- **Splošni pregled**: anamnesis ×2, extraoral, mucosa, VPI/GBI, ICDAS simplified, Ohranjenost, perio status, notes.
+- **Parodontologija**: anamnesis ×2, VPI/GBI (+ IPMP/ISK later), perio status + diagnosis, RTG, FDI.
+- **Restorativa / Endodontija**: dental anamnesis with pain, Zalivke, ICDAS full, Ohranjenost, Endodontija, RTG.
+- **Protetika**: anamnesis, extraoral/TMJ, Protetika, Okluzija, perio status, OHIP.
+- **Ortodontija**: extraoral/TMJ, Okluzija (+ HB), Telerentgen, Fotografije, 3D.
+- **Onkologija (glava in vrat)**: anamnesis with the flag on, Onkologija, mucosa/xerostomia, extraoral/TMJ, ICDAS, RTG.
+- Each preset is a short list and easy to change after Jakob or colleagues review it (U-list).
+
+### 4.5 Who the profile belongs to, and password protection (Jakob, 2026-12-03; to think through before P16)
+
+Jakob: "the profiles you create should have the option for a name/surname/position etc. field. Maybe a password protection option. The password should then apply (if checked) to every file generated by the profile … this probably has to be thought through a bit more."
+
+**Identity fields** (optional): first name, surname, position (e.g. zobozdravnik, specializant, študent 6. letnik), institution / department.
+- They prefill "Izvajalec pregleda" on Preiskovanec and the report signature line, so they are not typed for every patient.
+- They are stored with the profile on the device, never in the profile's exported `.json` unless the user ticks it.
+
+**What a profile password could protect, and how strong each can be:**
+
+| File | Possible | Strength |
+|---|---|---|
+| `.dentx` bundle | yes, exists today | strong: AES-256-GCM, key from PBKDF2-SHA-256, 600,000 iterations (`pwa/bundle.ts`) |
+| Sessions autosaved on the device (IndexedDB) | yes: encrypt each saved row with the profile key; the profile is unlocked once when the app opens | strong (same scheme) |
+| PDF report | yes, through jsPDF's PDF encryption | **weak**: standard PDF password (RC4), opens in any PDF reader with the password, but easy to crack. Useful against casual viewing only. |
+| Excel workbook (add-in, and the PWA's `.xlsx`) | **no**: Office.js cannot set a file-open password; sheet protection is not encryption | – |
+
+**Problems to settle first:**
+1. **A forgotten password loses the files.** Proposal: envelope encryption.
+   - Each file gets its own random key.
+   - That key is stored inside the file twice, once locked by the profile password and once by a **recovery code** (24 characters, shown and printed once when the password is set).
+   - A forgotten password is then recoverable with the code. Without either, the file is gone, and the app must say so plainly when the password is set.
+2. **Changing the password.** With envelope encryption, a new password applies to new files only. Old files still open with the old password or the recovery code. Files already handed out cannot be re-locked. The file records which password generation and hint locked it, so the app can say "zaklenjeno s prejšnjim geslom profila X (namig: …)".
+3. **The research pipeline.**
+   - The compiler (`DentalCompiler.bas`, `dental_compiler.py`) reads plain `.xlsx` workbooks.
+   - Locked files cannot be compiled without first being opened in the app. Workbooks cannot be locked at all.
+   - Options:
+     - (a) the password protects the bundle, device storage and PDF, while workbooks stay plain for the study;
+     - (b) a **study / team key** as a second unlock for the coordinator, so a coordinator tool can open every bundle (same envelope, one more wrapped key).
+4. **Shared devices.** With several profiles on one tablet, each profile's autosaved sessions are visible only after that profile is unlocked. The patient list on Začetek shows only the unlocked profile's sessions.
+5. **The password itself is never stored.** Only a salted check value is kept, to verify it at unlock. The derived key is held in memory until the app is closed or locked (auto-lock after N minutes idle).
+
+**Jakob's answers (2026-12-03):** "good for all proposed", "Everything else password-wise seems good."
+- **The profile password locks** the `.dentx` bundle and the sessions saved on the device. **Workbooks stay plain** for the study pipeline.
+- **Envelope encryption with a recovery code: yes.** **A study / team key as a second unlock: yes.**
+- **PDF: not under the profile password.** Jakob: "the pdf should be under explicit optional lock in the final tab, with its own settable password - if you send it electronically to a patient, then you should be able to use a different password, that is unique to them".
+  - On Shrani: a "Zakleni PDF z geslom" checkbox, off by default, with its own password field (typed twice).
+  - The password is set per report, can be unique to each patient, and is never stored.
+  - It applies to the PDF made at that moment only.
+  - The app states that a PDF password is weaker than the bundle encryption: it keeps out casual readers, not a determined attacker.
+- **A password profile saves only as `.dentx`** (Jakob, 2026-12-03: "when a password is set for the profile, allow saving only in the .dentx format, which can be password locked").
+  - The plain workbook / `.xlsx` save and export are switched off for that profile, and the bundle is always encrypted.
+  - The PDF report stays available, with its own optional lock.
+  - Consequences:
+    - The study gets those patients' data through the **study key**: a coordinator step that opens the bundles and writes the workbook rows for the compiler. That step is still to build.
+    - The **Excel add-in** saves into the workbook by design, so it cannot offer password profiles. In the add-in, such a profile can be used only without its password, or not at all (to decide when P16 is built).
+- **Recovery code window** (Jakob: "make the popup an app lock, with confirm after close alert - so you have to click and then confirm to close").
+  - When the password is set, the code appears in a window that blocks the whole app, with "Natisni" and "Kopiraj".
+  - Closing takes two steps: "Zapri", then a confirmation "Ste kodo shranili? Brez nje in brez gesla datotek ni mogoče odpreti." with "Da, shranil(a) sem" / "Nazaj".
+  - It is built in-app, because the Office frame blocks the browser's `confirm()`. This is the same two-step pattern as the reset buttons.
+- **Auto-lock:** not answered. Default 15 minutes idle, settable in the profile.
+- **Technical note for building the PDF lock.**
+  - jsPDF (4.2.1, already used) can set a user password, but only on the pages it renders itself.
+  - When patient leaflets are appended (pdf-lib), the lock has to be the last step, on the merged file. pdf-lib cannot encrypt, and it drops any encryption it loads.
+  - So the build needs either an encrypting pdf-lib variant (e.g. the `@cantoo/pdf-lib` fork; licence to check) or a small encryption step of our own after the merge.
+  - To decide when P17 is built.
+
+### 4.6 Institutional logo on the report (Jakob, 2026-12-03)
+
+Jakob: "In the save/export part there should also be an option to upload a png or jpeg of an institutional logo to append to the results - the patient report pdf."
+
+- **On Shrani:** "Logotip ustanove (PNG ali JPEG)", with choose / replace / remove and a small preview.
+  - The file is checked by its first bytes (PNG / JPEG signature), not only its extension.
+  - It is scaled down on the device to at most 600 px on the long side, which keeps the PDF small.
+- **Where it prints:** top of the report header on the first page, left of the title, at most about 18 mm high, with the aspect ratio kept. Every page could also carry a small copy in the footer, if wanted (to confirm with Jakob when built).
+- **Storage:** kept on the device as the default for the next reports, not per patient. With profiles (P16) the logo belongs to the profile's institution fields and travels in the profile's exported `.json`. It is not written into the workbook or the patient's bundle.
+- **Excel add-in:** the logo also shows in the print view, since it is plain HTML.
+
+
+### 4.4 Student profile (last stage)
+- **Pick a protocol** (SKUPNI, Plombe, Endo, Parodonto, Snemna, Otroško). The protocol is a preset plus:
+  - a **required-field list**, shown as a progress check ("8 / 11 izpolnjeno"; missing fields marked);
+  - **tutorial steps**: a sequence of `{ target: data-comp or field selector, text }`.
+- **Tutorial on/off:** an overlay highlights the target, scrolls to it, shows the text, and has Naprej / Nazaj / Končaj. It is stored per profile.
+- **What the protocols need that the platform still lacks:**
+  - a per-tooth **treatment plan** grid (SKUPNI, Parodonto);
+  - a **work log** (date, tooth, service, supervisor);
+  - a **supervisor confirmation** flag. A typed "signature" has no legal weight, so it is only a flag.
+
+  These belong to the student stage and are listed there, not earlier.
+
+---
+
+## 5. Build order (slices)
+
+Each slice: model + Node test → tab → report section → workbook columns → headless phase → 320 px screenshot → checklist rows (letter per slice).
+
+| Slice | Content | Why here |
+|---|---|---|
+| P1 | **Component registry + `data-comp` wrappers + report per component.** Everything is still visible, no UI change. | Every later tab registers its components once instead of being retrofitted. |
+| P2 | **Tab regrouping** as approved in Q-1. New empty tabs, contents moved, old sessions load unchanged (data model does not move, only the panels). | Cheap once P1 exists; settles the layout before content is added. |
+| P3 | Anamneza: allergies; **Stomatološka anamneza**: chief complaint, present illness, pain history, previous treatment, diet, habits, family. | Most-used items, from 4 protocol families. |
+| P4 | **Ekstraoralni pregled**: vital signs, nodes, glands, face, TMJ, opening path, muscles, jaw movements. | |
+| P5 | **Okluzija**: Angle L/R + canine, OJ/OB categories, midline, crossbite per tooth, guidance; **HB grid** (mHB, version recorded, cleft side); dental age. Updated with Jakob's orthodontic checklist when it comes. | |
+| P6 | Teeth: **simplified caries / DMFT chart**, activity +/−, **BEWE per surface**. | Needed by P7. |
+| P7 | **Endodontija**: vitality tests, percussion, palpation, root-filled, periapical lesion, PAI, DMFT totals, endo diagnosis. | |
+| P8 | **Parodont** split: suppuration; per-tooth bone loss → staging; prognosis 1–4 with factor hints. | |
+| P9 | **Protetika**: Kennedy (computed + override), dentures, ridge, freeway space. | |
+| P10 | **Ustna sluznica**: structured lesion list. | |
+| P11 | **Plaque and bleeding indices**: Silness–Löe PI 0–3, IPMP, ISK as components of VPI/GBI. | |
+| P12 | **Caries risk** on ICDAS. | Uses P3 diet and P6 lesions. |
+| P13 | **Vprašalniki** tab: OHIP and FDI moved in; CHASQ (three variants, scoring and proration as in the team's workbook, V-03); RS-14 (V-04). | |
+| P14 | **Načrt zdravljenja**: per-tooth treatment plan grid. | Also needed by the student protocols. |
+| P15 | **3D face measurements** from Žan's study on the 3D tab. | |
+| P16 | **Profiles UI**: profile list, tab order (↑↓), component checkboxes with dependency warnings, presets, export/import, profile stamp in sessions; **identity fields** prefilling the examiner; **password protection** as settled in §4.5. | After all the clinical tabs (Jakob, Q-9). |
+| P17 | **Report structures** (the phase Jakob named): per-profile report layouts, built on the per-component map; **institutional logo** (§4.6) and the **optional PDF password** on Shrani (§4.5). | After the content exists. The logo and the PDF lock are small and independent, so they can move earlier if Jakob wants them sooner. |
+| P18 | **Student protocols + tutorial** (+ work log, supervisor confirmation). | Last, as agreed. |
+
+---
+
+## 6. Data-model notes
+
+- New data goes into new objects (`dentalHistory`, `extraoral`, `endo`, `perioDx`, `prostho`, `ortho`), never by renaming existing fields.
+  - Old sessions and workbooks keep loading.
+  - The codec matches columns by name, so new columns just append.
+- **The `_json` cell is at about 85 % of Excel's 32,767-character limit** (memory `excel-json-cell-limit`). The JSON backup is split over `_json` … `_json_6`, so per-tooth additions are fine. Still, per-tooth × per-surface data (BEWE, HB, endo tests) use compact cell formats like the existing ones.
+- Moving vitality and prosthetics between tabs does not move their data. Only the panel that edits them changes.
+
+---
+
+## 7. Jakob's answers (2026-12-03)
+
+| Q | Answer |
+|---|---|
+| Q-1 Regrouping | "Agreed": layout of section 2, trismus → Ekstraoralni pregled, xerostomia → Ustna sluznica. |
+| Q-2 Endo diagnosis | "Agreed": on Endodontija; pain history on Stomatološka anamneza. |
+| Q-3 Vitality | "Agreed on the move": Endodontija. |
+| Q-4 DMFT two-way | "DMFT agreed" (section 3). |
+| Q-5 D threshold | "On decay probably 3, but make a note to validate this with my clinician colleagues." → ICDAS ≥ 3, checklist V-01. |
+| Q-6 Tab bar | "Flat bar". |
+| Q-7 Questionnaires | "Questionnaires - should probably be its own tab, including OHIP etc." plus CHASQ (adolescent, parent, craniosynostosis edit, scoring workbook) and RS-14, from `Documents/Vprašalniki in drug psihološki material/`. "For now we can implement them as they are, but there will need to be some modifications (e.g. if a person without a cleft/craniosynostosis fills it in, the the last question is redundant etc.)" |
+| Q-8 Report vs profile | "Default hide, make option to print hidden ones also". |
+| Q-9 Profiles timing | "After all the clinical tabs". |
+| Not-yet-planned items | "Add all of these": Silness–Löe / IPMP / ISK, caries risk, treatment plan grid, 3D face measurements (P11–P15). |

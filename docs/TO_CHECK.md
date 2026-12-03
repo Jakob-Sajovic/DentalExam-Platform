@@ -8,6 +8,15 @@ Choices made while building that a clinician should confirm, and the technical l
 
 ## For the clinical team
 
+### Plan for new tabs and profiles (decided 2026-12-03, not built yet) — `docs/PLAN_profiles_and_tabs.md`
+
+| ID | Choice to confirm | Status |
+|---|---|---|
+| V-01 | DMFT/KEP: a tooth counts as **decayed (K)** from **ICDAS caries code ≥ 3** (localised enamel breakdown). Jakob: "probably 3, but make a note to validate this with my clinician colleagues." | Jakob OK |
+| V-02 | DMFT/KEP: **missing (E)** = ICDAS 97/98 with the loss cause "caries" only; **filled (P)** = restoration codes 3/4/5/6/8; code 7 (defective restoration) counts as K when caries is present, else P. | open |
+| V-03 | CHASQ scoring as in `CHASQ_vrednotenje.xlsx`: items 0–10 (10 = very satisfied); "značilnosti 1. vrste" = items 1–6, 8, 13, 15; "2. vrste" = items 7, 9–12, 14; missing answers prorated per group (sum ÷ answered share). Item 15 ("how noticeable is your cleft / craniosynostosis") is left out for a person without either condition and then counts as missing (prorated). Variants: adolescent, parent, craniosynostosis wording. Licence of CHASQ for use in the platform still to confirm. | open |
+| V-04 | RS-14 (Wagnild & Young, Slovenian translation by Selič, Miroševič, Klemenc Ketiš): 14 items 1–7, total 14–98. The form says permission was obtained for its use; confirm that this permission covers use inside the platform. Score bands, if shown, follow the RS-14 user guide (to check against the guide). | open |
+
 ### Tabs regrouped after the first hands-on test (2026-12-02)
 
 | ID | What the app does now | Status |
