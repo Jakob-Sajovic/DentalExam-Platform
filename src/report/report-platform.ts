@@ -56,6 +56,7 @@ import { RESTORATION_BRUSHES, SURFACE_ABBR, summarizeRestorations } from "../mod
 import { computePerioWound } from "../model/perio-wound";
 import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summary";
 import { computeCpitn, CpitnResult, CPITN_SEXTANTS } from "../model/cpitn";
+import { SHOW_ALL, ShowComp } from "../model/components";
 import {
   SCAN_KINDS,
   SCAN_KIND_LABELS,
@@ -99,16 +100,19 @@ export function buildDemographicsMeta(s: ExaminationSession): string {
 // ── Anamnesis ─────────────────────────────────────────────────────
 
 /** Filled items only; "" when nothing was entered. */
-export function buildAnamnesisSection(s: ExaminationSession): string {
+export function buildAnamnesisSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const a = normalizeAnamnesis(s.anamnesis);
   if (!hasAnamnesis(a)) return "";
   const rows: [string, string][] = [];
   const short = (v: number) => (Number.isInteger(v) ? String(v) : num(v));
   const src = (v: keyof typeof MEASURE_SOURCE_LABELS | null) => (v ? ` (${MEASURE_SOURCE_LABELS[v]})` : "");
+  if (show("bodyMeasures")) {
   if (a.heightCm !== null) rows.push(["Telesna višina", `${short(a.heightCm)} cm${src(a.heightSource)}`]);
   if (a.weightKg !== null) rows.push(["Telesna masa", `${short(a.weightKg)} kg${src(a.weightSource)}`]);
   const bmi = computeBmi(a);
   if (bmi !== null) rows.push(["ITM (BMI)", `${num(bmi)} kg/m² — ${bmiBand(bmi)}`]);
+  }
+  if (show("social")) {
   if (a.education) {
     const level = KLASIUS_LEVELS.find((l) => l.level === klasiusLevel(a.education));
     rows.push(["Izobrazba", `${klasiusLabel(a.education)} (raven ${level?.level})`]);
@@ -117,27 +121,31 @@ export function buildAnamnesisSection(s: ExaminationSession): string {
     rows.push(["Zaposlitev", [a.occupationStatus ? OCCUPATION_LABELS[a.occupationStatus] : "", a.occupation].filter(Boolean).join(" — ")]);
   }
   if (a.maritalStatus) rows.push(["Zakonski stan", MARITAL_LABELS[a.maritalStatus]]);
-  if (a.smoking) {
+  }
+  if (show("smoking") && a.smoking) {
     const parts = [SMOKING_LABELS[a.smoking]];
     if (a.cigarettesPerDay !== null) parts.push(`${num(a.cigarettesPerDay, 0)} cigaret na dan${a.smoking === "former" ? " (prej)" : ""}`);
     if (a.smokingYears !== null) parts.push(`${num(a.smokingYears, 0)} let kajenja`);
     if (a.yearsSinceQuit !== null) parts.push(`prenehal/-a pred ${short(a.yearsSinceQuit)} leti`);
     rows.push(["Kajenje", parts.join(", ")]);
   }
-  if (a.diabetes !== null) {
+  if (show("diabetes") && a.diabetes !== null) {
     const parts = [a.diabetes ? "Da" : "Ne"];
     if (a.diabetesType) parts.push(DIABETES_TYPE_LABELS[a.diabetesType]);
     if (a.diabetesControlled !== null) parts.push(a.diabetesControlled ? "urejena" : "neurejena");
     if (a.hba1cPct !== null) parts.push(`HbA1c ${num(a.hba1cPct)} %${a.hba1cDate ? ` (${a.hba1cDate})` : ""}`);
     rows.push(["Sladkorna bolezen", parts.join(", ")]);
   }
-  if (a.glucoseEverMeasured !== null) rows.push(["Krvni sladkor kdaj izmerjen", a.glucoseEverMeasured ? "Da" : "Ne"]);
+  if (show("diabetes") && a.glucoseEverMeasured !== null) rows.push(["Krvni sladkor kdaj izmerjen", a.glucoseEverMeasured ? "Da" : "Ne"]);
+  if (show("systemic")) {
   const yes = SYSTEMIC_CONDITIONS.filter((c) => a.conditions[c] === true).map((c) => SYSTEMIC_LABELS[c]);
   const no = SYSTEMIC_CONDITIONS.filter((c) => a.conditions[c] === false).map((c) => SYSTEMIC_LABELS[c].toLowerCase());
   if (yes.length) rows.push(["Sistemske bolezni", yes.join(", ")]);
   if (no.length) rows.push([yes.length ? "Zanika" : "Sistemske bolezni", no.length === SYSTEMIC_CONDITIONS.length ? "Ne (nobene od naštetih)" : `Ne: ${no.join(", ")}`]);
   if (a.pregnant !== null) rows.push(["Nosečnost", a.pregnant ? "Da" : "Ne"]);
   if (a.otherDiseases.trim()) rows.push(["Druge bolezni", a.otherDiseases.trim()]);
+  }
+  if (show("medication")) {
   if (a.medications !== null) {
     rows.push(["Zdravila", a.medications ? `Da${a.medicationCount !== null ? `, število: ${short(a.medicationCount)}` : ""}` : "Ne"]);
     const classes = MEDICATION_CLASSES.filter((c) => a.medicationClasses[c]);
@@ -147,6 +155,8 @@ export function buildAnamnesisSection(s: ExaminationSession): string {
     if (a.medicationNames.trim()) rows.push(["Imena in odmerki", a.medicationNames.trim()]);
   }
   if (a.medicationNotes.trim()) rows.push(["Opombe o zdravilih", a.medicationNotes.trim()]);
+  }
+  if (show("hygiene")) {
   if (a.brushingPerDay !== null) rows.push(["Umivanje zob", `${short(a.brushingPerDay)}x na dan`]);
   if (a.fluorideToothpaste) rows.push(["Zobna pasta s fluoridom", FLUORIDE_LABELS[a.fluorideToothpaste]]);
   if (a.mouthwash) rows.push(["Ustna voda", FREQUENCY_LABELS[a.mouthwash]]);
@@ -158,6 +168,8 @@ export function buildAnamnesisSection(s: ExaminationSession): string {
   if (a.periodontistBefore !== null) rows.push(["Že zdravljen/-a pri parodontologu", a.periodontistBefore ? "Da" : "Ne"]);
   if (a.gpVisitsPerYear !== null) rows.push(["Obiski družinskega zdravnika", `${short(a.gpVisitsPerYear)}x na leto`]);
   if (a.complaintYears !== null) rows.push(["Trajanje težav", `${short(a.complaintYears)} let`]);
+  }
+  if (!rows.length) return "";
   return `
   <section class="section">
     <h2>Anamneza</h2>
@@ -221,7 +233,7 @@ export function buildWoundSection(s: ExaminationSession): string {
 
 // ── Periodontal summaries ─────────────────────────────────────────
 
-export function buildPerioSummarySection(s: ExaminationSession): string {
+export function buildPerioSummarySection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const p = computePerioSummary(s);
   const f = p.furcation;
   const marked = (x: ToothShare | null) => !!x && x.teeth > 0;
@@ -286,7 +298,7 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
     ${lossLine}
     ${furc}
     ${apiSbi}
-    ${buildCpitnBlock(s)}
+    ${show("cpitn") ? buildCpitnBlock(s) : ""}
     <p class="report-note">Zobje: ${p.teethPresent} prisotnih${t28}. Mesta na manjkajočih zobeh in vsadkih niso šteta.</p>
   </section>`;
 }
@@ -296,7 +308,7 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
 const row2 = (k: string, v: string) => `<tr><td class="surface-label-cell">${k}</td><td>${v}</td></tr>`;
 
 /** Ohranjenost/anomalije: tooth findings and the per-patient findings. */
-export function buildPreservationSection(s: ExaminationSession): string {
+export function buildPreservationSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const f = normalizeFindings(s.findings);
   const x = summarizeFindings(s);
   const c7 = code7Teeth(s);
@@ -304,12 +316,13 @@ export function buildPreservationSection(s: ExaminationSession): string {
   const anyFlag = PATIENT_FLAGS.some((k) => f.flags[k] !== null) || !!f.softTissueText.trim();
   if (!Object.keys(f.teeth).length && !anyFlag && !c7.length) return "";
   const teeth = (ts: number[]) => (ts.length ? `<strong>${ts.length}</strong> (${ts.join(", ")})` : "0");
-  const toothLines =
+  const toothLines = !show("toothFindings") ? "" :
     x.fracture.length || x.nonVital.length || x.inadequateProsthetic.length || x.wearRecorded
       ? `<p class="score">Fraktura: ${teeth(x.fracture)} · avitalni zobje: ${teeth(x.nonVital)} · neustrezna protetika: ${teeth(x.inadequateProsthetic)}</p>
     ${x.wearRecorded ? `<p class="score">Obraba (0–3): ocenjenih ${x.wearRecorded} zob · stopnja 1: ${teeth(x.wear[1])} · stopnja 2: ${teeth(x.wear[2])} · stopnja 3: ${teeth(x.wear[3])}</p>` : ""}`
       : "";
   const rows: string[] = [];
+  if (show("patientFindings")) {
   if (eff !== null)
     rows.push(row2(PATIENT_FLAG_LABELS.inadequateFillings, `${eff ? "da" : "ne"}${
       f.flags.inadequateFillings === null ? " (iz ICDAS kode 7)" : ""}${c7.length ? ` · koda 7: ${c7.join(", ")}` : ""}`));
@@ -319,6 +332,8 @@ export function buildPreservationSection(s: ExaminationSession): string {
     rows.push(row2(PATIENT_FLAG_LABELS[k], `${f.flags[k] ? "da" : "ne"}${extra}`));
   }
   if (f.flags.softTissue === null && f.softTissueText.trim()) rows.push(row2(PATIENT_FLAG_LABELS.softTissue, esc(f.softTissueText.trim())));
+  }
+  if (!toothLines && !rows.length) return "";
   return `
   <section class="section">
     <h2>Ohranjenost zob in anomalije</h2>
@@ -347,7 +362,7 @@ export function buildOcclusionSection(s: ExaminationSession): string {
 }
 
 /** Kserostomija/Trizmus. */
-export function buildOralFunctionSection(s: ExaminationSession): string {
+export function buildOralFunctionSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const f = normalizeFindings(s.findings);
   if (!hasOralFunction(f)) return "";
   const rows: string[] = [];
@@ -359,10 +374,11 @@ export function buildOralFunctionSection(s: ExaminationSession): string {
     tr.lateralLMm !== null ? `levo ${num(tr.lateralLMm)} mm` : "",
     tr.painOnOpening !== null ? `bolečina ob odpiranju: ${tr.painOnOpening ? "da" : "ne"}` : "",
   ].filter(Boolean).join(" · ");
-  if (t.band) {
+  if (!show("trismus")) { /* trismus hidden */ } else if (t.band) {
     rows.push(row2("Trizmus", `${TRISMUS_BAND_LABELS[t.band]} (${
       t.basis === "mio" ? `MIO ${num(tr.mioMm as number)} mm` : `test treh prstov: ${tr.fingers === 0 ? "< 1" : tr.fingers}, približno`})${extra ? ` · ${extra}` : ""}`));
   } else if (extra) rows.push(row2("Gibljivost čeljusti", extra));
+  if (show("xerostomia")) {
   if (xe.dryMouth !== null || xe.severity !== null)
     rows.push(row2("Občutek suhih ust", `${xe.dryMouth === null ? "–" : xe.dryMouth ? "da" : "ne"}${xe.severity !== null ? ` · izrazitost ${xe.severity}/10` : ""}`));
   const sc = codsScore(xe);
@@ -377,6 +393,7 @@ export function buildOralFunctionSection(s: ExaminationSession): string {
     ].filter(Boolean).join(" · ")));
   const xt = xiTotal(xe);
   if (xiAnswered(xe)) rows.push(row2("Vprašalnik o kserostomiji (XI)", xt !== null ? `${xt} (11–55)` : `odgovorjenih ${xiAnswered(xe)} od 11`));
+  }
   if (!rows.length) return "";
   return `
   <section class="section">

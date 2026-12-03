@@ -72,7 +72,7 @@ export class RadiographsTabController implements TabController {
   init(panel: HTMLElement): void {
     this.panel = panel;
     panel.innerHTML = `
-      <div class="tab-content-inner">
+      <div class="tab-content-inner" data-comp="radiographs">
         <h2>Rentgenske slike</h2>
         <div class="tab-toolbar" id="rtg-toolbar"></div>
 

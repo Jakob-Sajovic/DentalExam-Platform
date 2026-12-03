@@ -60,6 +60,7 @@ export class ICDASTabController implements TabController {
         <div class="tab-toolbar">
           <button class="btn btn-danger-outline btn-sm" id="icdas-reset-btn">Ponastavi ICDAS</button>
         </div>
+        <div data-comp="icdas">
         <p class="icdas-help-text">
           Kliknite na zob za vnos kod restavracij in kariesa.
           Vsak zob ima 5 površin (M, D, V, O, Ok) z dvema kodama.
@@ -67,7 +68,8 @@ export class ICDASTabController implements TabController {
         <div id="icdas-from-fillings" class="form-hint"></div>
         <div id="icdas-chart"></div>
         <div id="icdas-detail"></div>
-        <div id="icdas-root-caries-section" style="margin-top:24px;">
+        </div>
+        <div id="icdas-root-caries-section" data-comp="rootCaries" style="margin-top:24px;">
           <h2>Koreninski karies</h2>
           <p class="icdas-help-text">
             Ocena koreninskega kariesa na zobeh (6 mest na zob). Samo za zobje brez posebnega primera.

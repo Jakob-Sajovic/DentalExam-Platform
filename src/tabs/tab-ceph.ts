@@ -113,7 +113,7 @@ export class CephTabController implements TabController {
   init(panel: HTMLElement): void {
     this.panel = panel;
     panel.innerHTML = `
-      <div class="tab-content-inner">
+      <div class="tab-content-inner" data-comp="ceph">
         <h2>Telerentgen — stranski kefalogram</h2>
         <p class="icdas-help-text">Naložite sliko (JPG ali PNG), na ravnilu označite dve točki in vpišite njuno razdaljo,
           nato tapnite točke po Steinerju. Kote program izračuna brez kalibracije, razdalje v mm le s kalibracijo.</p>

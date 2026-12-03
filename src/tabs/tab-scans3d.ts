@@ -174,7 +174,7 @@ export class Scans3DTabController implements TabController {
   init(panel: HTMLElement): void {
     this.panel = panel;
     panel.innerHTML = `
-      <div class="tab-content-inner s3-tab">
+      <div class="tab-content-inner s3-tab" data-comp="scans3d">
         <h2>3D skeni</h2>
         <div class="s3-kind-bar" id="s3-kind-bar"></div>
         <div class="s3-list-bar" id="s3-list-bar" hidden></div>

@@ -114,6 +114,7 @@ export class AnamnesisTabController implements TabController {
         <h2>Anamneza</h2>
         <p class="form-hint">Oznaka <span class="anam-src">P</span> pomeni podatek, ki ga navede preiskovanec.</p>
 
+        <section data-comp="bodyMeasures">
         <h3 class="anam-heading">Telesne mere</h3>
         <div class="demo-grid">
           ${num("anam-height", "heightCm", "Telesna višina (cm)", 'min="40" max="250" step="0.5"')}
@@ -123,6 +124,8 @@ export class AnamnesisTabController implements TabController {
         </div>
         <div id="anam-bmi" class="perio-wound-bar"></div>
 
+        </section>
+        <section data-comp="social">
         <h3 class="anam-heading">Socialni podatki</h3>
         <div class="demo-grid">
           ${sel("anam-education", "education", "Izobrazba (KLASIUS-SRV)", EDUCATION_OPTIONS)}
@@ -132,6 +135,8 @@ export class AnamnesisTabController implements TabController {
             <input type="text" id="anam-occupation" class="form-input" placeholder="npr. medicinska sestra" autocomplete="off" /></div>
         </div>
 
+        </section>
+        <section data-comp="smoking">
         <h3 class="anam-heading">Kajenje</h3>
         <div class="demo-grid">
           ${sel("anam-smoking", "smoking", "Kajenje", options(SMOKING_LABELS))}
@@ -140,6 +145,8 @@ export class AnamnesisTabController implements TabController {
           ${num("anam-quit-years", "yearsSinceQuit", "Let od prenehanja", 'min="0" max="90" step="0.5"')}
         </div>
 
+        </section>
+        <section data-comp="diabetes">
         <h3 class="anam-heading">Sladkorna bolezen</h3>
         <div class="demo-grid">
           ${sel("anam-diabetes", "diabetes", "Sladkorna bolezen", options(YES_NO))}
@@ -151,6 +158,8 @@ export class AnamnesisTabController implements TabController {
           ${sel("anam-glucose", "glucoseEverMeasured", "Si je kdaj izmeril/-a krvni sladkor", options(YES_NO))}
         </div>
 
+        </section>
+        <section data-comp="systemic">
         <h3 class="anam-heading">Druge sistemske bolezni <span class="anam-src" title="Navede preiskovanec">P</span></h3>
         <div id="anam-conditions">
           ${SYSTEMIC_CONDITIONS.map((c) => ynRow("data-cond", c, SYSTEMIC_LABELS[c])).join("")}
@@ -164,6 +173,8 @@ export class AnamnesisTabController implements TabController {
         <div class="form-group" style="margin-top:12px;">${label("anam-other-diseases", "otherDiseases", "Druge bolezni", "(opis)")}
           <input type="text" id="anam-other-diseases" class="form-input" autocomplete="off" /></div>
 
+        </section>
+        <section data-comp="medication">
         <h3 class="anam-heading">Zdravila</h3>
         <div class="demo-grid">
           ${sel("anam-meds", "medications", "Jemlje zdravila", options(YES_NO))}
@@ -181,6 +192,8 @@ export class AnamnesisTabController implements TabController {
         <div class="form-group">${label("anam-meds-notes", "medicationNotes", "Opombe o zdravilih")}
           <textarea id="anam-meds-notes" class="form-input" rows="2"></textarea></div>
 
+        </section>
+        <section data-comp="hygiene">
         <h3 class="anam-heading">Ustna higiena in oskrba</h3>
         <div class="demo-grid">
           ${num("anam-brushing", "brushingPerDay", "Umivanje zob na dan", 'min="0" max="5" step="1"')}
@@ -196,6 +209,8 @@ export class AnamnesisTabController implements TabController {
           ${num("anam-gp", "gpVisitsPerYear", "Obiski družinskega zdravnika na leto", 'min="0" max="52" step="0.5"')}
           ${num("anam-complaints", "complaintYears", "Trajanje težav (let)", 'min="0" max="90" step="0.5"')}
         </div>
+
+        </section>
 
         <div id="anam-fdi" class="perio-summary-box"></div>
         <p class="tab-help-footer">

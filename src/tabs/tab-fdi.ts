@@ -88,7 +88,7 @@ export class FdiTabController implements TabController {
   init(panel: HTMLElement): void {
     this.panel = panel;
     panel.innerHTML = `
-      <div class="tab-content-inner">
+      <div class="tab-content-inner" data-comp="fdi">
         <h2>FDI vprašalnik</h2>
         <div class="tab-toolbar">
           <button class="btn btn-primary btn-sm" id="fdi-autocalc-btn">Samodejni izračun</button>

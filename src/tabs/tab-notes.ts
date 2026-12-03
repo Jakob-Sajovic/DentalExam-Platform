@@ -32,6 +32,7 @@ export class NotesTabController implements TabController {
     this.panel = panel;
     const materials = this.files
       ? `
+        <section data-comp="materials">
         <h3 class="anam-heading">Gradiva za pacienta</h3>
         <p class="icdas-help-text">Izbrana gradiva (npr. nega zobne proteze) se priložijo na konec PDF poročila, v izbranem vrstnem redu.</p>
         <div id="mat-library" class="mat-library">${
@@ -42,11 +43,13 @@ export class NotesTabController implements TabController {
         <label class="btn btn-secondary mat-upload-btn">📎 Dodaj gradivo (PDF)
           <input type="file" id="mat-upload" accept="application/pdf,.pdf" hidden /></label>
         <div id="mat-status" class="form-hint"></div>
-        <div id="mat-list" class="mat-list"></div>`
+        <div id="mat-list" class="mat-list"></div>
+        </section>`
       : "";
     panel.innerHTML = `
       <div class="tab-content-inner">
         <h2>Opombe</h2>
+        <section data-comp="notes">
         <div class="tab-toolbar">
           <button class="btn btn-danger-outline btn-sm" id="notes-reset-btn">Ponastavi opombe</button>
         </div>
@@ -60,6 +63,7 @@ export class NotesTabController implements TabController {
           <textarea id="notes-qualitative" class="form-textarea" rows="6"
             placeholder="Kvalitativne opombe, vedenje preiskovanca ..."></textarea>
         </div>
+        </section>
         ${materials}
         <p class="tab-help-footer">
           Vnesite diagnostične in kvalitativne opombe o pregledu. Besedilo se samodejno shrani ob prehodu na drug zavihek.

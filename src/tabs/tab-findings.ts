@@ -63,22 +63,27 @@ export class FindingsTabController implements TabController {
     const parts: Record<FindingsPart, string> = {
       preservation: `
         <h2>Ohranjenost zob in anomalije</h2>
+        <section data-comp="toothFindings">
         <h3 class="anam-heading find-first-heading">Zobje</h3>
         <p class="icdas-help-text">Tapnite zob in označite frakturo, avitalnost, obrabo (0–3) ali neustrezno protetiko.
           Oznake na zobu: F fraktura, A avitalen, P protetika, O1–O3 obraba. Manjkajoči zob ima lahko le oznako protetike (vsadek, mostovni člen).</p>
         <div id="find-chart"></div>
         <div id="find-detail"></div>
         <div id="find-summary" class="perio-summary-box"></div>
+        </section>
 
+        <section data-comp="patientFindings">
         <h3 class="anam-heading">Ugotovitve</h3>
         ${yn("inadequateFillings")}
         <div id="find-code7" class="form-hint find-hint"></div>
         ${PATIENT_FLAGS.filter((f) => f !== "inadequateFillings" && f !== "softTissue").map(yn).join("")}
         ${yn("softTissue")}
         <div class="form-group"><label class="form-label" for="find-soft-text">Opis patologije mehkih tkiv</label>
-          <textarea id="find-soft-text" class="form-input" rows="2"></textarea></div>`,
+          <textarea id="find-soft-text" class="form-input" rows="2"></textarea></div>
+        </section>`,
       occlusion: `
         <h2>Okluzija</h2>
+        <section data-comp="occlusion">
         <div class="staging-final-row find-angle-row"><span class="anam-yn-label">Angle</span>
           ${ANGLE_CLASSES.map((a) => `<button type="button" class="fdi-option-btn" data-angle="${a}">${ANGLE_LABELS[a]}</button>`).join("")}</div>
         <div class="demo-grid">
@@ -89,9 +94,11 @@ export class FindingsTabController implements TabController {
         </div>
         <div id="find-3d" class="perio-wound-note"></div>
         <div class="form-group"><label class="form-label" for="find-functional">Funkcijska diagnoza</label>
-          <textarea id="find-functional" class="form-input" rows="2"></textarea></div>`,
+          <textarea id="find-functional" class="form-input" rows="2"></textarea></div>
+        </section>`,
       "oral-function": `
         <h2>Kserostomija in trizmus</h2>
+        <section data-comp="trismus">
         <h3 class="anam-heading find-first-heading">Trizmus</h3>
         <div class="demo-grid">
           ${numInput("tr-mio", "Največje odpiranje (MIO, mm)", 'min="0" max="80" step="0.5"', "med sekalci")}
@@ -105,7 +112,9 @@ export class FindingsTabController implements TabController {
           <button type="button" class="fdi-option-btn" data-tpain="1">Da</button>
           <button type="button" class="fdi-option-btn" data-tpain="0">Ne</button></div>
         <div id="tr-result" class="perio-wound-bar"></div>
+        </section>
 
+        <section data-comp="xerostomia">
         <h3 class="anam-heading">Kserostomija</h3>
         <div class="anam-yn-row"><span class="anam-yn-label">Občutek suhih ust <span class="anam-src" title="Navede preiskovanec">P</span></span>
           <button type="button" class="fdi-option-btn" data-xdry="1">Da</button>
@@ -131,7 +140,8 @@ export class FindingsTabController implements TabController {
             XI_ANSWERS.map((a, j) => `<button type="button" class="fdi-option-btn" data-xi="${i}" data-val="${j + 1}" title="${a}">${j + 1}</button>`).join("")
           }</div></div>`).join("")}
           <div id="xe-xi-result" class="perio-wound-bar"></div>
-        </div>`,
+        </div>
+        </section>`,
     };
     panel.innerHTML = `
       <div class="tab-content-inner">${parts[this.part]}

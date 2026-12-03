@@ -112,7 +112,7 @@ export class PhotosTabController implements TabController {
     this.panel = panel;
     const groups: PhotoGroup[] = ["face", "intra", "extra"];
     panel.innerHTML = `
-      <div class="tab-content-inner">
+      <div class="tab-content-inner" data-comp="photos">
         <h2>Fotografije</h2>
         <p class="icdas-help-text">Izberite mesto v naboru, naložite fotografijo (JPG ali PNG) in dodajte meritve. Kote in razmerja
           program izračuna brez merila; razdalje v mm le, če na fotografiji označite ravnilo ali predmet znane velikosti.</p>

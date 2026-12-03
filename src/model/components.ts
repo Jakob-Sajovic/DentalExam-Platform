@@ -1,0 +1,111 @@
+/**
+ * Components: the pieces of a tab a profile can hide (plan P1,
+ * docs/PLAN_profiles_and_tabs.md §4). Every component has one element
+ * `[data-comp="<id>"]` in its tab's panel and is named by the report map
+ * (REPORT_SECTIONS), so hiding it hides both the entry and the report part.
+ *
+ * Ids do not carry the tab: a component keeps its id when it moves to another
+ * tab, so saved profiles stay valid. A tab with one component uses the tab's
+ * own name for it.
+ *
+ * Pure module: no DOM.
+ */
+
+import { TABS, TabId } from "./constants";
+
+export type CompId =
+  | "bodyMeasures" | "social" | "smoking" | "diabetes" | "systemic" | "medication" | "hygiene"
+  | "vpi" | "gbi"
+  | "fillings"
+  | "icdas" | "rootCaries"
+  | "probing" | "perioWound" | "perioSummary" | "staging" | "furcation" | "cpitn"
+  | "toothFindings" | "patientFindings"
+  | "occlusion"
+  | "trismus" | "xerostomia"
+  | "oncology"
+  | "radiographs" | "ceph" | "photos" | "scans3d"
+  | "notes" | "materials"
+  | "ohip" | "fdi";
+
+export interface ComponentDef {
+  id: CompId;
+  tab: TabId;
+  /** Slovenian, as in the picker. */
+  label: string;
+  /** Marks teeth missing (shared tooth presence); a profile keeps at least one of these. */
+  presence?: true;
+  /** What stops working by itself when the component is hidden (picker warning, Slovenian). */
+  hiddenEffect?: string;
+}
+
+export const COMPONENTS: ComponentDef[] = [
+  { id: "bodyMeasures", tab: "anamnesis", label: "Telesne mere" },
+  { id: "social", tab: "anamnesis", label: "Socialni podatki" },
+  { id: "smoking", tab: "anamnesis", label: "Kajenje", hiddenEffect: "Vprašanje 3 vprašalnika FDI in stopnja parodontitisa ne dobita podatka o kajenju." },
+  { id: "diabetes", tab: "anamnesis", label: "Sladkorna bolezen", hiddenEffect: "Vprašanje 4 vprašalnika FDI in stopnja parodontitisa ne dobita podatka o sladkorni bolezni." },
+  { id: "systemic", tab: "anamnesis", label: "Sistemske bolezni", hiddenEffect: "Oznaka »onkološki bolnik« je na tem delu; brez nje se zavihek Onkologija ne prikaže." },
+  { id: "medication", tab: "anamnesis", label: "Zdravila", hiddenEffect: "Tveganje za MRONJ na zavihku Onkologija se ne prebere iz zdravil." },
+  { id: "hygiene", tab: "anamnesis", label: "Ustna higiena in oskrba" },
+  { id: "vpi", tab: "plaque-bleeding", label: "Plak (VPI)", presence: true, hiddenEffect: "Vprašanje 6 vprašalnika FDI in prirejeni CPITN se ne izračunata sama." },
+  { id: "gbi", tab: "plaque-bleeding", label: "Krvavitev (GBI)", presence: true },
+  { id: "fillings", tab: "fillings", label: "Zalivke" },
+  { id: "icdas", tab: "icdas", label: "ICDAS ocena", presence: true, hiddenEffect: "Vzrok izgube zob (vprašanje 5 FDI, stadij) in predlog »neustrezne zalivke« iz kode 7 se ne vnašata." },
+  { id: "rootCaries", tab: "icdas", label: "Koreninski karies" },
+  { id: "probing", tab: "probing", label: "Globine, recesija, BOP, majavost", presence: true, hiddenEffect: "Stadij, CPITN, parodontalni povzetek in vprašanji 7 in 8 FDI nimajo podatkov." },
+  { id: "perioWound", tab: "probing", label: "Parodontalna rana" },
+  { id: "perioSummary", tab: "probing", label: "Parodontalni povzetek" },
+  { id: "staging", tab: "probing", label: "Stadij in stopnja parodontitisa" },
+  { id: "furcation", tab: "probing", label: "Prizadetost razcepišč", hiddenEffect: "Predlog stadija ne upošteva razcepišč." },
+  { id: "cpitn", tab: "probing", label: "CPITN" },
+  { id: "toothFindings", tab: "preservation", label: "Zobje (fraktura, avitalnost, obraba, protetika)" },
+  { id: "patientFindings", tab: "preservation", label: "Ugotovitve" },
+  { id: "occlusion", tab: "occlusion", label: "Okluzija" },
+  { id: "trismus", tab: "oral-function", label: "Trizmus" },
+  { id: "xerostomia", tab: "oral-function", label: "Kserostomija" },
+  { id: "oncology", tab: "oncology", label: "Onkologija" },
+  { id: "radiographs", tab: "radiographs", label: "Rentgenske slike" },
+  { id: "ceph", tab: "ceph", label: "Telerentgen" },
+  { id: "photos", tab: "photos", label: "Fotografije" },
+  { id: "scans3d", tab: "scans3d", label: "3D skeni", presence: true, hiddenEffect: "Namigi za griz na zavihku Okluzija in merilo fotografij iz 3D ne delujejo." },
+  { id: "notes", tab: "notes", label: "Opombe" },
+  { id: "materials", tab: "notes", label: "Gradiva za pacienta" },
+  { id: "ohip", tab: "ohip", label: "OHIP-49" },
+  { id: "fdi", tab: "fdi", label: "FDI vprašalnik" },
+];
+
+/** Tabs a profile can never hide: the start screen, the patient header and saving. */
+export const REQUIRED_TABS: readonly TabId[] = ["landing", "patient", "save-report"];
+
+export function componentDef(id: CompId): ComponentDef | undefined {
+  return COMPONENTS.find((c) => c.id === id);
+}
+
+export function componentsOfTab(tab: TabId): ComponentDef[] {
+  return COMPONENTS.filter((c) => c.tab === tab);
+}
+
+/** A predicate for the report and the panels: is this component shown? */
+export type ShowComp = (id: CompId) => boolean;
+
+export const SHOW_ALL: ShowComp = () => true;
+
+export function showFrom(hidden: Iterable<CompId> | null | undefined): ShowComp {
+  const h = new Set(hidden || []);
+  return h.size ? (id) => !h.has(id) : SHOW_ALL;
+}
+
+/**
+ * Problems with a set of hidden components, for the picker (P16): blocking
+ * ones (no way left to mark a missing tooth) and warnings (what stops filling
+ * itself in).
+ */
+export function checkHidden(hidden: Iterable<CompId>, hiddenTabs: Iterable<TabId> = []): { blocking: string[]; warnings: string[] } {
+  const h = new Set(hidden);
+  const ht = new Set(hiddenTabs);
+  const off = (c: ComponentDef) => h.has(c.id) || ht.has(c.tab);
+  const blocking: string[] = [];
+  if (COMPONENTS.filter((c) => c.presence).every(off)) blocking.push("Vsaj en del, na katerem se označi manjkajoč zob (VPI/GBI, ICDAS, Globine ali 3D), mora ostati prikazan.");
+  for (const t of REQUIRED_TABS) if (ht.has(t)) blocking.push(`Zavihka »${TABS.find((x) => x.id === t)?.label ?? t}« ni mogoče skriti.`);
+  const warnings = COMPONENTS.filter((c) => off(c) && c.hiddenEffect).map((c) => `${c.label}: ${c.hiddenEffect}`);
+  return { blocking, warnings };
+}

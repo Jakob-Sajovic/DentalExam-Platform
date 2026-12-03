@@ -72,7 +72,7 @@ export class OncologyTabController implements TabController {
     const diag = section("diagnosis");
     const tnm = diag.filter((f) => ["tnmPrefix", "t", "n", "m", "tnmEdition"].indexOf(f.key) >= 0);
     panel.innerHTML = `
-      <div class="tab-content-inner">
+      <div class="tab-content-inner" data-comp="oncology">
         <h2>Onkološki bolnik — glava in vrat</h2>
         <div id="onc-unflagged" class="validation-banner">Bolnik na zavihku Anamneza ni označen kot onkološki; podatki se shranijo, v poročilu pa niso prikazani.</div>
 

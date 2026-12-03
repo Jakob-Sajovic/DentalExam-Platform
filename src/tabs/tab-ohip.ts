@@ -27,7 +27,7 @@ export class OhipTabController implements TabController {
   init(panel: HTMLElement): void {
     this.panel = panel;
     panel.innerHTML = `
-      <div class="tab-content-inner">
+      <div class="tab-content-inner" data-comp="ohip">
         <h2>OHIP-49</h2>
         <div class="tab-toolbar">
           <button class="btn btn-danger-outline btn-sm" id="ohip-reset-btn">Ponastavi OHIP</button>

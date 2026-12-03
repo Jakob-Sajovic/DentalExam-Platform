@@ -2008,3 +2008,6 @@ tr.furc-disabled {
 .mat-row { display: flex; align-items: center; gap: 4px; padding: 4px 0; border-bottom: 1px solid #f3f2f1; }
 .mat-row .mat-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
 .mat-row .btn-sm { min-width: 44px; min-height: 44px; padding: 0; }
+
+/* Components a profile hides (plan P1): hidden wins over any display rule of the wrapper's own class */
+[data-comp][hidden] { display: none !important; }

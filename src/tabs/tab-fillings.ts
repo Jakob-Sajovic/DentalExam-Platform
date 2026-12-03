@@ -28,7 +28,7 @@ export class FillingsTabController implements TabController {
   init(panel: HTMLElement): void {
     this.panel = panel;
     panel.innerHTML = `
-      <div class="tab-content-inner">
+      <div class="tab-content-inner" data-comp="fillings">
         <h2>Zalivke</h2>
         <div class="fc-count" id="fil-count"></div>
         <div class="fc-brush-bar" id="fil-brush">

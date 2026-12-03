@@ -62,6 +62,7 @@ export class ProbingTabController implements TabController {
         <div class="tab-toolbar">
           <button class="btn btn-danger-outline btn-sm" id="probing-reset-btn">Ponastavi globine</button>
         </div>
+        <div data-comp="probing">
         <p class="icdas-help-text">
           Kliknite na zob za vnos globin sondiranja (6 mest na zob).
           Barvne vrednosti: zelena &#8804;3, rumena 4, oranžna 5, rdeča &#8805;6 mm.
@@ -71,9 +72,10 @@ export class ProbingTabController implements TabController {
         <div id="probing-chart"></div>
         <div id="probing-detail"></div>
         <div id="bop-summary" class="bop-summary-bar" style="margin-top:12px;"></div>
-        <div id="perio-wound" class="perio-wound-bar"></div>
-        <div id="perio-summary" class="perio-summary-box"></div>
-        <div id="staging-section">
+        </div>
+        <div id="perio-wound" class="perio-wound-bar" data-comp="perioWound"></div>
+        <div id="perio-summary" class="perio-summary-box" data-comp="perioSummary"></div>
+        <div id="staging-section" data-comp="staging">
           <h2 style="margin-top:24px;">Stadij in stopnja parodontitisa</h2>
           <p class="icdas-help-text">
             Predlog po klasifikaciji AAP/EFP 2018 iz interdentalnega CAL, globin, razcepišč, majavosti, zob,
@@ -104,14 +106,14 @@ export class ProbingTabController implements TabController {
             <div id="staging-final-note" class="perio-wound-note"></div>
           </div>
         </div>
-        <div id="furcation-section">
+        <div id="furcation-section" data-comp="furcation">
           <h2 style="margin-top:24px;">Prizadetost razcepišč</h2>
           <p class="icdas-help-text">
             Ocena prizadetosti razcepišč na molarjih (0 = brez prizadetosti, 1 = začetna izguba, 2 = delna prizadetost, 3 = popolna prizadetost).
           </p>
           <div id="furcation-content"></div>
         </div>
-        <div id="cpitn-section">
+        <div id="cpitn-section" data-comp="cpitn">
           <h2 style="margin-top:24px;">CPITN</h2>
           <p class="icdas-help-text">
             Koda sekstanta je najvišja ugotovitev: 4 = žep &#8805; 5,5 mm, 3 = žep 4–5,4 mm, 2 = obloge, 1 = krvavitev ob sondiranju, 0 = nič.

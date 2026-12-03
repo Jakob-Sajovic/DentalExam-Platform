@@ -33,14 +33,14 @@ export class PlaqueBleedingTabController implements TabController {
         <div class="tab-toolbar">
           <button class="btn btn-danger-outline btn-sm" id="pb-reset-btn">Ponastavi VPI/GBI</button>
         </div>
-        <div class="chart-section" id="plaque-section">
+        <div class="chart-section" id="plaque-section" data-comp="vpi">
           <div class="chart-header">
             <span class="chart-title">Plak (VPI)</span>
             <span class="chart-score" id="plaque-score">0.0% (0 od 0)</span>
           </div>
           <div id="plaque-chart"></div>
         </div>
-        <div class="chart-section" id="bleeding-section">
+        <div class="chart-section" id="bleeding-section" data-comp="gbi">
           <div class="chart-header">
             <span class="chart-title">Krvavitev (GBI)</span>
             <span class="chart-score" id="bleeding-score">0.0% (0 od 0)</span>

@@ -45,6 +45,7 @@ import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/
 import { isImplantTooth, isToothMissing } from "../model/tooth-status";
 import { examText, examFileTag } from "../model/exam";
 import { materialTitle, normalizeMaterials } from "../model/materials";
+import { CompId, SHOW_ALL, ShowComp } from "../model/components";
 import { fdiBleedingFromBop, fdiProbingDepthFromProbing } from "../model/perio-summary";
 import { calAt, getRecession, hasRecession } from "../model/recession";
 import { fdiDiabetesFromAnamnesis, fdiSmokingFromAnamnesis, normalizeAnamnesis } from "../model/anamnesis";
@@ -142,7 +143,7 @@ ${buildReportBody(s)}
  * The report itself, without the document around it — shared by the add-in's
  * print window and the PWA's in-app report layer.
  */
-export function buildReportBody(s: ExaminationSession): string {
+export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const patient = s.patient;
   const patientName = patientDisplayName(s);
 
@@ -166,7 +167,7 @@ export function buildReportBody(s: ExaminationSession): string {
     </div>
   </header>
 
-  ${reportTabOrder().map((id) => REPORT_SECTIONS[id].map((build) => build(s)).join("")).join("")}
+  ${reportTabOrder().map((id) => REPORT_SECTIONS[id].filter((p) => p.comps.some(show)).map((p) => p.build(s, show)).join("")).join("")}
 
   ${buildSignatureSection(examinerName)}
   ${buildAdditionalNotesPage()}
@@ -180,37 +181,54 @@ export function buildReportBody(s: ExaminationSession): string {
 
 // ── Sections by tab ───────────────────────────────────────────────
 
-type SectionBuilder = (s: ExaminationSession) => string;
+type SectionBuilder = (s: ExaminationSession, show: ShowComp) => string;
+
+/** One report part and the components it prints; it is left out when all of them are hidden. */
+export interface ReportPart {
+  comps: CompId[];
+  build: SectionBuilder;
+}
+
+const part = (comps: CompId | CompId[], build: SectionBuilder): ReportPart => ({ comps: Array.isArray(comps) ? comps : [comps], build });
 
 /**
  * What each tab prints, in the order of its own panel. The report follows the
  * tab bar's order (TABS), so it reads like the app. Every tab id must be
  * listed — the type makes a new tab without an entry a compile error; tabs
  * with nothing of their own (Začetek, Shrani) list none, and Preiskovanec is
- * the report header. Each builder returns "" when its tab has no data.
+ * the report header. Each part names the components it prints (model/components.ts):
+ * a profile that hides them all drops the part, and a builder covering several
+ * components skips the hidden ones. Each builder returns "" when there are no data.
  */
-export const REPORT_SECTIONS: Record<TabId, SectionBuilder[]> = {
+export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
   landing: [],
   patient: [], // the report header
-  anamnesis: [buildAnamnesisSection],
+  anamnesis: [part(["bodyMeasures", "social", "smoking", "diabetes", "systemic", "medication", "hygiene"], buildAnamnesisSection)],
   "plaque-bleeding": [
-    (s) => buildPBSection(s, "Indeks zobnih oblog — VPI", s.plaque, "#ffd335"),
-    (s) => buildPBSection(s, "Indeks krvavitve dlesni — GBI", s.bleeding, "#ff6b6b"),
+    part("vpi", (s) => buildPBSection(s, "Indeks zobnih oblog — VPI", s.plaque, "#ffd335")),
+    part("gbi", (s) => buildPBSection(s, "Indeks krvavitve dlesni — GBI", s.bleeding, "#ff6b6b")),
   ],
-  fillings: [buildFillingsSection],
-  icdas: [buildICDASSection, buildICDASRootCariesSection],
-  probing: [buildProbingSection, buildBOPSection, buildWoundSection, buildPerioSummarySection, buildStagingSection, buildFurcationSection],
-  preservation: [buildPreservationSection],
-  occlusion: [buildOcclusionSection],
-  "oral-function": [buildOralFunctionSection],
-  oncology: [buildOncologySection],
-  radiographs: [buildRadiographSection],
-  ceph: [buildCephSection],
-  photos: [buildPhotoSection],
-  scans3d: [buildScans3DSection],
-  notes: [buildNotesSection],
-  ohip: [buildOhipSection],
-  fdi: [buildFdiSection],
+  fillings: [part("fillings", buildFillingsSection)],
+  icdas: [part("icdas", buildICDASSection), part("rootCaries", buildICDASRootCariesSection)],
+  probing: [
+    part("probing", buildProbingSection),
+    part("probing", buildBOPSection),
+    part("perioWound", buildWoundSection),
+    part(["perioSummary", "cpitn"], (s, show) => (show("perioSummary") ? buildPerioSummarySection(s, show) : "")),
+    part("staging", buildStagingSection),
+    part("furcation", buildFurcationSection),
+  ],
+  preservation: [part(["toothFindings", "patientFindings"], buildPreservationSection)],
+  occlusion: [part("occlusion", buildOcclusionSection)],
+  "oral-function": [part(["trismus", "xerostomia"], buildOralFunctionSection)],
+  oncology: [part("oncology", buildOncologySection)],
+  radiographs: [part("radiographs", buildRadiographSection)],
+  ceph: [part("ceph", buildCephSection)],
+  photos: [part("photos", buildPhotoSection)],
+  scans3d: [part("scans3d", buildScans3DSection)],
+  notes: [part(["notes", "materials"], buildNotesSection)],
+  ohip: [part("ohip", buildOhipSection)],
+  fdi: [part("fdi", buildFdiSection)],
   "save-report": [],
 };
 
@@ -828,15 +846,16 @@ function buildICDASRootCariesSection(s: ExaminationSession): string {
 
 // ── Notes section ─────────────────────────────────────────────────
 
-function buildNotesSection(s: ExaminationSession): string {
-  const materials = normalizeMaterials(s.notes.materials);
+function buildNotesSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+  const materials = show("materials") ? normalizeMaterials(s.notes.materials) : [];
+  if (!show("notes") && !materials.length) return "";
   return `
   <section class="section">
     <h2>Opombe</h2>
-    <h3>Diagnostične opombe</h3>
+    ${show("notes") ? `<h3>Diagnostične opombe</h3>
     <div class="notes-content">${esc(s.notes.diagnosticNotes || "—")}</div>
     <h3>Kvalitativne opombe</h3>
-    <div class="notes-content">${esc(s.notes.qualitativeNotes || "—")}</div>
+    <div class="notes-content">${esc(s.notes.qualitativeNotes || "—")}</div>` : ""}
     ${materials.length ? `<h3>Gradiva za pacienta</h3>
     <ul class="report-list">${materials.map((m) => `<li>${esc(materialTitle(m))}</li>`).join("")}</ul>
     <p class="report-note">Gradiva so priložena na koncu tega dokumenta.</p>` : ""}
