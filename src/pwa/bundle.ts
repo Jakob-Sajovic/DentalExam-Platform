@@ -24,6 +24,7 @@ import { SCAN_KINDS, ScanFileRef, fileExtension } from "../model/scans3d";
 import { ScanFileStore } from "../storage/scan-file-store";
 import { cephFileRef } from "../model/ceph";
 import { photoFileRefs } from "../model/photos";
+import { materialFileRefs } from "../model/materials";
 import { buildWorkbook, readWorkbook } from "./workbook";
 
 export const BUNDLE_EXTENSION = ".dentx";
@@ -128,6 +129,19 @@ export async function buildBundle(
       const path = `slike/foto/${ref.sha256.slice(0, 12)}_${safeName(ref.name)}`;
       entries[path] = [new Uint8Array(await blob.arrayBuffer()), { level: STORED_AS_IS.includes(fileExtension(ref.name)) ? 0 : 6 }];
       manifestFiles.push({ path, name: ref.name, size: ref.size, sha256: ref.sha256, kind: "photo" });
+    }
+  }
+
+  // Uploaded patient leaflets (PDF), already compressed: stored as they are
+  for (const ref of materialFileRefs(session.notes?.materials)) {
+    if (seen.has(ref.sha256)) continue;
+    seen.add(ref.sha256);
+    const blob = await files.get(ref.sha256);
+    if (!blob) missing.push(ref);
+    else {
+      const path = `gradiva/${ref.sha256.slice(0, 12)}_${safeName(ref.name)}`;
+      entries[path] = [new Uint8Array(await blob.arrayBuffer()), { level: 0 }];
+      manifestFiles.push({ path, name: ref.name, size: ref.size, sha256: ref.sha256, kind: "material" });
     }
   }
 

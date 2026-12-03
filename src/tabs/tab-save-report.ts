@@ -9,6 +9,7 @@ import { SessionStore } from "../storage/session-store";
 import { ExcelStore } from "../storage/excel-store";
 import { generateReport } from "../report/report-generator";
 import { openReportLayer } from "../report/report-layer";
+import { libraryMaterial } from "../model/materials";
 import { radiographIssueText } from "../model/radiographs";
 
 export class SaveReportTabController implements TabController {
@@ -162,7 +163,17 @@ export class SaveReportTabController implements TabController {
     // the PDF itself — window.open and window.print() both fail in an installed
     // iOS app. The add-in keeps its print window.
     if (this.store.local) {
-      openReportLayer(this.session.getSession());
+      const files = this.store.scanFiles;
+      openReportLayer(this.session.getSession(), async (m) => {
+        if (m.source === "upload") {
+          const blob = files ? await files.get(m.id) : null;
+          return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+        }
+        const lib = libraryMaterial(m.id);
+        if (!lib) return null;
+        const res = await fetch(lib.url);
+        return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+      });
       if (this.statusMsg) this.statusMsg.textContent = "";
       return;
     }

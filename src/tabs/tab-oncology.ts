@@ -46,7 +46,7 @@ const grid = (fs: OncField[]) => {
   return `${btns}${rest ? `<div class="demo-grid">${rest}</div>` : ""}${areas}`;
 };
 
-/** Show the Onkologija tab only while the patient is flagged on Preiskovanec. */
+/** Show the Onkologija tab only while the patient is marked oncological on Anamneza. */
 export function wireOncologyTab(tabs: TabManager, session: SessionState): void {
   const sync = () => tabs.setTabVisible("oncology", session.hasSession() && !!session.getSession().oncology?.flagged);
   session.onChange(sync);
@@ -74,7 +74,7 @@ export class OncologyTabController implements TabController {
     panel.innerHTML = `
       <div class="tab-content-inner">
         <h2>Onkološki bolnik — glava in vrat</h2>
-        <div id="onc-unflagged" class="validation-banner">Bolnik na zavihku Preiskovanec ni označen kot onkološki; podatki se shranijo, v poročilu pa niso prikazani.</div>
+        <div id="onc-unflagged" class="validation-banner">Bolnik na zavihku Anamneza ni označen kot onkološki; podatki se shranijo, v poročilu pa niso prikazani.</div>
 
         <h3 class="anam-heading find-first-heading">Diagnoza</h3>
         <div class="demo-grid">${fieldHtml(ONC_FIELD("icd10"))}${fieldHtml(ONC_FIELD("site"))}</div>

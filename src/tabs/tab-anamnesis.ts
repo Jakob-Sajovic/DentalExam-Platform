@@ -26,6 +26,7 @@ import {
   fdiSmokingFromAnamnesis,
   normalizeAnamnesis,
 } from "../model/anamnesis";
+import { hasOncologyData } from "../model/oncology";
 
 function options(labels: Record<string, string>): string {
   return `<option value="">—</option>` + Object.entries(labels).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
@@ -155,6 +156,10 @@ export class AnamnesisTabController implements TabController {
           ${SYSTEMIC_CONDITIONS.map((c) => ynRow("data-cond", c, SYSTEMIC_LABELS[c])).join("")}
           ${ynRow("data-preg", "pregnant", "Nosečnost")}
         </div>
+        <div class="anam-yn-row" id="onc-flag-row"><span class="anam-yn-label">Onkološki bolnik — glava in vrat</span>
+          <button type="button" class="fdi-option-btn" data-oncflag="1">Da</button>
+          <button type="button" class="fdi-option-btn" data-oncflag="0">Ne</button></div>
+        <div class="form-hint" id="onc-flag-hint"></div>
         <button type="button" class="btn btn-sm" id="anam-cond-rest-no" style="margin-top:8px;">Ostale bolezni: ne</button>
         <div class="form-group" style="margin-top:12px;">${label("anam-other-diseases", "otherDiseases", "Druge bolezni", "(opis)")}
           <input type="text" id="anam-other-diseases" class="form-input" autocomplete="off" /></div>
@@ -207,6 +212,15 @@ export class AnamnesisTabController implements TabController {
       const el = this.field<HTMLInputElement>(f.id);
       el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => this.write());
     }
+
+    panel.querySelector("#onc-flag-row")!.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest("[data-oncflag]") as HTMLElement | null;
+      if (!b || !this.session.hasSession()) return;
+      e.stopPropagation();
+      this.session.getOncology().flagged = b.dataset.oncflag === "1";
+      this.session.touch();
+      this.showOncologyFlag();
+    });
 
     panel.addEventListener("click", (e) => {
       const btn = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
@@ -261,8 +275,21 @@ export class AnamnesisTabController implements TabController {
     this.refresh(false);
   }
 
+  /** The head-and-neck oncology check; "Da" shows the Onkologija tab (wireOncologyTab). */
+  private showOncologyFlag(): void {
+    if (!this.panel || !this.session.hasSession()) return;
+    const o = this.session.getOncology();
+    this.panel.querySelectorAll<HTMLElement>("[data-oncflag]").forEach((b) => b.classList.toggle("selected", o.flagged === (b.dataset.oncflag === "1")));
+    (this.panel.querySelector("#onc-flag-hint") as HTMLElement).textContent = o.flagged
+      ? "Zavihek Onkologija je prikazan (za zavihkom Kserostomija/Trizmus)."
+      : hasOncologyData(o)
+        ? "Zavihek Onkologija je skrit; vpisani onkološki podatki ostanejo shranjeni in se izvozijo, v poročilu pa niso prikazani."
+        : "Ob »Da« se prikaže zavihek Onkologija (diagnoza, zdravljenje, obsevanje, faza pregleda).";
+  }
+
   /** Show only the follow-up items the answers ask for, and the derived values. */
   private refresh(fill: boolean): void {
+    this.showOncologyFlag();
     const a = this.session.getAnamnesis();
     if (fill) {
       for (const f of FIELDS) {

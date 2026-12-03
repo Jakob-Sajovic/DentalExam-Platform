@@ -1,3 +1,4 @@
+import { summarizeRestorations } from "../model/restorations";
 import { TabController } from "./tab-manager";
 import { syncToothFindings } from "../model/findings";
 import { syncOncologyTooth } from "../model/oncology-plan";
@@ -63,6 +64,7 @@ export class ICDASTabController implements TabController {
           Kliknite na zob za vnos kod restavracij in kariesa.
           Vsak zob ima 5 površin (M, D, V, O, Ok) z dvema kodama.
         </p>
+        <div id="icdas-from-fillings" class="form-hint"></div>
         <div id="icdas-chart"></div>
         <div id="icdas-detail"></div>
         <div id="icdas-root-caries-section" style="margin-top:24px;">
@@ -125,6 +127,19 @@ export class ICDASTabController implements TabController {
       this.showDetailForTooth(this.selectedTooth);
     }
     this.refreshICDASRootCariesUI();
+    this.showFillingsNote();
+  }
+
+  /** Restoration codes entered on Zalivke are the same data: say so, so they are not re-entered. */
+  private showFillingsNote(): void {
+    const el = this.panel?.querySelector("#icdas-from-fillings") as HTMLElement | null;
+    if (!el || !this.session.hasSession()) return;
+    const sum = summarizeRestorations(this.session.getSession());
+    let surfaces = 0;
+    sum.perCode.forEach((n) => (surfaces += n));
+    el.textContent = surfaces
+      ? `Kode restavracij so že izpolnjene iz zavihka Zalivke (${surfaces} ploskev na ${sum.byTooth.length} zobeh); tu jih lahko popravite, sprememba velja na obeh zavihkih. Dopolnite kode kariesa.`
+      : "Kode restavracij lahko hitreje vnesete na zavihku Zalivke (pred tem zavihkom); obe mesti urejata iste podatke.";
   }
 
   onDeactivate(): void {

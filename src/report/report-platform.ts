@@ -8,7 +8,7 @@
 
 import { computeMobility, computeToothLoss, TOOTH_LOSS_CAUSES, TOOTH_LOSS_CAUSE_LABELS } from "../model/tooth-loss";
 import {
-  ANGLE_LABELS, PATIENT_FLAGS, PATIENT_FLAG_LABELS, biteHintsFrom3D, biteHintsText, code7Teeth, hasFindings,
+  ANGLE_LABELS, PATIENT_FLAGS, PATIENT_FLAG_LABELS, biteHintsFrom3D, biteHintsText, code7Teeth, hasOralFunction,
   inadequateFillingsEffective, normalizeFindings, summarizeFindings,
 } from "../model/findings";
 import { CODS_BAND_LABELS, CODS_SIGNS, TRISMUS_BAND_LABELS, codsBand, codsScore, trismusResult, xiAnswered, xiTotal } from "../model/oral-function";
@@ -291,12 +291,18 @@ export function buildPerioSummarySection(s: ExaminationSession): string {
   </section>`;
 }
 
-// ── Klinični izvid (slice 10) ─────────────────────────────────────
+// ── Klinični izvid (slice 10), split over three tabs on 2026-12-02 ─────
 
-export function buildFindingsSection(s: ExaminationSession): string {
-  if (!hasFindings(s) && !code7Teeth(s).length) return "";
+const row2 = (k: string, v: string) => `<tr><td class="surface-label-cell">${k}</td><td>${v}</td></tr>`;
+
+/** Ohranjenost/anomalije: tooth findings and the per-patient findings. */
+export function buildPreservationSection(s: ExaminationSession): string {
   const f = normalizeFindings(s.findings);
   const x = summarizeFindings(s);
+  const c7 = code7Teeth(s);
+  const eff = inadequateFillingsEffective(s);
+  const anyFlag = PATIENT_FLAGS.some((k) => f.flags[k] !== null) || !!f.softTissueText.trim();
+  if (!Object.keys(f.teeth).length && !anyFlag && !c7.length) return "";
   const teeth = (ts: number[]) => (ts.length ? `<strong>${ts.length}</strong> (${ts.join(", ")})` : "0");
   const toothLines =
     x.fracture.length || x.nonVital.length || x.inadequateProsthetic.length || x.wearRecorded
@@ -304,54 +310,78 @@ export function buildFindingsSection(s: ExaminationSession): string {
     ${x.wearRecorded ? `<p class="score">Obraba (0–3): ocenjenih ${x.wearRecorded} zob · stopnja 1: ${teeth(x.wear[1])} · stopnja 2: ${teeth(x.wear[2])} · stopnja 3: ${teeth(x.wear[3])}</p>` : ""}`
       : "";
   const rows: string[] = [];
-  const eff = inadequateFillingsEffective(s);
-  const c7 = code7Teeth(s);
   if (eff !== null)
-    rows.push(`<tr><td class="surface-label-cell">${PATIENT_FLAG_LABELS.inadequateFillings}</td><td>${eff ? "da" : "ne"}${
-      f.flags.inadequateFillings === null ? " (iz ICDAS kode 7)" : ""}${c7.length ? ` · koda 7: ${c7.join(", ")}` : ""}</td></tr>`);
+    rows.push(row2(PATIENT_FLAG_LABELS.inadequateFillings, `${eff ? "da" : "ne"}${
+      f.flags.inadequateFillings === null ? " (iz ICDAS kode 7)" : ""}${c7.length ? ` · koda 7: ${c7.join(", ")}` : ""}`));
   for (const k of PATIENT_FLAGS) {
     if (k === "inadequateFillings" || f.flags[k] === null) continue;
     const extra = k === "softTissue" && f.softTissueText.trim() ? ` — ${esc(f.softTissueText.trim())}` : "";
-    rows.push(`<tr><td class="surface-label-cell">${PATIENT_FLAG_LABELS[k]}</td><td>${f.flags[k] ? "da" : "ne"}${extra}</td></tr>`);
+    rows.push(row2(PATIENT_FLAG_LABELS[k], `${f.flags[k] ? "da" : "ne"}${extra}`));
   }
-  if (f.angleClass) rows.push(`<tr><td class="surface-label-cell">Angleov razred</td><td>${ANGLE_LABELS[f.angleClass]}</td></tr>`);
-  if (f.openBiteMm !== null) rows.push(`<tr><td class="surface-label-cell">Odprti griz</td><td>${num(f.openBiteMm)} mm</td></tr>`);
-  if (f.deepBiteMm !== null) rows.push(`<tr><td class="surface-label-cell">Globoki griz</td><td>${num(f.deepBiteMm)} mm</td></tr>`);
-  if (f.functionalDiagnosis.trim()) rows.push(`<tr><td class="surface-label-cell">Funkcijska diagnoza</td><td>${esc(f.functionalDiagnosis.trim())}</td></tr>`);
-  const tr = f.trismus, xe = f.xerostomia;
-  const t = trismusResult(tr);
-  if (t.band) {
-    const extra = [
-      tr.protrusionMm !== null ? `protruzija ${num(tr.protrusionMm)} mm` : "",
-      tr.lateralRMm !== null ? `laterotruzija desno ${num(tr.lateralRMm)} mm` : "",
-      tr.lateralLMm !== null ? `levo ${num(tr.lateralLMm)} mm` : "",
-      tr.painOnOpening !== null ? `bolečina ob odpiranju: ${tr.painOnOpening ? "da" : "ne"}` : "",
-    ].filter(Boolean).join(" · ");
-    rows.push(`<tr><td class="surface-label-cell">Trizem</td><td>${TRISMUS_BAND_LABELS[t.band]} (${
-      t.basis === "mio" ? `MIO ${num(tr.mioMm as number)} mm` : `test treh prstov: ${tr.fingers === 0 ? "< 1" : tr.fingers}, približno`})${extra ? ` · ${extra}` : ""}</td></tr>`);
-  }
-  if (xe.dryMouth !== null || xe.severity !== null)
-    rows.push(`<tr><td class="surface-label-cell">Občutek suhih ust</td><td>${xe.dryMouth === null ? "–" : xe.dryMouth ? "da" : "ne"}${xe.severity !== null ? ` · izrazitost ${xe.severity}/10` : ""}</td></tr>`);
-  const sc = codsScore(xe);
-  if (sc !== null) {
-    const signs = CODS_SIGNS.filter((_, i) => xe.cods[i]).map((c) => c.toLowerCase());
-    rows.push(`<tr><td class="surface-label-cell">CODS (Challacombe)</td><td>${sc}/10, ${CODS_BAND_LABELS[codsBand(sc)!]}${signs.length ? ` — ${signs.join("; ")}` : ""}</td></tr>`);
-  }
-  if (xe.flowUnstimulated !== null || xe.flowStimulated !== null)
-    rows.push(`<tr><td class="surface-label-cell">Pretok sline</td><td>${[
-      xe.flowUnstimulated !== null ? `nestimulirana ${num(xe.flowUnstimulated, 2)} ml/min` : "",
-      xe.flowStimulated !== null ? `stimulirana ${num(xe.flowStimulated, 2)} ml/min` : "",
-    ].filter(Boolean).join(" · ")}</td></tr>`);
-  const xt = xiTotal(xe);
-  if (xiAnswered(xe)) rows.push(`<tr><td class="surface-label-cell">Xerostomia Inventory</td><td>${xt !== null ? `${xt} (11–55)` : `odgovorjenih ${xiAnswered(xe)} od 11`}</td></tr>`);
+  if (f.flags.softTissue === null && f.softTissueText.trim()) rows.push(row2(PATIENT_FLAG_LABELS.softTissue, esc(f.softTissueText.trim())));
+  return `
+  <section class="section">
+    <h2>Ohranjenost zob in anomalije</h2>
+    ${toothLines}
+    ${rows.length ? `<table><tbody>${rows.join("")}</tbody></table>` : ""}
+  </section>`;
+}
+
+/** Okluzija: Angle class, open and deep bite, functional diagnosis, 3D bite hints. */
+export function buildOcclusionSection(s: ExaminationSession): string {
+  const f = normalizeFindings(s.findings);
+  const rows: string[] = [];
+  if (f.angleClass) rows.push(row2("Angleov razred", ANGLE_LABELS[f.angleClass]));
+  if (f.openBiteMm !== null) rows.push(row2("Odprti griz", `${num(f.openBiteMm)} mm`));
+  if (f.deepBiteMm !== null) rows.push(row2("Globoki griz", `${num(f.deepBiteMm)} mm`));
+  if (f.functionalDiagnosis.trim()) rows.push(row2("Funkcijska diagnoza", esc(f.functionalDiagnosis.trim())));
   const h = biteHintsFrom3D(s);
+  if (!rows.length && !h) return "";
   const hint = h ? `<p class="report-note">Iz 3D posnetka: ${esc(biteHintsText(h, (v) => num(v).replace(/^-/, "−")))}.</p>` : "";
   return `
   <section class="section">
-    <h2>Klinični izvid</h2>
-    ${toothLines}
+    <h2>Okluzija</h2>
     ${rows.length ? `<table><tbody>${rows.join("")}</tbody></table>` : ""}
     ${hint}
+  </section>`;
+}
+
+/** Kserostomija/Trizmus. */
+export function buildOralFunctionSection(s: ExaminationSession): string {
+  const f = normalizeFindings(s.findings);
+  if (!hasOralFunction(f)) return "";
+  const rows: string[] = [];
+  const tr = f.trismus, xe = f.xerostomia;
+  const t = trismusResult(tr);
+  const extra = [
+    tr.protrusionMm !== null ? `protruzija ${num(tr.protrusionMm)} mm` : "",
+    tr.lateralRMm !== null ? `laterotruzija desno ${num(tr.lateralRMm)} mm` : "",
+    tr.lateralLMm !== null ? `levo ${num(tr.lateralLMm)} mm` : "",
+    tr.painOnOpening !== null ? `bolečina ob odpiranju: ${tr.painOnOpening ? "da" : "ne"}` : "",
+  ].filter(Boolean).join(" · ");
+  if (t.band) {
+    rows.push(row2("Trizmus", `${TRISMUS_BAND_LABELS[t.band]} (${
+      t.basis === "mio" ? `MIO ${num(tr.mioMm as number)} mm` : `test treh prstov: ${tr.fingers === 0 ? "< 1" : tr.fingers}, približno`})${extra ? ` · ${extra}` : ""}`));
+  } else if (extra) rows.push(row2("Gibljivost čeljusti", extra));
+  if (xe.dryMouth !== null || xe.severity !== null)
+    rows.push(row2("Občutek suhih ust", `${xe.dryMouth === null ? "–" : xe.dryMouth ? "da" : "ne"}${xe.severity !== null ? ` · izrazitost ${xe.severity}/10` : ""}`));
+  const sc = codsScore(xe);
+  if (sc !== null) {
+    const signs = CODS_SIGNS.filter((_, i) => xe.cods[i]).map((c) => c.toLowerCase());
+    rows.push(row2("CODS (Challacombe)", `${sc}/10, ${CODS_BAND_LABELS[codsBand(sc)!]}${signs.length ? ` — ${signs.join("; ")}` : ""}`));
+  }
+  if (xe.flowUnstimulated !== null || xe.flowStimulated !== null)
+    rows.push(row2("Pretok sline", [
+      xe.flowUnstimulated !== null ? `nestimulirana ${num(xe.flowUnstimulated, 2)} ml/min` : "",
+      xe.flowStimulated !== null ? `stimulirana ${num(xe.flowStimulated, 2)} ml/min` : "",
+    ].filter(Boolean).join(" · ")));
+  const xt = xiTotal(xe);
+  if (xiAnswered(xe)) rows.push(row2("Vprašalnik o kserostomiji (XI)", xt !== null ? `${xt} (11–55)` : `odgovorjenih ${xiAnswered(xe)} od 11`));
+  if (!rows.length) return "";
+  return `
+  <section class="section">
+    <h2>Kserostomija in trizmus</h2>
+    <table><tbody>${rows.join("")}</tbody></table>
   </section>`;
 }
 

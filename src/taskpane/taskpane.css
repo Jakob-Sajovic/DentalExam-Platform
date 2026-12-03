@@ -1937,7 +1937,8 @@ tr.furc-disabled {
 .find-cods { display: grid; grid-template-columns: 1fr; gap: 4px; margin-bottom: 6px; }
 .find-cods-btn { min-height: 44px; text-align: left; padding: 4px 10px; font-size: 13px; }
 .find-xi { margin: 10px 0; }
-.find-xi summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; font-size: 13px; }
+.find-xi-toggle { width: 100%; min-height: 48px; margin-top: 12px; font-weight: 600; justify-content: center; }
+.find-xi-toggle.selected { background: #e8f3f2; border-color: #00796b; }
 .find-xi-item { padding: 4px 0; border-bottom: 1px solid #f3f2f1; }
 .find-xi-q { font-size: 13px; margin-bottom: 4px; }
 .find-xi-a { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
@@ -1998,3 +1999,12 @@ tr.furc-disabled {
 #photo-cal-3dbox select { min-height: 44px; max-width: 100%; }
 
 
+
+/* Opombe: patient leaflets appended to the report PDF */
+.mat-library { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.mat-lib-btn { min-height: 44px; }
+.mat-upload-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; }
+.mat-list { margin-top: 8px; }
+.mat-row { display: flex; align-items: center; gap: 4px; padding: 4px 0; border-bottom: 1px solid #f3f2f1; }
+.mat-row .mat-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.mat-row .btn-sm { min-width: 44px; min-height: 44px; padding: 0; }

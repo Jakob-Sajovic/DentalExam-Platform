@@ -8,6 +8,16 @@ Choices made while building that a clinician should confirm, and the technical l
 
 ## For the clinical team
 
+### Tabs regrouped after the first hands-on test (2026-12-02)
+
+| ID | What the app does now | Status |
+|---|---|---|
+| U-01 | The former Izvid tab is split as Jakob asked (two new tabs): "Ohranjenost/anomalije" holds the tooth chart and all per-patient findings (incl. inadequate fillings and soft tissue); "Okluzija" holds Angle class, open/deep bite, functional diagnosis and the 3D bite hints; "Kserostomija/Trizmus" keeps trismus and xerostomia. Tab icons and the report headings "Ohranjenost zob in anomalije" and "Kserostomija in trizmus" are the AI's wording. | open |
+| U-02 | The Onkologija tab stays where it was (now right after Kserostomija/Trizmus); its "Da/Ne" check sits on Anamneza directly under the systemic-disease list. | open |
+| U-03 | The report follows the tab order. New in the report: jaw excursions entered without an MIO now print as "Gibljivost čeljusti" (before they were dropped). | open |
+| U-04 | Patient leaflets: PDF only, at most 15 MB, appended after the report pages in the order chosen (leaflet pages get no report page numbers); not included when printing with 🖨, not available in the Excel add-in. The ready-made library is empty until the team sends leaflets. | open |
+| U-05 | The Xerostomia Inventory is now a button "Vprašalnik o kserostomiji (suhosti ust)"; it opens by itself once any question is answered. The report row reads "Vprašalnik o kserostomiji (XI)". | open |
+
 ### Merilo iz 3D (slice 15, 2026-11-25)
 
 | ID | What the app does now | Status |
@@ -160,12 +170,13 @@ Choices made while building that a clinician should confirm, and the technical l
 
 | ID | Item | Status |
 |---|---|---|
-| T-01 | Hands-on test on a tablet still to do for slices 1–15 (only Node tests and headless Chrome so far). | open |
+| T-01 | Hands-on test on a tablet still to do for slices 1–15 (only Node tests and headless Chrome so far). **2026-12-02:** Jakob tested on the tablet and the computer — "stuff generally works"; his remarks became U-01 to U-05 and the report order. The 2026-12-02 changes are not yet tried by hand. | done for slices 1–15 |
 | T-02 | Form fields are 36 px tall on every tab, below the 44 px touch target in CLAUDE.md (buttons are 44 px). **Fixed 2026-11-30:** text fields, the ICDAS and bulk-set dropdowns and the 3D role dropdown are now 44 px; 320 px screenshots of Anamneza, Onkologija and Fotografije checked. | fixed, Jakob to check on the tablet (T-01) |
 | T-03 | DentalCompiler groups by `patient_checkup`; exams saved without a number have it empty — behaviour unchecked. **Fixed 2026-11-30:** the `.bas` used to put empty (and 100–999) checkups on “Pregled 1” silently. Now 1–999 are accepted; an empty or invalid number still goes to “Pregled 1” but is listed in the result box and on a new sheet “Opozorila”. Files from versions without the column go to 1 without a warning, as before. Tested in Windows Excel on synthetic files. | fixed; the new `.bas` must be re-sent to the team |
 | T-04 | Readers that parse `_json` alone (`extract_dental_data.py`, both compilers) fail on platform files with the split `_json…_json_6` backup. **Fixed 2026-11-30:** both compilers skip every `_json*` column (they copied `_json_2`…`_json_6` as text columns); `extract_dental_data.py` joins the split cells before parsing. The `.bas` also now takes the union of all files' columns, so newer columns are no longer dropped when the first file is old. | fixed; the new `.bas` must be re-sent to the team |
 | T-05 | The stable app's service worker wipes the platform's offline cache on each stable deploy (one-line prefix filter on stable `main`). **Fixed 2026-11-30** in the stable repo `src/pwa/static/sw.js`: it deletes only caches named `dentalexam-pwa-…`. Takes effect once the stable app is deployed. | fixed; deploy the stable app |
 | T-06 | Bundle (.dentx) save/open holds everything in memory; not tried on a tablet with a large textured head scan. The largest head scans are about 130 MB; save holds the file, the zip, the encrypted copy and the download at once (about 4×, ~500 MB peak), which may be too much for an iPad. Decide after a tablet try. | open |
+| T-07 | Patient leaflets need the `pdf-lib` package (MIT, 1.17.1). Jakob installed it on 2026-12-03. The install also re-resolved about 190 indirect build-tool packages in `package-lock.json` (Office add-in tooling, Babel, Azure SDK). The build and all tests passed on them. | done |
 
 ## Resolved
 

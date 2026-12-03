@@ -30,6 +30,8 @@ import {
   ROOT_CARIES_LOWER_TEETH,
   rootCariesLabels,
   RADIOGRAPH_JAW_LABELS,
+  TABS,
+  TabId,
 } from "../model/constants";
 import { RadiographFigure, RadiographJaw } from "../model/types";
 import { RADIOGRAPH_JAWS, normalizeRadiographs, figureLabels, locationText } from "../model/radiographs";
@@ -42,6 +44,7 @@ import {
 import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/tooth-outlines";
 import { isImplantTooth, isToothMissing } from "../model/tooth-status";
 import { examText, examFileTag } from "../model/exam";
+import { materialTitle, normalizeMaterials } from "../model/materials";
 import { fdiBleedingFromBop, fdiProbingDepthFromProbing } from "../model/perio-summary";
 import { calAt, getRecession, hasRecession } from "../model/recession";
 import { fdiDiabetesFromAnamnesis, fdiSmokingFromAnamnesis, normalizeAnamnesis } from "../model/anamnesis";
@@ -54,7 +57,9 @@ import {
   buildWoundSection,
   buildPerioSummarySection,
   buildStagingSection,
-  buildFindingsSection,
+  buildPreservationSection,
+  buildOcclusionSection,
+  buildOralFunctionSection,
   buildScans3DSection,
   buildCephSection,
   buildPhotoSection,
@@ -161,27 +166,7 @@ export function buildReportBody(s: ExaminationSession): string {
     </div>
   </header>
 
-  ${buildAnamnesisSection(s)}
-  ${buildOncologySection(s)}
-  ${buildPBSection(s, "Indeks zobnih oblog — VPI", s.plaque, "#ffd335")}
-  ${buildPBSection(s, "Indeks krvavitve dlesni — GBI", s.bleeding, "#ff6b6b")}
-  ${buildICDASSection(s)}
-  ${buildFillingsSection(s)}
-  ${buildICDASRootCariesSection(s)}
-  ${buildProbingSection(s)}
-  ${buildBOPSection(s)}
-  ${buildWoundSection(s)}
-  ${buildPerioSummarySection(s)}
-  ${buildStagingSection(s)}
-  ${buildFurcationSection(s)}
-  ${buildFindingsSection(s)}
-  ${buildNotesSection(s)}
-  ${buildRadiographSection(s)}
-  ${buildCephSection(s)}
-  ${buildPhotoSection(s)}
-  ${buildScans3DSection(s)}
-  ${buildOhipSection(s)}
-  ${buildFdiSection(s)}
+  ${reportTabOrder().map((id) => REPORT_SECTIONS[id].map((build) => build(s)).join("")).join("")}
 
   ${buildSignatureSection(examinerName)}
   ${buildAdditionalNotesPage()}
@@ -192,6 +177,47 @@ export function buildReportBody(s: ExaminationSession): string {
 </div>`;
 }
 
+
+// ── Sections by tab ───────────────────────────────────────────────
+
+type SectionBuilder = (s: ExaminationSession) => string;
+
+/**
+ * What each tab prints, in the order of its own panel. The report follows the
+ * tab bar's order (TABS), so it reads like the app. Every tab id must be
+ * listed — the type makes a new tab without an entry a compile error; tabs
+ * with nothing of their own (Začetek, Shrani) list none, and Preiskovanec is
+ * the report header. Each builder returns "" when its tab has no data.
+ */
+export const REPORT_SECTIONS: Record<TabId, SectionBuilder[]> = {
+  landing: [],
+  patient: [], // the report header
+  anamnesis: [buildAnamnesisSection],
+  "plaque-bleeding": [
+    (s) => buildPBSection(s, "Indeks zobnih oblog — VPI", s.plaque, "#ffd335"),
+    (s) => buildPBSection(s, "Indeks krvavitve dlesni — GBI", s.bleeding, "#ff6b6b"),
+  ],
+  fillings: [buildFillingsSection],
+  icdas: [buildICDASSection, buildICDASRootCariesSection],
+  probing: [buildProbingSection, buildBOPSection, buildWoundSection, buildPerioSummarySection, buildStagingSection, buildFurcationSection],
+  preservation: [buildPreservationSection],
+  occlusion: [buildOcclusionSection],
+  "oral-function": [buildOralFunctionSection],
+  oncology: [buildOncologySection],
+  radiographs: [buildRadiographSection],
+  ceph: [buildCephSection],
+  photos: [buildPhotoSection],
+  scans3d: [buildScans3DSection],
+  notes: [buildNotesSection],
+  ohip: [buildOhipSection],
+  fdi: [buildFdiSection],
+  "save-report": [],
+};
+
+/** Tab ids in report order: the tab bar's order. */
+export function reportTabOrder(): TabId[] {
+  return TABS.map((t) => t.id);
+}
 
 // ── Radiographs ───────────────────────────────────────────────────
 
@@ -803,6 +829,7 @@ function buildICDASRootCariesSection(s: ExaminationSession): string {
 // ── Notes section ─────────────────────────────────────────────────
 
 function buildNotesSection(s: ExaminationSession): string {
+  const materials = normalizeMaterials(s.notes.materials);
   return `
   <section class="section">
     <h2>Opombe</h2>
@@ -810,6 +837,9 @@ function buildNotesSection(s: ExaminationSession): string {
     <div class="notes-content">${esc(s.notes.diagnosticNotes || "—")}</div>
     <h3>Kvalitativne opombe</h3>
     <div class="notes-content">${esc(s.notes.qualitativeNotes || "—")}</div>
+    ${materials.length ? `<h3>Gradiva za pacienta</h3>
+    <ul class="report-list">${materials.map((m) => `<li>${esc(materialTitle(m))}</li>`).join("")}</ul>
+    <p class="report-note">Gradiva so priložena na koncu tega dokumenta.</p>` : ""}
   </section>`;
 }
 

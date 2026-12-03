@@ -1,7 +1,7 @@
 /**
  * Head-and-neck cancer, part I (plan Part C, slice 10a; decisions Q-C2, Q-C3,
  * Q-C5, Q-C6). Shown as its own "Onkologija" tab once the patient is flagged
- * on Preiskovanec.
+ * on Anamneza (on Preiskovanec before 2026-12-02).
  *
  *  - Diagnosis: ICD-10 code, site (filled in from the code while empty),
  *    TNM with prefix and AJCC edition, histology, p16/HPV.
@@ -252,7 +252,7 @@ export const ONC_FIELDS: OncField[] = [
 export type OncValue = string | number | null;
 
 export interface OncologyData {
-  /** "Onkološki bolnik — glava in vrat", set on Preiskovanec; shows the tab */
+  /** "Onkološki bolnik — glava in vrat", set on Anamneza; shows the tab */
   flagged: boolean;
   /** One entry per ONC_FIELDS key: "" for an empty text or date, null for an empty number or choice */
   values: Record<string, OncValue>;

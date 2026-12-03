@@ -26,6 +26,7 @@ import {
   CalculusData,
   SpecialCaseCode,
 } from "./types";
+import { normalizeMaterials } from "./materials";
 import { makeDefaultRadiographs as createDefaultRadiographs, normalizeRadiographs } from "./radiographs";
 import { ALL_TEETH, SCHEMA_VERSION, ROOT_CARIES_ALL_TEETH, PROBING_ALL_SITES, rootCariesEntryCount } from "./constants";
 import { isImplantCode } from "./tooth-status";
@@ -404,7 +405,10 @@ export class SessionState {
   }
 
   getNotes(): NotesData {
-    return this.getSession().notes;
+    const n = this.getSession().notes;
+    // Also cleans sessions restored from an older shape or a hand-edited file
+    n.materials = normalizeMaterials(n.materials);
+    return n;
   }
 
   getRadiographs(): RadiographData {

@@ -1,3 +1,4 @@
+import { ScanFileStore } from "./scan-file-store";
 /**
  * Storage port.
  *
@@ -48,6 +49,9 @@ export interface SessionStore {
 
   /** Examination + scan files in one .dentx file — offered by the PWA store only. */
   readonly bundle?: BundleApi;
+
+  /** Files kept on the device (scans, pictures, leaflets) — PWA store only. */
+  readonly scanFiles?: ScanFileStore;
 }
 
 export interface BundleApi {

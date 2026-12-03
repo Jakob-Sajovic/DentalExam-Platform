@@ -35,6 +35,7 @@ import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
 import { ONC_PLAN_COLUMNS, oncPlanRow, oncToothColumns, oncToothCells } from "../model/oncology-plan";
 import { CEPH_COLUMNS, cephRow, cephFromRow, normalizeCeph } from "../model/ceph";
+import { materialsCell, materialsFromCell } from "../model/materials";
 import { PHOTO_COLUMNS, PHOTO_SLOTS, normalizePhotos, photoRow, photosFromRow, syncPhotos3D } from "../model/photos";
 import { FINDINGS_COLUMNS, findingsRow, findingsFromRow, findingsToothColumns, findingsToothCells } from "../model/findings";
 import {
@@ -200,7 +201,8 @@ export function getColumnHeaders(): string[] {
   }
 
   // Notes
-  h.push("notes_diagnostic", "notes_qualitative");
+  // Patient leaflets appended to the PDF: "lib:<id>|<title> || up:<sha256>|<size>|<name>" (read back)
+  h.push("notes_diagnostic", "notes_qualitative", "notes_materials");
 
   // OHIP 1–49
   for (let i = 1; i <= 49; i++) h.push(`ohip_${i}`);
@@ -353,7 +355,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   }
 
   // Notes
-  row.push(s.notes.diagnosticNotes, s.notes.qualitativeNotes);
+  row.push(s.notes.diagnosticNotes, s.notes.qualitativeNotes, materialsCell(s.notes.materials));
 
   // OHIP
   for (let i = 0; i < 49; i++) row.push(s.ohip[i]);
@@ -796,6 +798,7 @@ export function rowToSession(
     notes: {
       diagnosticNotes: str("notes_diagnostic"),
       qualitativeNotes: str("notes_qualitative"),
+      materials: materialsFromCell(col("notes_materials")),
     },
     radiographs: makeDefaultRadiographs(),
     ohip: [],

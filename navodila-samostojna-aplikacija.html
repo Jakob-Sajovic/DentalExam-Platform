@@ -445,33 +445,37 @@ kot kodo 2 vzame aproksimalni plak iz VPI, kot v epidemiološki študiji, zato g
 raziskavami CPITN. Oba sta v poročilu in v izvozu (stolpci <code>cpitn_…</code>, <code>cpitn_mod_…</code>, <code>calculus_S1</code>…<code>S6</code>,
 <code>api_teeth_pct</code>, <code>sbi_teeth_pct</code>). CPITN se računa samo pri stalnem zobovju.</p>
 
-<h3>Klinični izvid</h3>
-<p>Zavihek <em>Izvid</em> je takoj za zavihkom <em>Globine</em> (tudi v Excel dodatku).</p>
+<h3>Klinični izvid: Ohranjenost/anomalije, Okluzija, Kserostomija/Trizmus</h3>
+<p>Nekdanji zavihek <em>Izvid</em> je od 2. 12. 2026 razdeljen na tri zavihke takoj za zavihkom <em>Globine</em> (tudi v Excel
+dodatku): <em>Ohranjenost/anomalije</em> (zobje in ugotovitve), <em>Okluzija</em> in <em>Kserostomija/Trizmus</em>. Podatki in
+stolpci v izvozu so enaki kot prej, zato se starejši pregledi odprejo brez sprememb.</p>
 <ul>
-<li><strong>Zobje:</strong> tapnite zob in označite <em>frakturo</em>, <em>avitalen zob</em>, <em>neustrezno protetiko</em> in
+<li><strong>Zobje</strong> (zavihek Ohranjenost/anomalije): tapnite zob in označite <em>frakturo</em>, <em>avitalen zob</em>, <em>neustrezno protetiko</em> in
 <em>obrabo</em> 0–3 (ponovni dotik izbriše). Na zobu se prikažejo oznake F, A, P in O1–O3. Manjkajoči zob ima lahko le oznako
 protetike, kadar je vsadek (90/91) ali mostovni člen (92/93); ko zob označite kot manjkajoč, se druge oznake izbrišejo.</li>
-<li><strong>Ugotovitve:</strong> neustrezne zalivke, erozije, abrazije, fistula, anomalije položaja, tesnoba, okluzijska travma,
+<li><strong>Ugotovitve</strong> (zavihek Ohranjenost/anomalije): neustrezne zalivke, erozije, abrazije, fistula, anomalije položaja, tesnoba, okluzijska travma,
 bruksizem in patologija mehkih tkiv (z opisom), vsaka da/ne. <em>Neustrezne zalivke</em> program predlaga, če ima katera ploskev
 ICDAS kodo 7 (gumb »Da« s črtkano obrobo); dokler ne odgovorite, v izvozu in poročilu šteje kot »da«.</li>
-<li><strong>Okluzija:</strong> Angleov razred (I, II/1, II/2, III, kolaps griza), odprti in globoki griz v mm ter funkcijska diagnoza.
+<li><strong>Okluzija</strong> (svoj zavihek): Angleov razred (I, II/1, II/2, III, kolaps griza), odprti in globoki griz v mm ter funkcijska diagnoza.
 Če je na zavihku 3D izmerjen intraoralni posnetek, so pod vnosom za primerjavo izpisani incizalni previs, sagitalna stopnica in
 molarni odnos; vnosa ne prepišejo.</li>
-<li><strong>Trizem:</strong> največje odpiranje med sekalci (MIO, mm); trizem pomeni MIO &#8804; 35 mm (blag 26–35, zmeren 16–25,
+<li><strong>Trizmus</strong> (zavihek Kserostomija/Trizmus): največje odpiranje med sekalci (MIO, mm); trizmus pomeni MIO &#8804; 35 mm (blag 26–35, zmeren 16–25,
 hud &#8804; 15 mm). Brez ravnila uporabite test treh prstov (ocena je približna). Neobvezno: protruzija, laterotruzija desno in
 levo, bolečina ob odpiranju.</li>
-<li><strong>Kserostomija:</strong> občutek suhih ust (da/ne) in izrazitost 0–10 (navede preiskovanec); klinični znaki suhosti
+<li><strong>Kserostomija</strong> (zavihek Kserostomija/Trizmus): občutek suhih ust (da/ne) in izrazitost 0–10 (navede preiskovanec); klinični znaki suhosti
 po Challacombu (CODS, 10 znakov; 1–3 blaga, 4–6 zmerna, 7–10 huda; gumb <em>Ni znakov</em> zabeleži 0); neobvezno pretok sline
-(nestimulirane in stimulirane, ml/min) in vprašalnik <em>Xerostomia Inventory</em> (11 vprašanj, 1–5, seštevek 11–55, ko so
-odgovorjena vsa; slovenski prevod je delovni, ni validiran).</li>
+(nestimulirane in stimulirane, ml/min) in <em>Vprašalnik o kserostomiji (suhosti ust)</em> — gumb odpre 11 vprašanj
+<em>Xerostomia Inventory</em> (1–5, seštevek 11–55, ko so odgovorjena vsa; slovenski prevod je delovni, ni validiran).</li>
 </ul>
 <p>V izvozu so stolpci <code>find_…</code> (na preiskovanca in <code>find_fracture_&lt;zob&gt;</code>, <code>find_nonvital_…</code>,
 <code>find_wear_…</code>, <code>find_prosthetic_…</code>), <code>trismus_…</code> in <code>xero_…</code>; vneseni se berejo nazaj,
-izračunani (pas trizma, CODS, seštevek XI, štetja) ne. Poročilo ima razdelek <em>Klinični izvid</em>.</p>
+izračunani (pas trizmusa, CODS, seštevek XI, štetja) ne. Poročilo ima za vsak zavihek svoj razdelek: <em>Ohranjenost zob in
+anomalije</em>, <em>Okluzija</em> ter <em>Kserostomija in trizmus</em>.</p>
 
 <h3>Onkologija (glava in vrat)</h3>
-<p>Na zavihku <em>Preiskovanec</em> pod demografskimi podatki odgovorite <em>Onkološki bolnik — glava in vrat</em>. Ob »Da« se za
-zavihkom <em>Izvid</em> prikaže zavihek <em>Onkologija</em> (tudi v Excel dodatku). Ob »Ne« se zavihek skrije, vpisani podatki pa
+<p>Na zavihku <em>Anamneza</em> pod sistemskimi boleznimi odgovorite <em>Onkološki bolnik — glava in vrat</em> (do 2. 12. 2026 je
+bilo to vprašanje na zavihku Preiskovanec). Ob »Da« se za zavihkom <em>Kserostomija/Trizmus</em> prikaže zavihek <em>Onkologija</em>
+(tudi v Excel dodatku). Ob »Ne« se zavihek skrije, vpisani podatki pa
 ostanejo shranjeni in se izvozijo; v poročilu niso prikazani.</p>
 <ul>
 <li><strong>Diagnoza:</strong> koda MKB-10 (npr. C02.1; zapis »c021« se popravi sam), mesto tumorja (izpolni se iz kode, dokler ga
@@ -511,8 +515,20 @@ Rentgenske slike in fotografije vnesete na njihovih zavihkih.</li>
 (<code>onc_extract_n</code>, <code>onc_after_…_n</code>, <code>onc_hd_teeth</code>, <code>onc_days_to_rt_start</code> …) so izračunani.
 Večizbirni stolpci (<code>onc_remin_agents</code>, <code>onc_orn_sites</code>, <code>onc_referrals</code>) imajo
 vrednosti, združene s »+«; mukozitis je v <code>onc_mucositis_who</code> (0–4).
-Poročilo ima razdelek <em>Onkološki bolnik — glava in vrat</em> takoj za anamnezo, z načrtom po zobeh, preventivo, zapleti,
-napotitvami in mnenjem.</p>
+Poročilo ima razdelek <em>Onkološki bolnik — glava in vrat</em> na mestu zavihka (za kserostomijo in trizmusom), z načrtom po
+zobeh, preventivo, zapleti, napotitvami in mnenjem.</p>
+
+<h3>Vrstni red poročila, Zalivke pred ICDAS</h3>
+<p>Poročilo sledi vrstnemu redu zavihkov v aplikaciji: vsak zavihek ima svoj razdelek na istem mestu, razdelki brez vnosa se ne
+izpišejo. Zavihek <em>Zalivke</em> je zdaj pred zavihkom <em>ICDAS</em>: kode restavracij, vnesene na Zalivkah, so na ICDAS že
+izpolnjene (obe mesti urejata iste podatke), zato na ICDAS dopolnite le kode kariesa.</p>
+
+<h3>Gradiva za pacienta (zavihek Opombe)</h3>
+<p>Na zavihku <em>Opombe</em> lahko izberete pripravljena gradiva (npr. nega zobne proteze) ali dodate svoje kot PDF (gumb
+<em>Dodaj gradivo (PDF)</em>, največ 15 MB). Izbrana gradiva se priložijo na konec PDF poročila v izbranem vrstnem redu (puščici ↑ ↓);
+poročilo jih našteje pod opombami. Knjižnica pripravljenih gradiv je zaenkrat prazna. Dodani PDF ostane v napravi in potuje v
+paketu <em>.dentx</em>; v izvozu je le seznam (stolpec <code>notes_materials</code>). Pri tiskanju z gumbom 🖨 gradiva niso vključena,
+v Excel dodatku jih ni.</p>
 
 <h3>Anamneza</h3>
 <p>Nov zavihek <em>Anamneza</em> je takoj za zavihkom <em>Preiskovanec</em> (tudi v Excel dodatku). Vnesite telesno višino in

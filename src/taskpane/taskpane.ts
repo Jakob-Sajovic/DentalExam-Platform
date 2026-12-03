@@ -48,10 +48,12 @@ function initApp() {
   tabManager.registerController("patient", patientCtrl);
   tabManager.registerController("anamnesis", new AnamnesisTabController(session));
   tabManager.registerController("plaque-bleeding", plaqueBleedingCtrl);
-  tabManager.registerController("icdas", icdasCtrl);
   tabManager.registerController("fillings", new FillingsTabController(session));
+  tabManager.registerController("icdas", icdasCtrl);
   tabManager.registerController("probing", probingCtrl);
-  tabManager.registerController("findings", new FindingsTabController(session));
+  tabManager.registerController("preservation", new FindingsTabController(session, "preservation"));
+  tabManager.registerController("occlusion", new FindingsTabController(session, "occlusion"));
+  tabManager.registerController("oral-function", new FindingsTabController(session, "oral-function"));
   tabManager.registerController("oncology", new OncologyTabController(session));
   wireOncologyTab(tabManager, session);
   tabManager.registerController("radiographs", radiographsCtrl);

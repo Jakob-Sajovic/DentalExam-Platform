@@ -21,7 +21,6 @@ import {
 } from "../model/demographics";
 import { DENTITIONS, DENTITION_LABELS, normalizeDentition } from "../model/dentition";
 import { SettlementEntry, buildSettlementIndex, searchSettlements, settlementByCode } from "../model/settlements";
-import { hasOncologyData } from "../model/oncology";
 
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -141,10 +140,6 @@ export class PatientTabController implements TabController {
         <p class="form-hint">Zobovje določa zobe na vseh kartah (VPI/GBI, ICDAS, globine, zalivke, 3D): mlečni zobje
           so pod svojimi stalnimi nasledniki. Spol in starost izpolnita vprašanji 1 in 2 vprašalnika FDI; spol določa
           tabelo za izračun parodontalne rane.</p>
-        <div class="anam-yn-row" id="onc-flag-row"><span class="anam-yn-label">Onkološki bolnik — glava in vrat</span>
-          <button type="button" class="fdi-option-btn" data-oncflag="1">Da</button>
-          <button type="button" class="fdi-option-btn" data-oncflag="0">Ne</button></div>
-        <div class="form-hint" id="onc-flag-hint"></div>
         <hr style="margin: 16px 0; border: none; border-top: 1px solid #e0e0e0;" />
         <h3 style="font-size: 13px; color: #323130; margin-bottom: 8px;">Izvajalec pregleda</h3>
         <div class="form-group">
@@ -185,13 +180,6 @@ export class PatientTabController implements TabController {
       el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => this.writeDemographics(id));
     }
     this.initResidenceLookup();
-    panel.querySelector("#onc-flag-row")!.addEventListener("click", (e) => {
-      const b = (e.target as HTMLElement).closest("[data-oncflag]") as HTMLElement | null;
-      if (!b || !this.session.hasSession()) return;
-      this.session.getOncology().flagged = b.dataset.oncflag === "1";
-      this.session.touch();
-      this.showOncologyFlag();
-    });
     (panel.querySelector("#demo-dentition") as HTMLSelectElement).addEventListener("change", (e) => {
       if (!this.session.hasSession()) return;
       this.session.setDentition(normalizeDentition((e.target as HTMLSelectElement).value));
@@ -410,20 +398,8 @@ export class PatientTabController implements TabController {
     this.showResidenceHint();
     this.field<HTMLSelectElement>("demo-dentition").value = d.dentition;
     this.showAge();
-    this.showOncologyFlag();
 
     this.validateAndShow();
-  }
-
-  private showOncologyFlag(): void {
-    if (!this.panel || !this.session.hasSession()) return;
-    const o = this.session.getOncology();
-    this.panel.querySelectorAll<HTMLElement>("[data-oncflag]").forEach((b) => b.classList.toggle("selected", o.flagged === (b.dataset.oncflag === "1")));
-    (this.panel.querySelector("#onc-flag-hint") as HTMLElement).textContent = o.flagged
-      ? "Zavihek Onkologija je prikazan (za zavihkom Izvid)."
-      : hasOncologyData(o)
-        ? "Zavihek Onkologija je skrit; vpisani onkološki podatki ostanejo shranjeni in se izvozijo, v poročilu pa niso prikazani."
-        : "Ob »Da« se prikaže zavihek Onkologija (diagnoza, zdravljenje, obsevanje, faza pregleda).";
   }
 
   onDeactivate(): void {

@@ -1,5 +1,9 @@
 import { ExaminationSession } from "../model/types";
 import { buildReportBody, REPORT_CSS, reportFileTitle } from "./report-generator";
+import { PatientMaterial, materialTitle, normalizeMaterials } from "../model/materials";
+
+/** Reads a chosen leaflet's PDF bytes; null when it is not on this device. */
+export type MaterialLoader = (m: PatientMaterial) => Promise<Uint8Array | null>;
 
 let closeActive: (() => void) | null = null;
 
@@ -18,7 +22,7 @@ function isIOS(): boolean {
  * file goes to the share sheet (Save to Files, Print, Mail). Elsewhere it
  * downloads, and printing the layer itself stays available.
  */
-export function openReportLayer(session: ExaminationSession): void {
+export function openReportLayer(session: ExaminationSession, loadMaterial?: MaterialLoader): void {
   closeActive?.();
 
   const ios = isIOS();
@@ -85,6 +89,7 @@ export function openReportLayer(session: ExaminationSession): void {
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
     .then(() => import(/* webpackChunkName: "report-pdf" */ "./report-pdf"))
     .then(({ renderReportPdf }) => renderReportPdf(reportEl, fileTitle))
+    .then((blob) => withMaterials(blob, session, loadMaterial, showStatus))
     .then((blob) => {
       file = new File([blob], `${fileTitle}.pdf`, { type: "application/pdf" });
       if (!overlay.isConnected) return;
@@ -113,6 +118,27 @@ export function openReportLayer(session: ExaminationSession): void {
     downloadFile(file);
     showStatus(`PDF je shranjen v Prenose kot ${file.name}.`);
   });
+}
+
+/** The report PDF with the chosen patient leaflets appended (unchanged when there are none). */
+async function withMaterials(report: Blob, session: ExaminationSession, load: MaterialLoader | undefined, showStatus: (t: string) => void): Promise<Blob> {
+  const materials = normalizeMaterials(session.notes.materials);
+  if (!materials.length) return report;
+  if (!load) {
+    showStatus("Gradiva za pacienta niso priložena: v tem okolju jih ni mogoče prebrati.");
+    return report;
+  }
+  const parts = await Promise.all(
+    materials.map(async (m) => ({ name: materialTitle(m), bytes: await load(m).catch(() => null) }))
+  );
+  const { appendPdfs } = await import(/* webpackChunkName: "report-merge" */ "./report-merge");
+  const { blob, skipped } = await appendPdfs(report, parts);
+  showStatus(
+    skipped.length
+      ? `Niso priložena (ni jih v napravi ali jih ni mogoče prebrati): ${skipped.join(", ")}.`
+      : `Priloženih gradiv: ${parts.length} (na koncu PDF). Pri tiskanju s 🖨 niso vključena.`
+  );
+  return blob;
 }
 
 function downloadFile(file: File): void {

@@ -4,6 +4,7 @@ import type { AnamnesisData } from "./anamnesis";
 import type { StagingData } from "./staging";
 import type { FindingsData } from "./findings";
 import type { OncologyData } from "./oncology";
+import type { PatientMaterial } from "./materials";
 
 // All FDI tooth numbers (permanent dentition)
 export type FdiToothNumber =
@@ -202,6 +203,8 @@ export interface RadiographData {
 export interface NotesData {
   diagnosticNotes: string;
   qualitativeNotes: string;
+  /** Patient information leaflets appended to the report PDF; absent in older sessions. */
+  materials?: PatientMaterial[];
 }
 
 // Examiner identification

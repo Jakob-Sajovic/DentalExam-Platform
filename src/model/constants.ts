@@ -151,8 +151,14 @@ export const OHIP_LIKERT_LABELS: Record<number, string> = {
 };
 
 // Tab definitions for UI
+/** Every tab, by id. The report has one entry per id (REPORT_SECTIONS), so a new tab must say what it prints. */
+export type TabId =
+  | "landing" | "patient" | "anamnesis" | "plaque-bleeding" | "fillings" | "icdas" | "probing"
+  | "preservation" | "occlusion" | "oral-function" | "oncology" | "radiographs" | "ceph" | "photos"
+  | "scans3d" | "notes" | "ohip" | "fdi" | "save-report";
+
 export interface TabDefinition {
-  id: string;
+  id: TabId;
   label: string;
   icon: string; // emoji or symbol
   pwaOnly?: boolean; // hidden in the Excel task pane (too narrow, no file storage)
@@ -163,11 +169,15 @@ export const TABS: TabDefinition[] = [
   { id: "patient", label: "Preiskovanec", icon: "👤" },
   { id: "anamnesis", label: "Anamneza", icon: "🩺" },
   { id: "plaque-bleeding", label: "VPI/GBI", icon: "🦷" },
-  { id: "icdas", label: "ICDAS", icon: "🔍" },
+  // Zalivke before ICDAS: it fills the ICDAS restoration codes (same data)
   { id: "fillings", label: "Zalivke", icon: "⬜" },
+  { id: "icdas", label: "ICDAS", icon: "🔍" },
   { id: "probing", label: "Globine", icon: "📏" },
-  { id: "findings", label: "Izvid", icon: "👄" },
-  // Shown only while the patient is flagged on Preiskovanec (wireOncologyTab)
+  // The former Izvid tab, split 2026-12-02 (one FindingsData record)
+  { id: "preservation", label: "Ohranjenost/anomalije", icon: "🛡️" },
+  { id: "occlusion", label: "Okluzija", icon: "😬" },
+  { id: "oral-function", label: "Kserostomija/Trizmus", icon: "💧" },
+  // Shown only while the patient is marked oncological on Anamneza (wireOncologyTab)
   { id: "oncology", label: "Onkologija", icon: "🎗️" },
   { id: "radiographs", label: "RTG", icon: "🩻" },
   { id: "ceph", label: "Telerentgen", icon: "🧭", pwaOnly: true },

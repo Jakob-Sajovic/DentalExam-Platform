@@ -24,7 +24,7 @@
 
 export type TrismusBand = "none" | "mild" | "moderate" | "severe";
 export const TRISMUS_BAND_LABELS: Record<TrismusBand, string> = {
-  none: "brez trizma", mild: "blag trizem", moderate: "zmeren trizem", severe: "hud trizem",
+  none: "brez trizmusa", mild: "blag trizmus", moderate: "zmeren trizmus", severe: "hud trizmus",
 };
 
 export interface TrismusData {
