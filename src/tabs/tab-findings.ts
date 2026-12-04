@@ -33,14 +33,37 @@ const dec = (v: number) => String(v).replace(".", ",").replace(/^-/, "−");
 
 /**
  * Which part of the clinical findings a tab shows. The data stay one
- * FindingsData record (one set of workbook columns); since 2026-12-02 the UI
- * is split over three tabs:
- * - "preservation" (Ohranjenost/anomalije): the tooth chart (fracture,
- *   non-vital, wear, inadequate prosthetics) and the per-patient findings;
+ * FindingsData record (one set of workbook columns); the UI was split over
+ * three tabs on 2026-12-02 and regrouped in P2 (plan §2):
+ * - "preservation" (Ohranjenost/anomalije): tooth chart for fracture and wear,
+ *   and the per-patient findings;
+ * - "endo" (Endodontija): tooth chart for the non-vital flag;
+ * - "prostho" (Protetika): tooth chart for inadequate prosthetic work;
  * - "occlusion" (Okluzija): Angle class, open/deep bite, functional diagnosis;
- * - "oral-function" (Kserostomija/Trizmus): trismus and xerostomia.
+ * - "extraoral" (Ekstraoralni pregled): trismus;
+ * - "mucosa" (Ustna sluznica): soft-tissue pathology and xerostomia;
+ * - "habits" (on Stomatološka anamneza): bruxism.
  */
-export type FindingsPart = "preservation" | "occlusion" | "oral-function";
+export type FindingsPart = "preservation" | "endo" | "prostho" | "occlusion" | "extraoral" | "mucosa" | "habits";
+
+/** The per-tooth chart a part shows: which flags, whether wear, element id prefix. */
+interface ChartDef {
+  flags: ToothFlag[];
+  wear: boolean;
+  pfx: string;
+}
+const CHARTS: Partial<Record<FindingsPart, ChartDef>> = {
+  preservation: { flags: ["fracture"], wear: true, pfx: "find" },
+  endo: { flags: ["nonVital"], wear: false, pfx: "endo" },
+  prostho: { flags: ["inadequateProsthetic"], wear: false, pfx: "prost" },
+};
+
+/** Per-patient flags each part edits. */
+const PART_FLAGS: Partial<Record<FindingsPart, PatientFlag[]>> = {
+  preservation: PATIENT_FLAGS.filter((f) => f !== "bruxism" && f !== "softTissue"),
+  habits: ["bruxism"],
+  mucosa: ["softTissue"],
+};
 
 /** Clinical findings (slice 10), one part per tab. Write-through. */
 export class FindingsTabController implements TabController {
@@ -60,26 +83,42 @@ export class FindingsTabController implements TabController {
     const yn = (key: PatientFlag) => `<div class="anam-yn-row" data-row="${key}"><span class="anam-yn-label">${PATIENT_FLAG_LABELS[key]}</span>
       <button type="button" class="fdi-option-btn" data-pflag="${key}" data-val="1">Da</button>
       <button type="button" class="fdi-option-btn" data-pflag="${key}" data-val="0">Ne</button></div>`;
+    const ch = CHARTS[this.part];
+    const pfx = ch?.pfx ?? "";
     const parts: Record<FindingsPart, string> = {
       preservation: `
         <h2>Ohranjenost zob in anomalije</h2>
         <section data-comp="toothFindings">
         <h3 class="anam-heading find-first-heading">Zobje</h3>
-        <p class="icdas-help-text">Tapnite zob in označite frakturo, avitalnost, obrabo (0–3) ali neustrezno protetiko.
-          Oznake na zobu: F fraktura, A avitalen, P protetika, O1–O3 obraba. Manjkajoči zob ima lahko le oznako protetike (vsadek, mostovni člen).</p>
-        <div id="find-chart"></div>
-        <div id="find-detail"></div>
-        <div id="find-summary" class="perio-summary-box"></div>
+        <p class="icdas-help-text">Tapnite zob in označite frakturo ali obrabo (0–3). Oznake na zobu: F fraktura, O1–O3 obraba. Avitalnost je na zavihku Endodontija, neustrezna protetika na zavihku Protetika.</p>
+        <div id="${pfx}-chart"></div>
+        <div id="${pfx}-detail"></div>
+        <div id="${pfx}-summary" class="perio-summary-box"></div>
         </section>
 
         <section data-comp="patientFindings">
         <h3 class="anam-heading">Ugotovitve</h3>
         ${yn("inadequateFillings")}
         <div id="find-code7" class="form-hint find-hint"></div>
-        ${PATIENT_FLAGS.filter((f) => f !== "inadequateFillings" && f !== "softTissue").map(yn).join("")}
-        ${yn("softTissue")}
-        <div class="form-group"><label class="form-label" for="find-soft-text">Opis patologije mehkih tkiv</label>
-          <textarea id="find-soft-text" class="form-input" rows="2"></textarea></div>
+        ${PART_FLAGS.preservation!.filter((f) => f !== "inadequateFillings").map(yn).join("")}
+        </section>`,
+      endo: `
+        <h2>Endodontija</h2>
+        <section data-comp="vitality">
+        <h3 class="anam-heading find-first-heading">Vitalnost</h3>
+        <p class="icdas-help-text">Tapnite zob in ga označite kot avitalnega (oznaka A). Testi vitalnosti, perkusija, PAI in KEP pridejo v naslednji različici.</p>
+        <div id="${pfx}-chart"></div>
+        <div id="${pfx}-detail"></div>
+        <div id="${pfx}-summary" class="perio-summary-box"></div>
+        </section>`,
+      prostho: `
+        <h2>Protetika</h2>
+        <section data-comp="prosthetics">
+        <h3 class="anam-heading find-first-heading">Neustrezna protetika</h3>
+        <p class="icdas-help-text">Tapnite zob in označite neustrezno protetiko (oznaka P). Velja tudi za vsadek in mostovni člen (manjkajoči zob). Kennedyjev razred in proteze pridejo v naslednji različici.</p>
+        <div id="${pfx}-chart"></div>
+        <div id="${pfx}-detail"></div>
+        <div id="${pfx}-summary" class="perio-summary-box"></div>
         </section>`,
       occlusion: `
         <h2>Okluzija</h2>
@@ -96,8 +135,8 @@ export class FindingsTabController implements TabController {
         <div class="form-group"><label class="form-label" for="find-functional">Funkcijska diagnoza</label>
           <textarea id="find-functional" class="form-input" rows="2"></textarea></div>
         </section>`,
-      "oral-function": `
-        <h2>Kserostomija in trizmus</h2>
+      extraoral: `
+        <h2>Ekstraoralni pregled</h2>
         <section data-comp="trismus">
         <h3 class="anam-heading find-first-heading">Trizmus</h3>
         <div class="demo-grid">
@@ -112,6 +151,14 @@ export class FindingsTabController implements TabController {
           <button type="button" class="fdi-option-btn" data-tpain="1">Da</button>
           <button type="button" class="fdi-option-btn" data-tpain="0">Ne</button></div>
         <div id="tr-result" class="perio-wound-bar"></div>
+        </section>`,
+      mucosa: `
+        <h2>Ustna sluznica</h2>
+        <section data-comp="softTissue">
+        <h3 class="anam-heading find-first-heading">Mehka tkiva</h3>
+        ${yn("softTissue")}
+        <div class="form-group"><label class="form-label" for="find-soft-text">Opis patologije mehkih tkiv</label>
+          <textarea id="find-soft-text" class="form-input" rows="2"></textarea></div>
         </section>
 
         <section data-comp="xerostomia">
@@ -142,11 +189,17 @@ export class FindingsTabController implements TabController {
           <div id="xe-xi-result" class="perio-wound-bar"></div>
         </div>
         </section>`,
+      habits: `
+        <section data-comp="habits">
+        <h3 class="anam-heading">Navade in parafunkcije</h3>
+        ${yn("bruxism")}
+        </section>`,
     };
     panel.innerHTML = `
       <div class="tab-content-inner">${parts[this.part]}
       </div>`;
-    for (const nf of this.part === "oral-function" ? NUM_FIELDS : []) {
+    const numPart = this.part === "extraoral" ? "trismus" : this.part === "mucosa" ? "xerostomia" : null;
+    for (const nf of NUM_FIELDS.filter((n) => n.part === numPart)) {
       const el = panel.querySelector(`#${nf.id}`) as HTMLInputElement;
       el.addEventListener("input", () => {
         if (!this.session.hasSession()) return;
@@ -158,14 +211,14 @@ export class FindingsTabController implements TabController {
       el.addEventListener("blur", () => this.refresh(true));
     }
 
-    panel.querySelector("#find-chart")?.addEventListener("click", (e) => {
+    panel.querySelector(`#${ch?.pfx}-chart`)?.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest("[data-tooth]") as HTMLElement | null;
       if (!b || !this.session.hasSession()) return;
       const t = parseInt(b.dataset.tooth as string, 10) as FdiToothNumber;
       this.selected = this.selected === t ? null : t;
       this.refresh(false);
     });
-    panel.querySelector("#find-detail")?.addEventListener("click", (e) => {
+    panel.querySelector(`#${ch?.pfx}-detail`)?.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
       if (!b || b.disabled || this.selected === null || !this.session.hasSession()) return;
       const s = this.session.getSession();
@@ -264,8 +317,8 @@ export class FindingsTabController implements TabController {
     btn.classList.toggle("selected", show);
   }
 
-  private buildChart(d: Dentition): void {
-    const host = this.panel?.querySelector("#find-chart") as HTMLElement;
+  private buildChart(d: Dentition, ch: ChartDef): void {
+    const host = this.panel?.querySelector(`#${ch.pfx}-chart`) as HTMLElement;
     this.builtFor = d;
     const half = (jaw: ChartJaw, from: number) =>
       `<div class="find-half">${jaw.slots.slice(from, from + 8).map((t) =>
@@ -279,7 +332,7 @@ export class FindingsTabController implements TabController {
 
   /** Trismus and xerostomia buttons and result lines (the inputs are left alone). */
   private refreshOralFunction(): void {
-    if (!this.panel || !this.session.hasSession() || this.part !== "oral-function") return;
+    if (!this.panel || !this.session.hasSession() || (this.part !== "extraoral" && this.part !== "mucosa")) return;
     const f = this.session.getFindings();
     const tr = f.trismus, xe = f.xerostomia;
     const sel = (q: string, on: (b: HTMLButtonElement) => boolean) =>
@@ -290,105 +343,126 @@ export class FindingsTabController implements TabController {
     sel("[data-cods]", (b) => xe.cods[parseInt(b.dataset.cods as string, 10)]);
     sel("#xe-cods-none", () => xe.codsChecked && !xe.cods.some(Boolean));
     sel("[data-xi]", (b) => xe.xi[parseInt(b.dataset.xi as string, 10)] === parseInt(b.dataset.val as string, 10));
+    const set = (id: string, html: string) => {
+      const el = this.panel!.querySelector(`#${id}`) as HTMLElement | null;
+      if (el) el.innerHTML = html;
+    };
     const t = trismusResult(tr);
-    (this.panel.querySelector("#tr-result") as HTMLElement).innerHTML = t.band
+    set("tr-result", t.band
       ? `<strong>${TRISMUS_BAND_LABELS[t.band]}</strong>${t.basis === "mio" ? ` (MIO ${dec(tr.mioMm as number)} mm; trizmus ≤ 35 mm)` : " (ocena iz testa treh prstov, približna)"}`
-      : `<span class="form-hint">Vpišite MIO ali uporabite test treh prstov.</span>`;
+      : `<span class="form-hint">Vpišite MIO ali uporabite test treh prstov.</span>`);
     const sc = codsScore(xe);
-    (this.panel.querySelector("#xe-cods-result") as HTMLElement).innerHTML = sc === null
+    set("xe-cods-result", sc === null
       ? `<span class="form-hint">CODS: znaki še niso pregledani.</span>`
-      : `<strong>CODS ${sc} / 10</strong> — ${CODS_BAND_LABELS[codsBand(sc)!]} suhost (1–3 blaga, 4–6 zmerna, 7–10 huda)`;
+      : `<strong>CODS ${sc} / 10</strong> — ${CODS_BAND_LABELS[codsBand(sc)!]} suhost (1–3 blaga, 4–6 zmerna, 7–10 huda)`);
     const xt = xiTotal(xe), xa = xiAnswered(xe);
-    (this.panel.querySelector("#xe-xi-result") as HTMLElement).innerHTML = xt !== null
+    set("xe-xi-result", xt !== null
       ? `<strong>XI skupaj ${xt}</strong> (11–55)`
-      : `<span class="form-hint">Odgovorjenih ${xa} od 11; seštevek, ko so odgovorjena vsa.</span>`;
+      : `<span class="form-hint">Odgovorjenih ${xa} od 11; seštevek, ko so odgovorjena vsa.</span>`);
     if (xa) this.toggleXi(true);
   }
 
   private refresh(syncInputs: boolean): void {
     if (!this.panel || !this.session.hasSession()) return;
-    if (this.part === "oral-function") {
-      this.refreshOralFunction();
-      if (syncInputs) {
-        const f = this.session.getFindings();
-        for (const nf of NUM_FIELDS) {
-          const v = (f[nf.part] as unknown as Record<string, number | null>)[nf.key];
-          (this.panel.querySelector(`#${nf.id}`) as HTMLInputElement).value = v === null ? "" : String(v);
-        }
-      }
-      return;
-    }
     if (this.part === "occlusion") {
       this.refreshOcclusion(syncInputs);
       return;
     }
-    const s = this.session.getSession();
     const f = this.session.getFindings();
+    if (this.part === "extraoral" || this.part === "mucosa") {
+      this.refreshOralFunction();
+      if (syncInputs) {
+        for (const nf of NUM_FIELDS) {
+          const el = this.panel.querySelector(`#${nf.id}`) as HTMLInputElement | null;
+          const v = (f[nf.part] as unknown as Record<string, number | null>)[nf.key];
+          if (el) el.value = v === null ? "" : String(v);
+        }
+      }
+    }
+    const ch = CHARTS[this.part];
+    if (ch) this.refreshChart(ch);
+    this.refreshPatientFlags(syncInputs);
+  }
+
+  /** The per-tooth chart, the selected tooth's buttons and the summary line. */
+  private refreshChart(ch: ChartDef): void {
+    const panel = this.panel!;
+    const s = this.session.getSession();
     const d = sessionDentition(s);
     if (d !== this.builtFor) {
       this.selected = null;
-      this.buildChart(d);
+      this.buildChart(d, ch);
     }
+    const allowedFor = (k: ToothFlag, ok: { natural: boolean; prosthetic: boolean }) => (k === "inadequateProsthetic" ? ok.prosthetic : ok.natural);
 
-    // Chart cells
-    this.panel.querySelectorAll<HTMLButtonElement>("#find-chart [data-tooth]").forEach((b) => {
+    // Chart cells: only this part's marks
+    panel.querySelectorAll<HTMLButtonElement>(`#${ch.pfx}-chart [data-tooth]`).forEach((b) => {
       const t = parseInt(b.dataset.tooth as string, 10) as FdiToothNumber;
       const tf = getToothFindings(s, t);
       const ok = toothItemsAllowed(s, t);
-      const marks = TOOTH_FLAGS.filter((k) => tf[k]).map((k) => TOOTH_FLAG_SHORT[k]);
-      if (tf.wear) marks.push(`O${tf.wear}`);
+      const marks = ch.flags.filter((k) => tf[k]).map((k) => TOOTH_FLAG_SHORT[k]);
+      if (ch.wear && tf.wear) marks.push(`O${tf.wear}`);
       (b.querySelector(".find-marks") as HTMLElement).textContent = marks.join(" ");
       b.classList.toggle("find-missing", !ok.natural);
       b.classList.toggle("find-has", marks.length > 0);
       b.classList.toggle("selected", this.selected === t);
-      b.disabled = !ok.prosthetic && !marks.length;
+      const editable = ch.flags.some((k) => allowedFor(k, ok)) || (ch.wear && ok.natural);
+      b.disabled = !editable && !marks.length;
     });
 
     // Detail panel
-    const det = this.panel.querySelector("#find-detail") as HTMLElement;
+    const det = panel.querySelector(`#${ch.pfx}-detail`) as HTMLElement;
     if (this.selected === null) det.innerHTML = "";
     else {
       const t = this.selected;
       const tf = getToothFindings(s, t);
       const ok = toothItemsAllowed(s, t);
-      const flagBtn = (k: ToothFlag) => {
-        const allowed = k === "inadequateProsthetic" ? ok.prosthetic : ok.natural;
-        return `<button type="button" class="fdi-option-btn${tf[k] ? " selected" : ""}" data-tflag="${k}"${allowed ? "" : " disabled"}>${TOOTH_FLAG_LABELS[k]}</button>`;
-      };
+      const flagBtn = (k: ToothFlag) =>
+        `<button type="button" class="fdi-option-btn${tf[k] ? " selected" : ""}" data-tflag="${k}"${allowedFor(k, ok) ? "" : " disabled"}>${TOOTH_FLAG_LABELS[k]}</button>`;
       det.innerHTML = `
         <div class="find-detail-panel">
           <div class="find-detail-head">Zob ${t}${ok.natural ? "" : ` <span class="form-hint">(manjka${ok.prosthetic ? " — vsadek ali mostovni člen" : ""})</span>`}</div>
-          <div class="find-flag-row">${TOOTH_FLAGS.map(flagBtn).join("")}</div>
-          <div class="staging-final-row find-wear-row"><span class="anam-yn-label">Obraba</span>
-            ${([0, 1, 2, 3] as WearGrade[]).map((w) => `<button type="button" class="fdi-option-btn${tf.wear === w ? " selected" : ""}" data-wear="${w}" title="${WEAR_LABELS[w]}"${ok.natural ? "" : " disabled"}>${w}</button>`).join("")}</div>
+          <div class="find-flag-row">${ch.flags.map(flagBtn).join("")}</div>
+          ${ch.wear ? `<div class="staging-final-row find-wear-row"><span class="anam-yn-label">Obraba</span>
+            ${([0, 1, 2, 3] as WearGrade[]).map((w) => `<button type="button" class="fdi-option-btn${tf.wear === w ? " selected" : ""}" data-wear="${w}" title="${WEAR_LABELS[w]}"${ok.natural ? "" : " disabled"}>${w}</button>`).join("")}</div>` : ""}
         </div>`;
     }
 
     // Summary
     const x = summarizeFindings(s);
     const list = (ts: number[]) => (ts.length ? `${ts.length} (${ts.join(", ")})` : "0");
-    const sum = this.panel.querySelector("#find-summary") as HTMLElement;
-    const any = x.fracture.length || x.nonVital.length || x.inadequateProsthetic.length || x.wearRecorded;
-    sum.innerHTML = any
-      ? `<div><strong>Fraktura:</strong> ${list(x.fracture)} · <strong>avitalni:</strong> ${list(x.nonVital)} · <strong>neustrezna protetika:</strong> ${list(x.inadequateProsthetic)}</div>
-         <div><strong>Obraba:</strong> ocenjenih ${x.wearRecorded} zob · st. 1: ${x.wear[1].length} · st. 2: ${x.wear[2].length} · st. 3: ${x.wear[3].length}</div>`
-      : `<div class="form-hint">Ni označenih ugotovitev na zobeh.</div>`;
+    const sum = panel.querySelector(`#${ch.pfx}-summary`) as HTMLElement;
+    const lines: string[] = [];
+    if (ch.flags.includes("fracture") && (x.fracture.length || x.wearRecorded)) {
+      lines.push(`<div><strong>Fraktura:</strong> ${list(x.fracture)}</div>`);
+      if (x.wearRecorded) lines.push(`<div><strong>Obraba:</strong> ocenjenih ${x.wearRecorded} zob · st. 1: ${x.wear[1].length} · st. 2: ${x.wear[2].length} · st. 3: ${x.wear[3].length}</div>`);
+    }
+    if (ch.flags.includes("nonVital") && x.nonVital.length) lines.push(`<div><strong>Avitalni zobje:</strong> ${list(x.nonVital)}</div>`);
+    if (ch.flags.includes("inadequateProsthetic") && x.inadequateProsthetic.length) lines.push(`<div><strong>Neustrezna protetika:</strong> ${list(x.inadequateProsthetic)}</div>`);
+    sum.innerHTML = lines.length ? lines.join("") : `<div class="form-hint">Ni označenih zob.</div>`;
+  }
 
-    // Per-patient buttons
-    this.panel.querySelectorAll<HTMLButtonElement>("[data-pflag]").forEach((b) => {
+  /** Per-patient yes/no buttons of this part, the ICDAS code-7 hint and the soft-tissue text. */
+  private refreshPatientFlags(syncInputs: boolean): void {
+    const panel = this.panel!;
+    const s = this.session.getSession();
+    const f = this.session.getFindings();
+    panel.querySelectorAll<HTMLButtonElement>("[data-pflag]").forEach((b) => {
       const v = f.flags[b.dataset.pflag as PatientFlag];
       b.classList.toggle("selected", v !== null && v === (b.dataset.val === "1"));
     });
     // Inadequate fillings: the ICDAS suggestion shows until the clinician answers
-    const c7 = code7Teeth(s);
-    const eff = inadequateFillingsEffective(s);
-    if (f.flags.inadequateFillings === null && eff === true)
-      this.panel.querySelector('[data-pflag="inadequateFillings"][data-val="1"]')!.classList.add("suggested");
-    else this.panel.querySelector('[data-pflag="inadequateFillings"][data-val="1"]')!.classList.remove("suggested");
-    (this.panel.querySelector("#find-code7") as HTMLElement).textContent = c7.length
-      ? `ICDAS koda 7 (izgubljena ali neustrezna zalivka): ${c7.join(", ")}${f.flags.inadequateFillings === null ? " — šteje kot »da«, dokler ne odgovorite." : ""}`
-      : "Nobena ploskev nima ICDAS kode 7.";
-    if (syncInputs) (this.panel.querySelector("#find-soft-text") as HTMLTextAreaElement).value = f.softTissueText;
+    const code7 = panel.querySelector("#find-code7") as HTMLElement | null;
+    if (code7) {
+      const c7 = code7Teeth(s);
+      const yes = panel.querySelector('[data-pflag="inadequateFillings"][data-val="1"]')!;
+      yes.classList.toggle("suggested", f.flags.inadequateFillings === null && inadequateFillingsEffective(s) === true);
+      code7.textContent = c7.length
+        ? `ICDAS koda 7 (izgubljena ali neustrezna zalivka): ${c7.join(", ")}${f.flags.inadequateFillings === null ? " — šteje kot »da«, dokler ne odgovorite." : ""}`
+        : "Nobena ploskev nima ICDAS kode 7.";
+    }
+    const soft = panel.querySelector("#find-soft-text") as HTMLTextAreaElement | null;
+    if (syncInputs && soft) soft.value = f.softTissueText;
   }
 
   private refreshOcclusion(syncInputs: boolean): void {

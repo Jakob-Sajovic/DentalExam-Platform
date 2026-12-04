@@ -153,9 +153,10 @@ export const OHIP_LIKERT_LABELS: Record<number, string> = {
 // Tab definitions for UI
 /** Every tab, by id. The report has one entry per id (REPORT_SECTIONS), so a new tab must say what it prints. */
 export type TabId =
-  | "landing" | "patient" | "anamnesis" | "plaque-bleeding" | "fillings" | "icdas" | "probing"
-  | "preservation" | "occlusion" | "oral-function" | "oncology" | "radiographs" | "ceph" | "photos"
-  | "scans3d" | "notes" | "ohip" | "fdi" | "save-report";
+  | "landing" | "patient" | "anamnesis" | "dental-history" | "extraoral" | "mucosa"
+  | "plaque-bleeding" | "fillings" | "icdas" | "preservation" | "endo" | "probing" | "perio-dx"
+  | "prostho" | "occlusion" | "oncology" | "radiographs" | "ceph" | "photos"
+  | "scans3d" | "questionnaires" | "notes" | "save-report";
 
 export interface TabDefinition {
   id: TabId;
@@ -164,28 +165,37 @@ export interface TabDefinition {
   pwaOnly?: boolean; // hidden in the Excel task pane (too narrow, no file storage)
 }
 
+/**
+ * Order follows the examination (plan P2, docs/PLAN_profiles_and_tabs.md §2):
+ * history, extraoral, soft tissues, teeth, periodontium, prosthetics,
+ * occlusion, imaging, questionnaires, close. Since P2 several tabs edit parts
+ * of one data record (FindingsData, AnamnesisData); only the panels moved.
+ */
 export const TABS: TabDefinition[] = [
   { id: "landing", label: "Začetek", icon: "🏠" },
   { id: "patient", label: "Preiskovanec", icon: "👤" },
   { id: "anamnesis", label: "Anamneza", icon: "🩺" },
+  { id: "dental-history", label: "Stomatološka anamneza", icon: "💬" },
+  { id: "extraoral", label: "Ekstraoralni pregled", icon: "🙂" },
+  { id: "mucosa", label: "Ustna sluznica", icon: "👅" },
   { id: "plaque-bleeding", label: "VPI/GBI", icon: "🦷" },
   // Zalivke before ICDAS: it fills the ICDAS restoration codes (same data)
   { id: "fillings", label: "Zalivke", icon: "⬜" },
   { id: "icdas", label: "ICDAS", icon: "🔍" },
-  { id: "probing", label: "Globine", icon: "📏" },
-  // The former Izvid tab, split 2026-12-02 (one FindingsData record)
   { id: "preservation", label: "Ohranjenost/anomalije", icon: "🛡️" },
+  { id: "endo", label: "Endodontija", icon: "⚡" },
+  { id: "probing", label: "Parodontalni status", icon: "📏" },
+  { id: "perio-dx", label: "Parodontalna diagnoza", icon: "🧾" },
+  { id: "prostho", label: "Protetika", icon: "👑" },
   { id: "occlusion", label: "Okluzija", icon: "😬" },
-  { id: "oral-function", label: "Kserostomija/Trizmus", icon: "💧" },
   // Shown only while the patient is marked oncological on Anamneza (wireOncologyTab)
   { id: "oncology", label: "Onkologija", icon: "🎗️" },
   { id: "radiographs", label: "RTG", icon: "🩻" },
   { id: "ceph", label: "Telerentgen", icon: "🧭", pwaOnly: true },
   { id: "photos", label: "Fotografije", icon: "📷", pwaOnly: true },
   { id: "scans3d", label: "3D", icon: "📐", pwaOnly: true },
+  { id: "questionnaires", label: "Vprašalniki", icon: "📋" },
   { id: "notes", label: "Opombe", icon: "📝" },
-  { id: "ohip", label: "OHIP", icon: "📋" },
-  { id: "fdi", label: "FDI", icon: "📊" },
   { id: "save-report", label: "Shrani", icon: "💾" },
 ];
 

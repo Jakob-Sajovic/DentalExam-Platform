@@ -1,6 +1,6 @@
 # Plan: new clinical content, tab regrouping, profiles with component pickers
 
-Status: **decided 2026-12-03** (Jakob answered Q-1 to Q-9, section 7). **P1 built 2026-12-03** (not committed): `src/model/components.ts` (32 components, `checkHidden`, `showFrom`), a `data-comp` wrapper per component in every panel, `REPORT_SECTIONS` as parts per component with a `show` predicate, `tabs/components-dom.ts` for P16; no visible change. Tests: `t-components.js` 19, headless `components` 35. Sources:
+Status: **decided 2026-12-03** (Jakob answered Q-1 to Q-9, section 7). **P1 committed** (`15dbd7d`): `src/model/components.ts` (`checkHidden`, `showFrom`), a `data-comp` wrapper per component in every panel, `REPORT_SECTIONS` as parts per component with a `show` predicate, `tabs/components-dom.ts` for P16; no visible change. **P2 built 2026-12-03**: tab regrouping as in section 2 (without Načrt zdravljenja, which comes with P14); 36 components (new: habits, softTissue, vitality, prosthetics); `CompositeTabController` stacks controllers in one tab (Vprašalniki, Stomatološka anamneza); `PerioDxTabController`; data model unchanged; checklist Y-01…Y-05. Sources:
 - `docs/PROTOCOL_GAPS.md`: the 6th-year teaching protocols compared with the platform.
 - `docs/ORTHO_GAPS.md`: the earlier study folders (Birth to bite, Andraž, Žan) compared with the platform.
 - Jakob's answers of 2026-12-03, quoted where they decide something.

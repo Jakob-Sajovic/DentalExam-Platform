@@ -17,6 +17,16 @@ Choices made while building that a clinician should confirm, and the technical l
 | V-03 | CHASQ scoring as in `CHASQ_vrednotenje.xlsx`: items 0–10 (10 = very satisfied); "značilnosti 1. vrste" = items 1–6, 8, 13, 15; "2. vrste" = items 7, 9–12, 14; missing answers prorated per group (sum ÷ answered share). Item 15 ("how noticeable is your cleft / craniosynostosis") is left out for a person without either condition and then counts as missing (prorated). Variants: adolescent, parent, craniosynostosis wording. Licence of CHASQ for use in the platform still to confirm. | open |
 | V-04 | RS-14 (Wagnild & Young, Slovenian translation by Selič, Miroševič, Klemenc Ketiš): 14 items 1–7, total 14–98. The form says permission was obtained for its use; confirm that this permission covers use inside the platform. Score bands, if shown, follow the RS-14 user guide (to check against the guide). | open |
 
+### Tab regrouping, plan P2 (built 2026-12-03)
+
+| ID | What the app does now | Status |
+|---|---|---|
+| Y-01 | Tab order and labels as in plan §2 (Q-1 "Agreed"). New tabs that so far only hold moved items: Stomatološka anamneza (hygiene + bruxism), Ekstraoralni pregled (trismus), Ustna sluznica (soft tissue + xerostomia), Endodontija (non-vital flag), Parodontalna diagnoza (staging + CPITN), Protetika (inadequate prosthetics), Vprašalniki (OHIP + FDI). "Globine" is now "Parodontalni status". Tab icons (💬 🙂 👅 ⚡ 🧾 👑) are the AI's choice. | open |
+| Y-02 | Ohranjenost keeps fracture, wear and the per-patient items (inadequate fillings, erosion, abrasion, fistula, position anomalies, crowding, occlusal trauma). Each tooth chart (Ohranjenost, Endodontija, Protetika) shows only its own marks, so a fracture is not visible on the Endodontija chart and vice versa. | open |
+| Y-03 | "Trajanje težav (let)" and "Obiski družinskega zdravnika na leto" moved with the hygiene group to Stomatološka anamneza (they were in that group on Anamneza). Check whether they belong to the medical history instead. | open |
+| Y-04 | Report: CPITN is now its own section after "Stadij in stopnja parodontitisa" (before it was a block inside the periodontal summary). New section headings "Stomatološka anamneza", "Ekstraoralni pregled", "Ustna sluznica", "Endodontija" and "Protetika" are the AI's wording. | open |
+| Y-05 | Onkologija now appears after Okluzija (the hint on Anamneza says so). | open |
+
 ### Tabs regrouped after the first hands-on test (2026-12-02)
 
 | ID | What the app does now | Status |

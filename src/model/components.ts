@@ -14,14 +14,19 @@
 import { TABS, TabId } from "./constants";
 
 export type CompId =
-  | "bodyMeasures" | "social" | "smoking" | "diabetes" | "systemic" | "medication" | "hygiene"
+  | "bodyMeasures" | "social" | "smoking" | "diabetes" | "systemic" | "medication"
+  | "hygiene" | "habits"
+  | "trismus"
+  | "softTissue" | "xerostomia"
   | "vpi" | "gbi"
   | "fillings"
   | "icdas" | "rootCaries"
-  | "probing" | "perioWound" | "perioSummary" | "staging" | "furcation" | "cpitn"
   | "toothFindings" | "patientFindings"
+  | "vitality"
+  | "probing" | "perioWound" | "perioSummary" | "furcation"
+  | "staging" | "cpitn"
+  | "prosthetics"
   | "occlusion"
-  | "trismus" | "xerostomia"
   | "oncology"
   | "radiographs" | "ceph" | "photos" | "scans3d"
   | "notes" | "materials"
@@ -45,32 +50,36 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "diabetes", tab: "anamnesis", label: "Sladkorna bolezen", hiddenEffect: "Vprašanje 4 vprašalnika FDI in stopnja parodontitisa ne dobita podatka o sladkorni bolezni." },
   { id: "systemic", tab: "anamnesis", label: "Sistemske bolezni", hiddenEffect: "Oznaka »onkološki bolnik« je na tem delu; brez nje se zavihek Onkologija ne prikaže." },
   { id: "medication", tab: "anamnesis", label: "Zdravila", hiddenEffect: "Tveganje za MRONJ na zavihku Onkologija se ne prebere iz zdravil." },
-  { id: "hygiene", tab: "anamnesis", label: "Ustna higiena in oskrba" },
+  { id: "hygiene", tab: "dental-history", label: "Ustna higiena in oskrba" },
+  { id: "habits", tab: "dental-history", label: "Navade in parafunkcije" },
+  { id: "trismus", tab: "extraoral", label: "Trizmus" },
+  { id: "softTissue", tab: "mucosa", label: "Patologija mehkih tkiv" },
+  { id: "xerostomia", tab: "mucosa", label: "Kserostomija" },
   { id: "vpi", tab: "plaque-bleeding", label: "Plak (VPI)", presence: true, hiddenEffect: "Vprašanje 6 vprašalnika FDI in prirejeni CPITN se ne izračunata sama." },
   { id: "gbi", tab: "plaque-bleeding", label: "Krvavitev (GBI)", presence: true },
   { id: "fillings", tab: "fillings", label: "Zalivke" },
   { id: "icdas", tab: "icdas", label: "ICDAS ocena", presence: true, hiddenEffect: "Vzrok izgube zob (vprašanje 5 FDI, stadij) in predlog »neustrezne zalivke« iz kode 7 se ne vnašata." },
   { id: "rootCaries", tab: "icdas", label: "Koreninski karies" },
+  { id: "toothFindings", tab: "preservation", label: "Zobje (fraktura, obraba)" },
+  { id: "patientFindings", tab: "preservation", label: "Ugotovitve" },
+  { id: "vitality", tab: "endo", label: "Vitalnost zob" },
   { id: "probing", tab: "probing", label: "Globine, recesija, BOP, majavost", presence: true, hiddenEffect: "Stadij, CPITN, parodontalni povzetek in vprašanji 7 in 8 FDI nimajo podatkov." },
   { id: "perioWound", tab: "probing", label: "Parodontalna rana" },
   { id: "perioSummary", tab: "probing", label: "Parodontalni povzetek" },
-  { id: "staging", tab: "probing", label: "Stadij in stopnja parodontitisa" },
   { id: "furcation", tab: "probing", label: "Prizadetost razcepišč", hiddenEffect: "Predlog stadija ne upošteva razcepišč." },
-  { id: "cpitn", tab: "probing", label: "CPITN" },
-  { id: "toothFindings", tab: "preservation", label: "Zobje (fraktura, avitalnost, obraba, protetika)" },
-  { id: "patientFindings", tab: "preservation", label: "Ugotovitve" },
+  { id: "staging", tab: "perio-dx", label: "Stadij in stopnja parodontitisa" },
+  { id: "cpitn", tab: "perio-dx", label: "CPITN" },
+  { id: "prosthetics", tab: "prostho", label: "Neustrezna protetika po zobeh" },
   { id: "occlusion", tab: "occlusion", label: "Okluzija" },
-  { id: "trismus", tab: "oral-function", label: "Trizmus" },
-  { id: "xerostomia", tab: "oral-function", label: "Kserostomija" },
   { id: "oncology", tab: "oncology", label: "Onkologija" },
   { id: "radiographs", tab: "radiographs", label: "Rentgenske slike" },
   { id: "ceph", tab: "ceph", label: "Telerentgen" },
   { id: "photos", tab: "photos", label: "Fotografije" },
   { id: "scans3d", tab: "scans3d", label: "3D skeni", presence: true, hiddenEffect: "Namigi za griz na zavihku Okluzija in merilo fotografij iz 3D ne delujejo." },
+  { id: "ohip", tab: "questionnaires", label: "OHIP-49" },
+  { id: "fdi", tab: "questionnaires", label: "FDI vprašalnik" },
   { id: "notes", tab: "notes", label: "Opombe" },
   { id: "materials", tab: "notes", label: "Gradiva za pacienta" },
-  { id: "ohip", tab: "ohip", label: "OHIP-49" },
-  { id: "fdi", tab: "fdi", label: "FDI vprašalnik" },
 ];
 
 /** Tabs a profile can never hide: the start screen, the patient header and saving. */

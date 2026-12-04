@@ -10,6 +10,8 @@ import { PlaqueBleedingTabController } from "../tabs/tab-plaque-bleeding";
 import { ICDASTabController } from "../tabs/tab-icdas";
 import { FillingsTabController } from "../tabs/tab-fillings";
 import { ProbingTabController } from "../tabs/tab-probing";
+import { PerioDxTabController } from "../tabs/tab-perio-dx";
+import { CompositeTabController } from "../tabs/tab-composite";
 import { FindingsTabController } from "../tabs/tab-findings";
 import { OncologyTabController, wireOncologyTab } from "../tabs/tab-oncology";
 import { RadiographsTabController } from "../tabs/tab-radiographs";
@@ -46,20 +48,26 @@ function initApp() {
   // Register controllers — each receives its panel via init()
   tabManager.registerController("landing", landingCtrl);
   tabManager.registerController("patient", patientCtrl);
-  tabManager.registerController("anamnesis", new AnamnesisTabController(session));
+  tabManager.registerController("anamnesis", new AnamnesisTabController(session, "medical"));
+  tabManager.registerController("dental-history", new CompositeTabController([
+    new AnamnesisTabController(session, "dental"), new FindingsTabController(session, "habits"),
+  ]));
+  tabManager.registerController("extraoral", new FindingsTabController(session, "extraoral"));
+  tabManager.registerController("mucosa", new FindingsTabController(session, "mucosa"));
   tabManager.registerController("plaque-bleeding", plaqueBleedingCtrl);
   tabManager.registerController("fillings", new FillingsTabController(session));
   tabManager.registerController("icdas", icdasCtrl);
-  tabManager.registerController("probing", probingCtrl);
   tabManager.registerController("preservation", new FindingsTabController(session, "preservation"));
+  tabManager.registerController("endo", new FindingsTabController(session, "endo"));
+  tabManager.registerController("probing", probingCtrl);
+  tabManager.registerController("perio-dx", new PerioDxTabController(session));
+  tabManager.registerController("prostho", new FindingsTabController(session, "prostho"));
   tabManager.registerController("occlusion", new FindingsTabController(session, "occlusion"));
-  tabManager.registerController("oral-function", new FindingsTabController(session, "oral-function"));
   tabManager.registerController("oncology", new OncologyTabController(session));
   wireOncologyTab(tabManager, session);
   tabManager.registerController("radiographs", radiographsCtrl);
+  tabManager.registerController("questionnaires", new CompositeTabController([ohipCtrl, fdiCtrl]));
   tabManager.registerController("notes", notesCtrl);
-  tabManager.registerController("ohip", ohipCtrl);
-  tabManager.registerController("fdi", fdiCtrl);
   tabManager.registerController("save-report", saveReportCtrl);
 
   // Start on Landing tab

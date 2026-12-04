@@ -2011,3 +2011,8 @@ tr.furc-disabled {
 
 /* Components a profile hides (plan P1): hidden wins over any display rule of the wrapper's own class */
 [data-comp][hidden] { display: none !important; }
+
+/* "Samo ob težavah" sits alone in a form group; give it the 44 px tap target (found by the P2 findings phase) */
+#anam-dentist-need {
+  min-height: 44px;
+}

@@ -99,10 +99,14 @@ export function buildDemographicsMeta(s: ExaminationSession): string {
 
 // ── Anamnesis ─────────────────────────────────────────────────────
 
-/** Filled items only; "" when nothing was entered. */
-export function buildAnamnesisSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+/**
+ * Filled items only; "" when nothing was entered. `part` "medical" prints
+ * Anamneza, "dental" prints Stomatološka anamneza (hygiene, and bruxism from
+ * the findings record), as on the tabs since P2.
+ */
+export function buildAnamnesisSection(s: ExaminationSession, outerShow: ShowComp = SHOW_ALL, part: "medical" | "dental" = "medical"): string {
   const a = normalizeAnamnesis(s.anamnesis);
-  if (!hasAnamnesis(a)) return "";
+  const show: ShowComp = (c) => outerShow(c) && (c === "hygiene") === (part === "dental");
   const rows: [string, string][] = [];
   const short = (v: number) => (Number.isInteger(v) ? String(v) : num(v));
   const src = (v: keyof typeof MEASURE_SOURCE_LABELS | null) => (v ? ` (${MEASURE_SOURCE_LABELS[v]})` : "");
@@ -169,10 +173,14 @@ export function buildAnamnesisSection(s: ExaminationSession, show: ShowComp = SH
   if (a.gpVisitsPerYear !== null) rows.push(["Obiski družinskega zdravnika", `${short(a.gpVisitsPerYear)}x na leto`]);
   if (a.complaintYears !== null) rows.push(["Trajanje težav", `${short(a.complaintYears)} let`]);
   }
-  if (!rows.length) return "";
+  if (part === "dental" && outerShow("habits")) {
+    const bx = normalizeFindings(s.findings).flags.bruxism;
+    if (bx !== null) rows.push([PATIENT_FLAG_LABELS.bruxism, bx ? "Da" : "Ne"]);
+  }
+  if (!rows.length || (part === "medical" && !hasAnamnesis(a))) return "";
   return `
   <section class="section">
-    <h2>Anamneza</h2>
+    <h2>${part === "dental" ? "Stomatološka anamneza" : "Anamneza"}</h2>
     <table class="pb-table"><tbody>
       ${rows.map(([k, v]) => `<tr><td class="surface-label-cell">${k}</td><td style="text-align:left;">${esc(v)}</td></tr>`).join("")}
     </tbody></table>
@@ -233,7 +241,7 @@ export function buildWoundSection(s: ExaminationSession): string {
 
 // ── Periodontal summaries ─────────────────────────────────────────
 
-export function buildPerioSummarySection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+export function buildPerioSummarySection(s: ExaminationSession): string {
   const p = computePerioSummary(s);
   const f = p.furcation;
   const marked = (x: ToothShare | null) => !!x && x.teeth > 0;
@@ -298,7 +306,6 @@ export function buildPerioSummarySection(s: ExaminationSession, show: ShowComp =
     ${lossLine}
     ${furc}
     ${apiSbi}
-    ${show("cpitn") ? buildCpitnBlock(s) : ""}
     <p class="report-note">Zobje: ${p.teethPresent} prisotnih${t28}. Mesta na manjkajočih zobeh in vsadkih niso šteta.</p>
   </section>`;
 }
@@ -307,18 +314,21 @@ export function buildPerioSummarySection(s: ExaminationSession, show: ShowComp =
 
 const row2 = (k: string, v: string) => `<tr><td class="surface-label-cell">${k}</td><td>${v}</td></tr>`;
 
-/** Ohranjenost/anomalije: tooth findings and the per-patient findings. */
+const teethList = (ts: number[]) => (ts.length ? `<strong>${ts.length}</strong> (${ts.join(", ")})` : "0");
+
+/** Per-patient flags printed under Ohranjenost; bruxism and soft tissue moved to other tabs in P2. */
+const PRESERVATION_FLAGS = PATIENT_FLAGS.filter((k) => k !== "bruxism" && k !== "softTissue");
+
+/** Ohranjenost/anomalije: fracture and wear per tooth, and the per-patient findings. */
 export function buildPreservationSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const f = normalizeFindings(s.findings);
   const x = summarizeFindings(s);
   const c7 = code7Teeth(s);
   const eff = inadequateFillingsEffective(s);
-  const anyFlag = PATIENT_FLAGS.some((k) => f.flags[k] !== null) || !!f.softTissueText.trim();
-  if (!Object.keys(f.teeth).length && !anyFlag && !c7.length) return "";
-  const teeth = (ts: number[]) => (ts.length ? `<strong>${ts.length}</strong> (${ts.join(", ")})` : "0");
+  const teeth = teethList;
   const toothLines = !show("toothFindings") ? "" :
-    x.fracture.length || x.nonVital.length || x.inadequateProsthetic.length || x.wearRecorded
-      ? `<p class="score">Fraktura: ${teeth(x.fracture)} · avitalni zobje: ${teeth(x.nonVital)} · neustrezna protetika: ${teeth(x.inadequateProsthetic)}</p>
+    x.fracture.length || x.wearRecorded
+      ? `<p class="score">Fraktura: ${teeth(x.fracture)}</p>
     ${x.wearRecorded ? `<p class="score">Obraba (0–3): ocenjenih ${x.wearRecorded} zob · stopnja 1: ${teeth(x.wear[1])} · stopnja 2: ${teeth(x.wear[2])} · stopnja 3: ${teeth(x.wear[3])}</p>` : ""}`
       : "";
   const rows: string[] = [];
@@ -326,12 +336,10 @@ export function buildPreservationSection(s: ExaminationSession, show: ShowComp =
   if (eff !== null)
     rows.push(row2(PATIENT_FLAG_LABELS.inadequateFillings, `${eff ? "da" : "ne"}${
       f.flags.inadequateFillings === null ? " (iz ICDAS kode 7)" : ""}${c7.length ? ` · koda 7: ${c7.join(", ")}` : ""}`));
-  for (const k of PATIENT_FLAGS) {
+  for (const k of PRESERVATION_FLAGS) {
     if (k === "inadequateFillings" || f.flags[k] === null) continue;
-    const extra = k === "softTissue" && f.softTissueText.trim() ? ` — ${esc(f.softTissueText.trim())}` : "";
-    rows.push(row2(PATIENT_FLAG_LABELS[k], `${f.flags[k] ? "da" : "ne"}${extra}`));
+    rows.push(row2(PATIENT_FLAG_LABELS[k], f.flags[k] ? "da" : "ne"));
   }
-  if (f.flags.softTissue === null && f.softTissueText.trim()) rows.push(row2(PATIENT_FLAG_LABELS.softTissue, esc(f.softTissueText.trim())));
   }
   if (!toothLines && !rows.length) return "";
   return `
@@ -361,12 +369,32 @@ export function buildOcclusionSection(s: ExaminationSession): string {
   </section>`;
 }
 
-/** Kserostomija/Trizmus. */
-export function buildOralFunctionSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+/** Endodontija: non-vital teeth (the flag moved from Ohranjenost in P2). */
+export function buildEndoSection(s: ExaminationSession): string {
+  const x = summarizeFindings(s);
+  if (!x.nonVital.length) return "";
+  return `
+  <section class="section">
+    <h2>Endodontija</h2>
+    <p class="score">Avitalni zobje: ${teethList(x.nonVital)}</p>
+  </section>`;
+}
+
+/** Protetika: inadequate prosthetic work per tooth (moved from Ohranjenost in P2). */
+export function buildProsthoSection(s: ExaminationSession): string {
+  const x = summarizeFindings(s);
+  if (!x.inadequateProsthetic.length) return "";
+  return `
+  <section class="section">
+    <h2>Protetika</h2>
+    <p class="score">Neustrezna protetika: ${teethList(x.inadequateProsthetic)}</p>
+  </section>`;
+}
+
+/** Ekstraoralni pregled: trismus and jaw movements (from Kserostomija/Trizmus in P2). */
+export function buildExtraoralSection(s: ExaminationSession): string {
   const f = normalizeFindings(s.findings);
-  if (!hasOralFunction(f)) return "";
-  const rows: string[] = [];
-  const tr = f.trismus, xe = f.xerostomia;
+  const tr = f.trismus;
   const t = trismusResult(tr);
   const extra = [
     tr.protrusionMm !== null ? `protruzija ${num(tr.protrusionMm)} mm` : "",
@@ -374,10 +402,29 @@ export function buildOralFunctionSection(s: ExaminationSession, show: ShowComp =
     tr.lateralLMm !== null ? `levo ${num(tr.lateralLMm)} mm` : "",
     tr.painOnOpening !== null ? `bolečina ob odpiranju: ${tr.painOnOpening ? "da" : "ne"}` : "",
   ].filter(Boolean).join(" · ");
-  if (!show("trismus")) { /* trismus hidden */ } else if (t.band) {
+  const rows: string[] = [];
+  if (t.band) {
     rows.push(row2("Trizmus", `${TRISMUS_BAND_LABELS[t.band]} (${
       t.basis === "mio" ? `MIO ${num(tr.mioMm as number)} mm` : `test treh prstov: ${tr.fingers === 0 ? "< 1" : tr.fingers}, približno`})${extra ? ` · ${extra}` : ""}`));
   } else if (extra) rows.push(row2("Gibljivost čeljusti", extra));
+  if (!rows.length) return "";
+  return `
+  <section class="section">
+    <h2>Ekstraoralni pregled</h2>
+    <table><tbody>${rows.join("")}</tbody></table>
+  </section>`;
+}
+
+/** Ustna sluznica: soft-tissue pathology and xerostomia (P2). */
+export function buildMucosaSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+  const f = normalizeFindings(s.findings);
+  const xe = f.xerostomia;
+  const rows: string[] = [];
+  if (show("softTissue")) {
+    const text = f.softTissueText.trim();
+    if (f.flags.softTissue !== null) rows.push(row2(PATIENT_FLAG_LABELS.softTissue, `${f.flags.softTissue ? "da" : "ne"}${text ? ` — ${esc(text)}` : ""}`));
+    else if (text) rows.push(row2(PATIENT_FLAG_LABELS.softTissue, esc(text)));
+  }
   if (show("xerostomia")) {
   if (xe.dryMouth !== null || xe.severity !== null)
     rows.push(row2("Občutek suhih ust", `${xe.dryMouth === null ? "–" : xe.dryMouth ? "da" : "ne"}${xe.severity !== null ? ` · izrazitost ${xe.severity}/10` : ""}`));
@@ -397,7 +444,7 @@ export function buildOralFunctionSection(s: ExaminationSession, show: ShowComp =
   if (!rows.length) return "";
   return `
   <section class="section">
-    <h2>Kserostomija in trizmus</h2>
+    <h2>Ustna sluznica</h2>
     <table><tbody>${rows.join("")}</tbody></table>
   </section>`;
 }
@@ -598,7 +645,8 @@ const TN_TEXT: Record<string, string> = {
   "TN 3": "TN 3 (kompleksno zdravljenje)",
 };
 
-function buildCpitnBlock(s: ExaminationSession): string {
+/** CPITN, on Parodontalna diagnoza since P2 (it was a block of the periodontal summary). */
+export function buildCpitnSection(s: ExaminationSession): string {
   const c = computeCpitn(s);
   if (!c) return "";
   const code = (r: CpitnResult | null, i: number) => (r ? (r.sextants[i] === null ? "X" : String(r.sextants[i])) : "–");
@@ -606,7 +654,8 @@ function buildCpitnBlock(s: ExaminationSession): string {
     `<td><strong>${CPITN_SEXTANTS[i].id}</strong> ${label}<br>pravi ${code(c.true, i)} · prir. ${code(c.modified, i)}</td>`;
   const person = (r: CpitnResult | null, missing: string) => (r && r.max !== null ? `koda ${r.max}, ${TN_TEXT[r.tn as string]}` : missing);
   return `
-    <h3>CPITN</h3>
+  <section class="section">
+    <h2>CPITN</h2>
     <table><tbody>
       <tr>${cell(0, "17–14")}${cell(1, "13–23")}${cell(2, "24–27")}</tr>
       <tr>${cell(5, "47–44")}${cell(4, "43–33")}${cell(3, "34–37")}</tr>
@@ -615,7 +664,8 @@ function buildCpitnBlock(s: ExaminationSession): string {
       · prirejeni CPITN: <strong>${person(c.modified, "–")}</strong></p>
     <p class="report-note">Prirejeni CPITN kot kodo 2 vzame aproksimalni plak (API) namesto zobnega kamna, kot v epidemiološki študiji;
       zato ga ni mogoče neposredno primerjati z objavljenimi raziskavami CPITN. Koda 4 = žep &#8805; 5,5 mm, 3 = 4–5,4 mm;
-      X = sekstant z manj kot 2 zoboma${c.reassigned ? `; osamljeni zobje, pripisani sosednjemu sekstantu (pravilo WHO): ${c.reassigned}` : ""}.</p>`;
+      X = sekstant z manj kot 2 zoboma${c.reassigned ? `; osamljeni zobje, pripisani sosednjemu sekstantu (pravilo WHO): ${c.reassigned}` : ""}.</p>
+  </section>`;
 }
 
 // ── 3D scans ──────────────────────────────────────────────────────

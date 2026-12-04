@@ -44,7 +44,8 @@ const FDI_SMOKING_TEXT: Record<string, string> = { no: "Ne", lt10: "< 10 cigaret
 const FDI_DIABETES_TEXT: Record<string, string> = { no: "Ne", well_controlled: "Urejen", poorly_controlled: "Neurejen" };
 
 /** Fields on the form: element id → model field and kind of value. */
-const FIELDS: { id: string; key: AnamnesisField; kind: "num" | "text" | "choice" | "flag" }[] = [
+/** `dental`: on the Stomatološka anamneza tab (plan P2); the rest are on Anamneza. */
+const FIELDS: { id: string; key: AnamnesisField; kind: "num" | "text" | "choice" | "flag"; dental?: true }[] = [
   { id: "anam-height", key: "heightCm", kind: "num" },
   { id: "anam-height-src", key: "heightSource", kind: "choice" },
   { id: "anam-weight", key: "weightKg", kind: "num" },
@@ -68,16 +69,16 @@ const FIELDS: { id: string; key: AnamnesisField; kind: "num" | "text" | "choice"
   { id: "anam-meds-count", key: "medicationCount", kind: "num" },
   { id: "anam-meds-names", key: "medicationNames", kind: "text" },
   { id: "anam-meds-notes", key: "medicationNotes", kind: "text" },
-  { id: "anam-brushing", key: "brushingPerDay", kind: "num" },
-  { id: "anam-fluoride", key: "fluorideToothpaste", kind: "choice" },
-  { id: "anam-mouthwash", key: "mouthwash", kind: "choice" },
-  { id: "anam-idbrush", key: "interdentalBrush", kind: "choice" },
-  { id: "anam-floss", key: "floss", kind: "choice" },
-  { id: "anam-dentist", key: "dentistVisitsPerYear", kind: "num" },
-  { id: "anam-cleanings", key: "cleaningsPerYear", kind: "num" },
-  { id: "anam-perio-before", key: "periodontistBefore", kind: "flag" },
-  { id: "anam-gp", key: "gpVisitsPerYear", kind: "num" },
-  { id: "anam-complaints", key: "complaintYears", kind: "num" },
+  { id: "anam-brushing", key: "brushingPerDay", kind: "num", dental: true },
+  { id: "anam-fluoride", key: "fluorideToothpaste", kind: "choice", dental: true },
+  { id: "anam-mouthwash", key: "mouthwash", kind: "choice", dental: true },
+  { id: "anam-idbrush", key: "interdentalBrush", kind: "choice", dental: true },
+  { id: "anam-floss", key: "floss", kind: "choice", dental: true },
+  { id: "anam-dentist", key: "dentistVisitsPerYear", kind: "num", dental: true },
+  { id: "anam-cleanings", key: "cleaningsPerYear", kind: "num", dental: true },
+  { id: "anam-perio-before", key: "periodontistBefore", kind: "flag", dental: true },
+  { id: "anam-gp", key: "gpVisitsPerYear", kind: "num", dental: true },
+  { id: "anam-complaints", key: "complaintYears", kind: "num", dental: true },
 ];
 
 /** A yes/no row; tapping the chosen answer again clears it. */
@@ -93,12 +94,23 @@ function label(id: string, key: AnamnesisField, text: string, hint = ""): string
   return `<label class="form-label" for="${id}">${text}${tag}${hint ? ` <span class="form-hint">${hint}</span>` : ""}</label>`;
 }
 
+/**
+ * Which part of AnamnesisData a tab edits. Since P2 the medical history stays
+ * on Anamneza and oral hygiene and care moved to Stomatološka anamneza; the
+ * record stays one object (one set of workbook columns).
+ */
+export type AnamnesisPart = "medical" | "dental";
+
 export class AnamnesisTabController implements TabController {
   private panel: HTMLElement | null = null;
   private session: SessionState;
+  private part: AnamnesisPart;
+  private fields: typeof FIELDS;
 
-  constructor(session: SessionState) {
+  constructor(session: SessionState, part: AnamnesisPart = "medical") {
     this.session = session;
+    this.part = part;
+    this.fields = FIELDS.filter((f) => !!f.dental === (part === "dental"));
   }
 
   init(panel: HTMLElement): void {
@@ -109,7 +121,7 @@ export class AnamnesisTabController implements TabController {
     const sel = (id: string, key: AnamnesisField, text: string, opts: string) =>
       `<div class="form-group" data-field="${id}">${label(id, key, text)}<select id="${id}" class="form-input">${opts}</select></div>`;
 
-    panel.innerHTML = `
+    const medical = `
       <div class="tab-content-inner">
         <h2>Anamneza</h2>
         <p class="form-hint">Oznaka <span class="anam-src">P</span> pomeni podatek, ki ga navede preiskovanec.</p>
@@ -193,8 +205,24 @@ export class AnamnesisTabController implements TabController {
           <textarea id="anam-meds-notes" class="form-input" rows="2"></textarea></div>
 
         </section>
+
+        <div id="anam-fdi" class="perio-summary-box"></div>
+        <p class="tab-help-footer">
+          Kajenje izpolni vprašanje 3 in sladkorna bolezen vprašanje 4 vprašalnika FDI (HbA1c &lt; 7 % = urejen; brez HbA1c velja odgovor
+          »urejen«). Pri kadilcu je za vprašanje 3 potrebno število cigaret na dan. Izobrazba se v tabeli zapiše tudi kot raven
+          KLASIUS-SRV in koda 1–6 (OŠ … podiplomski). Pri boleznih ponoven dotik izbranega odgovora odgovor izbriše;
+          nosečnost se pri moškem spolu ne prikaže. Ustna higiena in obiski pri zobozdravniku so na zavihku Stomatološka anamneza.
+        </p>
+      </div>
+    `;
+
+    const dental = `
+      <div class="tab-content-inner">
+        <h2>Stomatološka anamneza</h2>
+        <p class="form-hint">Oznaka <span class="anam-src">P</span> pomeni podatek, ki ga navede preiskovanec.</p>
+
         <section data-comp="hygiene">
-        <h3 class="anam-heading">Ustna higiena in oskrba</h3>
+        <h3 class="anam-heading find-first-heading">Ustna higiena in oskrba</h3>
         <div class="demo-grid">
           ${num("anam-brushing", "brushingPerDay", "Umivanje zob na dan", 'min="0" max="5" step="1"')}
           ${sel("anam-fluoride", "fluorideToothpaste", "Zobna pasta s fluoridom", options(FLUORIDE_LABELS))}
@@ -211,24 +239,19 @@ export class AnamnesisTabController implements TabController {
         </div>
 
         </section>
-
-        <div id="anam-fdi" class="perio-summary-box"></div>
         <p class="tab-help-footer">
-          Kajenje izpolni vprašanje 3 in sladkorna bolezen vprašanje 4 vprašalnika FDI (HbA1c &lt; 7 % = urejen; brez HbA1c velja odgovor
-          »urejen«). Pri kadilcu je za vprašanje 3 potrebno število cigaret na dan. Izobrazba se v tabeli zapiše tudi kot raven
-          KLASIUS-SRV in koda 1–6 (OŠ … podiplomski). Pri boleznih ponoven dotik izbranega odgovora odgovor izbriše;
-          nosečnost se pri moškem spolu ne prikaže. Obiske na leto lahko vpišete tudi z decimalko (0,5 = vsako drugo leto);
-          »Samo ob težavah« nadomesti število obiskov zobozdravnika.
+          Obiske na leto lahko vpišete tudi z decimalko (0,5 = vsako drugo leto); »Samo ob težavah« nadomesti število obiskov zobozdravnika.
         </p>
       </div>
     `;
+    panel.innerHTML = this.part === "dental" ? dental : medical;
 
-    for (const f of FIELDS) {
+    for (const f of this.fields) {
       const el = this.field<HTMLInputElement>(f.id);
       el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => this.write());
     }
 
-    panel.querySelector("#onc-flag-row")!.addEventListener("click", (e) => {
+    panel.querySelector("#onc-flag-row")?.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest("[data-oncflag]") as HTMLElement | null;
       if (!b || !this.session.hasSession()) return;
       e.stopPropagation();
@@ -268,14 +291,16 @@ export class AnamnesisTabController implements TabController {
   private write(): void {
     if (!this.session.hasSession()) return;
     const a = this.session.getAnamnesis();
-    // Buttons write straight into the model; the form fields are read here
+    // Buttons write straight into the model; this part's form fields are read
+    // here, and the other part's values are kept as they are
     const raw: Record<string, unknown> = {
+      ...a,
       conditions: a.conditions,
       pregnant: this.session.getDemographics().sex === "male" ? null : a.pregnant,
       medicationClasses: a.medicationClasses,
       dentistOnlyWhenNeeded: a.dentistOnlyWhenNeeded,
     };
-    for (const f of FIELDS) {
+    for (const f of this.fields) {
       const v = this.field<HTMLInputElement>(f.id).value.trim();
       if (f.kind === "num") {
         const n = parseFloat(v.replace(",", "."));
@@ -292,11 +317,11 @@ export class AnamnesisTabController implements TabController {
 
   /** The head-and-neck oncology check; "Da" shows the Onkologija tab (wireOncologyTab). */
   private showOncologyFlag(): void {
-    if (!this.panel || !this.session.hasSession()) return;
+    if (!this.panel || !this.session.hasSession() || this.part !== "medical") return;
     const o = this.session.getOncology();
     this.panel.querySelectorAll<HTMLElement>("[data-oncflag]").forEach((b) => b.classList.toggle("selected", o.flagged === (b.dataset.oncflag === "1")));
     (this.panel.querySelector("#onc-flag-hint") as HTMLElement).textContent = o.flagged
-      ? "Zavihek Onkologija je prikazan (za zavihkom Kserostomija/Trizmus)."
+      ? "Zavihek Onkologija je prikazan (za zavihkom Okluzija)."
       : hasOncologyData(o)
         ? "Zavihek Onkologija je skrit; vpisani onkološki podatki ostanejo shranjeni in se izvozijo, v poročilu pa niso prikazani."
         : "Ob »Da« se prikaže zavihek Onkologija (diagnoza, zdravljenje, obsevanje, faza pregleda).";
@@ -307,11 +332,16 @@ export class AnamnesisTabController implements TabController {
     this.showOncologyFlag();
     const a = this.session.getAnamnesis();
     if (fill) {
-      for (const f of FIELDS) {
+      for (const f of this.fields) {
         const v = a[f.key];
         this.field<HTMLInputElement>(f.id).value =
           v === null ? "" : f.kind === "flag" ? (v ? "1" : "0") : String(v);
       }
+    }
+    if (this.part === "dental") {
+      (this.panel?.querySelector('[data-field="anam-dentist"]') as HTMLElement).style.display = a.dentistOnlyWhenNeeded ? "none" : "";
+      this.field<HTMLElement>("anam-dentist-need").classList.toggle("selected", a.dentistOnlyWhenNeeded);
+      return;
     }
     // The form's own answers decide what shows, so a half-typed follow-up is not hidden
     const val = (id: string) => this.field<HTMLInputElement>(id).value;
@@ -328,7 +358,6 @@ export class AnamnesisTabController implements TabController {
       "anam-glucose": diabetes !== "1",
       "anam-meds-count": val("anam-meds") === "1",
       "anam-meds-classes": val("anam-meds") === "1",
-      "anam-dentist": !a.dentistOnlyWhenNeeded,
     };
     for (const [id, on] of Object.entries(show)) {
       (this.panel?.querySelector(`[data-field="${id}"]`) as HTMLElement).style.display = on ? "" : "none";
@@ -339,7 +368,6 @@ export class AnamnesisTabController implements TabController {
       const v = b.dataset.cond ? a.conditions[b.dataset.cond as SystemicCondition] : a.pregnant;
       b.classList.toggle("selected", v === (b.dataset.val === "1"));
     });
-    this.field<HTMLElement>("anam-dentist-need").classList.toggle("selected", a.dentistOnlyWhenNeeded);
     this.panel?.querySelectorAll<HTMLElement>("[data-med]").forEach((b) =>
       b.classList.toggle("selected", a.medicationClasses[b.dataset.med as MedicationClass])
     );
