@@ -21,6 +21,7 @@ import { PHOTO_3D_PLANE_NOTE, PHOTO_SLOTS, hasPhotoData, normalizePhotos, photoS
 import { CEPH_ANALYSIS_LABELS, activeLandmarks, anbClass, cephValues, cephWarnings, growthPattern, hasCephData, measuresIn, mmPerPixel, normalizeCeph, placedCount } from "../model/ceph";
 import { AFTER_LABELS, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason, oncPlanWarnings, summarizeOncPlan } from "../model/oncology-plan";
 import { ExaminationSession } from "../model/types";
+import { filledMedications, medicationLine } from "../model/drugs";
 import { RESTORATION_LABELS } from "../model/constants";
 import {
   SEX_LABELS,
@@ -156,7 +157,9 @@ export function buildAnamnesisSection(s: ExaminationSession, outerShow: ShowComp
     if (classes.length) {
       rows.push(["Skupine zdravil", classes.map((c) => MEDICATION_LABELS[c] + (MEDICATION_WARNINGS[c] ? ` (pozor: ${MEDICATION_WARNINGS[c]})` : "")).join(", ")]);
     }
-    if (a.medicationNames.trim()) rows.push(["Imena in odmerki", a.medicationNames.trim()]);
+    const listed = filledMedications(a.medicationList);
+    if (listed.length) rows.push(["Zdravila (seznam)", listed.map(medicationLine).join("; ")]);
+    if (a.medicationNames.trim()) rows.push([listed.length ? "Druga zdravila" : "Imena in odmerki", a.medicationNames.trim()]);
   }
   if (a.medicationNotes.trim()) rows.push(["Opombe o zdravilih", a.medicationNotes.trim()]);
   }

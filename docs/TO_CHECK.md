@@ -17,6 +17,15 @@ Choices made while building that a clinician should confirm, and the technical l
 | V-03 | CHASQ scoring as in `CHASQ_vrednotenje.xlsx`: items 0–10 (10 = very satisfied); "značilnosti 1. vrste" = items 1–6, 8, 13, 15; "2. vrste" = items 7, 9–12, 14; missing answers prorated per group (sum ÷ answered share). Item 15 ("how noticeable is your cleft / craniosynostosis") is left out for a person without either condition and then counts as missing (prorated). Variants: adolescent, parent, craniosynostosis wording. Licence of CHASQ for use in the platform still to confirm. | open |
 | V-04 | RS-14 (Wagnild & Young, Slovenian translation by Selič, Miroševič, Klemenc Ketiš): 14 items 1–7, total 14–98. The form says permission was obtained for its use; confirm that this permission covers use inside the platform. Score bands, if shown, follow the RS-14 user guide (to check against the guide). | open |
 
+### Drug picker on Anamneza, plan P3 part (built 2026-12-04, clinical-team request)
+
+| ID | What the app does now | Status |
+|---|---|---|
+| DR-01 | The list is CBZ's full export (`sif22.csv`, 2026-12-04): **current** medicines only (withdrawn ones left out), authorised or galenic, with an ATC code; homeopathic pellets, skin-prick test solutions, magistral preparations, food and devices left out → 6,296 products, 1,401 substances. One entry per product name (strength + form); packs are merged. Anything else is typed freely. | open |
+| DR-02 | Search matches the **brand or the active substance** (CBZ's Slovenian substance name, e.g. "varfarin"), without diacritics; names that start with the text come first, then substances, then shorter names. | open |
+| DR-03 | Picking a medicine **ticks its medication class** from the ATC code (never unticks): A10 antidiabetiki; A02BC PPI; B01A antikoagulanti/antiagregacijska (includes low-dose aspirin B01AC06); C02, C03, C07, C09 antihipertenzivi; C08 and the amlodipine combinations (C07FB, C09BB, C09DB, C09BX, C09DX) also kalcijevi antagonisti; C10AA/C10BA/C10BX statini; H02 kortikosteroidi (systemic only); H03 ščitnica; L04 imunosupresivi; M01A NSAR; M05BA/M05BB/M05BX04 antiresorptivi; N02 analgetiki; N03 antiepileptiki; N06A antidepresivi. Not mapped: atorvastatin + amlodipine (C10BX03) does not tick kalcijevi antagonisti; antibiotics and other groups tick nothing. | open |
+| DR-04 | Dose is one free-text field per medicine ("1 tbl zjutraj"); the old free-text box stays as "Druga zdravila". The count "Število zdravil" is still entered by hand (the list does not fill it). | open |
+
 ### Tooth charts, plan P2a (built 2026-12-04, clinical-team request)
 
 | ID | What the app does now | Status |

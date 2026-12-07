@@ -12,7 +12,9 @@
  * - Systemic diseases and pregnancy are yes / no / not recorded; Marhl's "any
  *   systemic disease" flag is derived.
  * - Medication: yes/no, an entered count with Marhl's 0 / 1 / 2+ derived
- *   (Q-A1), class boxes (their sum derived), names and doses, notes.
+ *   (Q-A1), class boxes (their sum derived), a list of medicines picked from
+ *   the CBZ register or typed, each with its dose (P3), free-text names and
+ *   doses, notes.
  * - Oral hygiene and care: brushing per day, fluoride toothpaste, mouthwash,
  *   interdental brushes and floss (Marhl's 0 / 1 / 2 = no / yes / sometimes,
  *   and the two combined as the epidemiology study asks them), dentist,
@@ -25,6 +27,7 @@
  */
 
 import type { ExaminationSession, FdiQuestionnaireData } from "./types";
+import { MedicationEntry, filledMedications, medicationLine, normalizeMedicationList } from "./drugs";
 
 // ── Education: KLASIUS-SRV ────────────────────────────────────────
 
@@ -235,7 +238,9 @@ export interface AnamnesisData {
   /** Number of medicines taken, as entered (Q-A1) */
   medicationCount: number | null;
   medicationClasses: Record<MedicationClass, boolean>;
-  /** Names and doses, free text */
+  /** Medicines one by one, from the CBZ list or typed, with the dose (P3) */
+  medicationList: MedicationEntry[];
+  /** Names and doses, free text (before P3 the only way; now for anything the list does not fit) */
   medicationNames: string;
   medicationNotes: string;
   brushingPerDay: number | null;
@@ -269,7 +274,7 @@ export const ANAMNESIS_SOURCE: Record<AnamnesisField, "patient" | "clinician"> =
   hba1cPct: "clinician", hba1cDate: "clinician",
   glucoseEverMeasured: "patient",
   conditions: "patient", pregnant: "patient", otherDiseases: "patient",
-  medications: "patient", medicationCount: "patient", medicationClasses: "patient", medicationNames: "patient",
+  medications: "patient", medicationCount: "patient", medicationClasses: "patient", medicationList: "patient", medicationNames: "patient",
   medicationNotes: "clinician",
   brushingPerDay: "patient", fluorideToothpaste: "patient", mouthwash: "patient", interdentalBrush: "patient", floss: "patient",
   dentistVisitsPerYear: "patient", dentistOnlyWhenNeeded: "patient", cleaningsPerYear: "patient",
@@ -287,7 +292,7 @@ export function makeDefaultAnamnesis(): AnamnesisData {
     pregnant: null, otherDiseases: "",
     medications: null, medicationCount: null,
     medicationClasses: Object.fromEntries(MEDICATION_CLASSES.map((c) => [c, false])) as Record<MedicationClass, boolean>,
-    medicationNames: "", medicationNotes: "",
+    medicationList: [], medicationNames: "", medicationNotes: "",
     brushingPerDay: null, fluorideToothpaste: null, mouthwash: null, interdentalBrush: null, floss: null,
     dentistVisitsPerYear: null, dentistOnlyWhenNeeded: false, cleaningsPerYear: null,
     periodontistBefore: null, gpVisitsPerYear: null, complaintYears: null,
@@ -326,6 +331,7 @@ export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined)
   out.medications = bool(a.medications);
   out.medicationCount = finite(a.medicationCount);
   for (const c of MEDICATION_CLASSES) out.medicationClasses[c] = a.medicationClasses?.[c] === true;
+  out.medicationList = normalizeMedicationList(a.medicationList);
   if (typeof a.medicationNames === "string") out.medicationNames = a.medicationNames;
   if (typeof a.medicationNotes === "string") out.medicationNotes = a.medicationNotes;
   out.brushingPerDay = finite(a.brushingPerDay);
@@ -356,6 +362,7 @@ export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined)
   if (out.medications !== true) {
     out.medicationCount = null;
     for (const c of MEDICATION_CLASSES) out.medicationClasses[c] = false;
+    out.medicationList = [];
     out.medicationNames = "";
   }
   if (out.dentistOnlyWhenNeeded) out.dentistVisitsPerYear = null;
@@ -471,7 +478,7 @@ export const ANAMNESIS_INPUT_COLUMNS = [
   "anam_diabetes", "anam_diabetes_type", "anam_diabetes_controlled", "anam_hba1c_pct", "anam_hba1c_date",
   "anam_glucose_measured",
   ...SYSTEMIC_CONDITIONS.map((c) => `anam_${c}`), "anam_pregnant", "anam_other_diseases",
-  "anam_meds", "anam_meds_count", ...MEDICATION_CLASSES.map((c) => `anam_med_${c}`), "anam_meds_names", "anam_meds_notes",
+  "anam_meds", "anam_meds_count", ...MEDICATION_CLASSES.map((c) => `anam_med_${c}`), "anam_meds_list", "anam_meds_names", "anam_meds_notes",
   "anam_brushing_per_day", "anam_fluoride_paste", "anam_mouthwash", "anam_interdental_brush", "anam_floss",
   "anam_dentist_per_year", "anam_dentist_only_when_needed", "anam_cleanings_per_year", "anam_periodontist_before",
   "anam_gp_per_year", "anam_complaint_years",
@@ -483,6 +490,7 @@ export const ANAMNESIS_COMPUTED_COLUMNS = [
   "anam_education_level", "anam_education_marhl", "anam_occupation_marhl", "anam_marital_marhl",
   "anam_fdi_smoking", "anam_fdi_diabetes",
   "anam_systemic_any", "anam_meds_band", "anam_meds_class_count",
+  "anam_meds_list_text", "anam_meds_atc", "anam_meds_listed_count",
   "anam_mouthwash_marhl", "anam_interdental_brush_marhl", "anam_floss_marhl", "anam_interdental_any_marhl",
   "anam_dentist_band", "anam_gp_band",
 ];
@@ -495,6 +503,7 @@ const marhlFrequency = (v: Frequency | null) => (v ? FREQUENCY_MARHL[v] : null);
 export function anamnesisRow(s: ExaminationSession): (number | string | null)[] {
   const a = normalizeAnamnesis(s.anamnesis);
   const bmi = computeBmi(a);
+  const meds = filledMedications(a.medicationList);
   const v: Record<string, number | string | null> = {
     anam_height_cm: a.heightCm, anam_height_source: a.heightSource || "",
     anam_weight_kg: a.weightKg, anam_weight_source: a.weightSource || "",
@@ -508,6 +517,11 @@ export function anamnesisRow(s: ExaminationSession): (number | string | null)[] 
     anam_pregnant: flag(a.pregnant), anam_other_diseases: a.otherDiseases,
     anam_meds: flag(a.medications), anam_meds_count: a.medicationCount,
     anam_meds_names: a.medicationNames, anam_meds_notes: a.medicationNotes,
+    // The list as JSON (read back), as text, and its ATC codes for analysis
+    anam_meds_list: meds.length ? JSON.stringify(meds) : "",
+    anam_meds_list_text: meds.map((e) => medicationLine(e) + (e.atc ? ` [${e.atc}]` : "")).join("; "),
+    anam_meds_atc: meds.map((e) => e.atc).filter(Boolean).join(", "),
+    anam_meds_listed_count: a.medications === true ? meds.length : null,
     anam_bmi: bmi, anam_bmi_ge25: bmi === null ? null : flag(bmi >= 25), anam_bmi_ge30: bmi === null ? null : flag(bmi >= 30),
     anam_education_level: klasiusLevel(a.education) || "", anam_education_marhl: marhlEducation(a.education),
     anam_occupation_marhl: a.occupationStatus ? OCCUPATION_MARHL[a.occupationStatus] : null,
@@ -529,6 +543,16 @@ export function anamnesisRow(s: ExaminationSession): (number | string | null)[] 
   // Class boxes: 1/0 once medication is answered yes, empty otherwise
   for (const c of MEDICATION_CLASSES) v[`anam_med_${c}`] = a.medications === true ? flag(a.medicationClasses[c]) : null;
   return ANAMNESIS_COLUMNS.map((c) => v[c]);
+}
+
+/** The JSON of the anam_meds_list cell; anything unreadable gives an empty list. */
+function parseMedicationList(text: string): MedicationEntry[] {
+  if (!text.trim()) return [];
+  try {
+    return normalizeMedicationList(JSON.parse(text));
+  } catch {
+    return [];
+  }
 }
 
 /** Rebuild from the input columns; `str`/`num` read one cell by column name. */
@@ -562,6 +586,7 @@ export function anamnesisFromRow(str: (name: string) => string, num: (name: stri
     medications: flagOf("anam_meds"),
     medicationCount: num("anam_meds_count"),
     medicationClasses: Object.fromEntries(MEDICATION_CLASSES.map((c) => [c, num(`anam_med_${c}`) === 1])) as Record<MedicationClass, boolean>,
+    medicationList: parseMedicationList(str("anam_meds_list")),
     medicationNames: str("anam_meds_names"),
     medicationNotes: str("anam_meds_notes"),
     brushingPerDay: num("anam_brushing_per_day"),

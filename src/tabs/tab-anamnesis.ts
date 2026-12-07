@@ -27,6 +27,9 @@ import {
   normalizeAnamnesis,
 } from "../model/anamnesis";
 import { hasOncologyData } from "../model/oncology";
+import { DrugEntry, MedicationEntry, buildDrugIndex, classesForAtc, searchDrugs } from "../model/drugs";
+
+const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function options(labels: Record<string, string>): string {
   return `<option value="">—</option>` + Object.entries(labels).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
@@ -198,7 +201,11 @@ export class AnamnesisTabController implements TabController {
             ${MEDICATION_CLASSES.map((c) => `<button type="button" class="fdi-option-btn" data-med="${c}">${MEDICATION_LABELS[c]}</button>`).join("")}
           </div>
           <div id="anam-med-warn" class="anam-warn"></div>
-          <div class="form-group" style="margin-top:12px;" data-field="anam-meds-names">${label("anam-meds-names", "medicationNames", "Imena in odmerki")}
+          <div class="form-group" style="margin-top:12px;" data-field="anam-meds-list">
+            ${label("anam-med-name-0", "medicationList", "Zdravila in odmerki", "(s seznama CBZ ali prosto)")}
+            <div id="anam-med-rows"></div>
+            <button type="button" class="btn btn-sm" id="anam-med-add">+ Dodaj zdravilo</button></div>
+          <div class="form-group" style="margin-top:12px;" data-field="anam-meds-names">${label("anam-meds-names", "medicationNames", "Druga zdravila", "(prosto besedilo)")}
             <textarea id="anam-meds-names" class="form-input" rows="2"></textarea></div>
         </div>
         <div class="form-group">${label("anam-meds-notes", "medicationNotes", "Opombe o zdravilih")}
@@ -210,7 +217,9 @@ export class AnamnesisTabController implements TabController {
         <p class="tab-help-footer">
           Kajenje izpolni vprašanje 3 in sladkorna bolezen vprašanje 4 vprašalnika FDI (HbA1c &lt; 7 % = urejen; brez HbA1c velja odgovor
           »urejen«). Pri kadilcu je za vprašanje 3 potrebno število cigaret na dan. Izobrazba se v tabeli zapiše tudi kot raven
-          KLASIUS-SRV in koda 1–6 (OŠ … podiplomski). Pri boleznih ponoven dotik izbranega odgovora odgovor izbriše;
+          KLASIUS-SRV in koda 1–6 (OŠ … podiplomski). Zdravila: začnite pisati ime ali učinkovino in izberite s seznama
+          Centralne baze zdravil (CBZ); izbira doda kodo ATC in označi skupino zdravila. Odmerek vpišite sami.
+          Zdravilo, ki ga ni na seznamu, vpišite prosto. Pri boleznih ponoven dotik izbranega odgovora odgovor izbriše;
           nosečnost se pri moškem spolu ne prikaže. Ustna higiena in obiski pri zobozdravniku so na zavihku Stomatološka anamneza.
         </p>
       </div>
@@ -260,10 +269,25 @@ export class AnamnesisTabController implements TabController {
       this.showOncologyFlag();
     });
 
+    if (this.part === "medical") this.initDrugPicker();
+
     panel.addEventListener("click", (e) => {
       const btn = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
       if (!btn || !this.session.hasSession()) return;
       const a = this.session.getAnamnesis();
+      if (btn.id === "anam-med-add") {
+        a.medicationList.push({ name: "", atc: "", substance: "", dose: "" });
+        this.write();
+        this.renderMedRows();
+        this.panel?.querySelector<HTMLInputElement>(`[data-med-name="${a.medicationList.length - 1}"]`)?.focus();
+        return;
+      }
+      if (btn.dataset.medDel !== undefined) {
+        a.medicationList.splice(Number(btn.dataset.medDel), 1);
+        this.write();
+        this.renderMedRows();
+        return;
+      }
       const val = btn.dataset.val === "1";
       if (btn.dataset.cond) {
         const c = btn.dataset.cond as SystemicCondition;
@@ -287,6 +311,179 @@ export class AnamnesisTabController implements TabController {
     return this.panel?.querySelector(`#${id}`) as T;
   }
 
+  // ── Drug picker (P3): the CBZ list, like the settlement lookup on Preiskovanec ──
+
+  private drugs: DrugEntry[] | null = null;
+  private drugExportDate = "";
+  private drugsLoading: Promise<void> | null = null;
+  private drugSuggestions: DrugEntry[] = [];
+  private activeDrug = -1;
+  /** Row whose name field the suggestions belong to */
+  private drugRow = -1;
+
+  /** The list is a separate file, fetched the first time a name field is used; without it names are plain text. */
+  private loadDrugs(): Promise<void> {
+    if (!this.drugsLoading) {
+      this.drugsLoading = import(/* webpackChunkName: "drugs" */ "../data/drugs-data")
+        .then((mod) => {
+          this.drugs = buildDrugIndex(mod.DRUG_ROWS, mod.DRUG_SUBSTANCES);
+          this.drugExportDate = mod.DRUG_DATA_INFO.exportDate;
+        })
+        .catch(() => {
+          this.drugsLoading = null;
+        });
+    }
+    return this.drugsLoading;
+  }
+
+  private medEntry(row: number): MedicationEntry | null {
+    return this.session.hasSession() ? this.session.getAnamnesis().medicationList[row] || null : null;
+  }
+
+  private initDrugPicker(): void {
+    const rows = this.field<HTMLElement>("anam-med-rows");
+    rows.addEventListener("focusin", (e) => {
+      if ((e.target as HTMLElement).dataset.medName !== undefined) void this.loadDrugs();
+    });
+    rows.addEventListener("input", (e) => {
+      const el = e.target as HTMLInputElement;
+      const row = Number(el.dataset.medName ?? el.dataset.medDose);
+      const entry = this.medEntry(row);
+      if (!entry) return;
+      if (el.dataset.medName !== undefined) {
+        // Typing over a picked medicine makes it free text again
+        entry.name = el.value;
+        entry.atc = "";
+        entry.substance = "";
+        this.showMedHint(row);
+        void this.loadDrugs().then(() => {
+          if (document.activeElement === el) this.showDrugSuggestions(row, el.value);
+        });
+      } else {
+        entry.dose = el.value;
+      }
+      this.write();
+    });
+    rows.addEventListener("keydown", (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.dataset.medName === undefined || !this.drugSuggestions.length) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const n = this.drugSuggestions.length;
+        this.activeDrug = this.activeDrug < 0 ? (e.key === "ArrowDown" ? 0 : n - 1) : (this.activeDrug + (e.key === "ArrowDown" ? 1 : n - 1)) % n;
+        this.renderDrugSuggestions();
+      } else if (e.key === "Enter" && this.activeDrug >= 0) {
+        e.preventDefault();
+        this.pickDrug(this.drugSuggestions[this.activeDrug]);
+      } else if (e.key === "Escape") {
+        this.hideDrugSuggestions();
+      }
+    });
+    // Leaving the field closes the list; the delay lets a tap on an item land first
+    // (only this row's list, and only if the field is not focused again: a quick move to the next row keeps its list)
+    rows.addEventListener("focusout", (e) => {
+      const el = e.target as HTMLInputElement;
+      if (el.dataset.medName === undefined) return;
+      const row = Number(el.dataset.medName);
+      window.setTimeout(() => {
+        if (this.drugRow === row && document.activeElement !== el) this.hideDrugSuggestions();
+      }, 200);
+    });
+    // pointerdown, not click: the choice is made before the field loses focus
+    rows.addEventListener("pointerdown", (e) => {
+      const item = (e.target as HTMLElement).closest("[data-drug]") as HTMLElement | null;
+      if (!item) return;
+      e.preventDefault();
+      this.pickDrug(this.drugSuggestions[Number(item.dataset.drug)]);
+    });
+  }
+
+  /** One row per medicine: name (with the list), dose, remove. */
+  private renderMedRows(): void {
+    const box = this.field<HTMLElement>("anam-med-rows");
+    if (!box || !this.session.hasSession()) return;
+    this.drugSuggestions = [];
+    this.drugRow = -1;
+    const list = this.session.getAnamnesis().medicationList;
+    box.innerHTML = list
+      .map(
+        (m, i) => `<div class="anam-med-row">
+          <div class="typeahead anam-med-name">
+            <input type="text" id="anam-med-name-${i}" class="form-input" data-med-name="${i}" value="${escHtml(m.name)}"
+              placeholder="Ime zdravila ali učinkovina" autocomplete="off" aria-label="Zdravilo ${i + 1}"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="anam-med-list-${i}" />
+            <div id="anam-med-list-${i}" class="typeahead-list" role="listbox" style="display:none"></div>
+          </div>
+          <input type="text" class="form-input anam-med-dose" data-med-dose="${i}" value="${escHtml(m.dose)}"
+            placeholder="Odmerek, npr. 1 tbl zjutraj" autocomplete="off" aria-label="Odmerek ${i + 1}" />
+          <button type="button" class="btn btn-sm anam-med-del" data-med-del="${i}" aria-label="Odstrani zdravilo ${i + 1}">✕</button>
+          <div class="form-hint anam-med-hint" id="anam-med-hint-${i}"></div>
+        </div>`
+      )
+      .join("");
+    list.forEach((_, i) => this.showMedHint(i));
+  }
+
+  /** Under each name: the substance and ATC code of a listed medicine, or that it was typed. */
+  private showMedHint(row: number): void {
+    const hint = this.field<HTMLElement>(`anam-med-hint-${row}`);
+    const m = this.medEntry(row);
+    if (!hint || !m) return;
+    hint.textContent = m.atc ? `${m.substance} · ATC ${m.atc}` : m.name.trim() ? "Prost vnos (ni izbrano s seznama CBZ)" : "";
+  }
+
+  private showDrugSuggestions(row: number, text: string): void {
+    if (this.drugRow >= 0 && this.drugRow !== row) this.hideDrugSuggestions();
+    this.drugRow = row;
+    this.drugSuggestions = this.drugs ? searchDrugs(this.drugs, text) : [];
+    this.activeDrug = -1;
+    this.renderDrugSuggestions();
+  }
+
+  private renderDrugSuggestions(): void {
+    if (this.drugRow < 0) return;
+    const list = this.field<HTMLElement>(`anam-med-list-${this.drugRow}`);
+    const input = this.field<HTMLInputElement>(`anam-med-name-${this.drugRow}`);
+    if (!list || !input) return;
+    list.innerHTML = this.drugSuggestions
+      .map(
+        (d, i) =>
+          `<div class="typeahead-item${i === this.activeDrug ? " active" : ""}" role="option" data-drug="${i}">` +
+          `<span class="typeahead-name">${escHtml(d.name)}</span><span class="typeahead-sub">${escHtml(d.substance)} · ${escHtml(d.atc)}</span></div>`
+      )
+      .join("");
+    if (this.drugSuggestions.length) {
+      list.innerHTML += `<div class="typeahead-note">Vir: Centralna baza zdravil (CBZ), izvoz ${escHtml(this.drugExportDate)}.
+        Zdravilo, ki ga ni na seznamu, vpišite prosto.</div>`;
+    }
+    list.style.display = this.drugSuggestions.length ? "" : "none";
+    input.setAttribute("aria-expanded", this.drugSuggestions.length ? "true" : "false");
+  }
+
+  private hideDrugSuggestions(): void {
+    this.drugSuggestions = [];
+    this.activeDrug = -1;
+    this.renderDrugSuggestions();
+    this.drugRow = -1;
+  }
+
+  /** A medicine from the list fills the name, ATC and substance, and ticks its medication class. */
+  private pickDrug(d: DrugEntry): void {
+    const row = this.drugRow;
+    const entry = this.medEntry(row);
+    if (!entry) return;
+    entry.name = d.name;
+    entry.atc = d.atc;
+    entry.substance = d.substance;
+    const a = this.session.getAnamnesis();
+    for (const c of classesForAtc(d.atc)) a.medicationClasses[c] = true;
+    this.field<HTMLInputElement>(`anam-med-name-${row}`).value = d.name;
+    this.hideDrugSuggestions();
+    this.showMedHint(row);
+    this.write();
+    this.panel?.querySelector<HTMLInputElement>(`[data-med-dose="${row}"]`)?.focus();
+  }
+
   /** Read the whole form, keep only what the answers ask, and pass smoking/diabetes on to the FDI questionnaire. */
   private write(): void {
     if (!this.session.hasSession()) return;
@@ -295,6 +492,7 @@ export class AnamnesisTabController implements TabController {
     // here, and the other part's values are kept as they are
     const raw: Record<string, unknown> = {
       ...a,
+      medicationList: a.medicationList,
       conditions: a.conditions,
       pregnant: this.session.getDemographics().sex === "male" ? null : a.pregnant,
       medicationClasses: a.medicationClasses,
@@ -332,6 +530,7 @@ export class AnamnesisTabController implements TabController {
     this.showOncologyFlag();
     const a = this.session.getAnamnesis();
     if (fill) {
+      if (this.part === "medical") this.renderMedRows();
       for (const f of this.fields) {
         const v = a[f.key];
         this.field<HTMLInputElement>(f.id).value =
@@ -343,6 +542,8 @@ export class AnamnesisTabController implements TabController {
       this.field<HTMLElement>("anam-dentist-need").classList.toggle("selected", a.dentistOnlyWhenNeeded);
       return;
     }
+    // Rows follow the list when it changed under them (medication answered "Ne" clears it)
+    if (this.field<HTMLElement>("anam-med-rows").children.length !== a.medicationList.length) this.renderMedRows();
     // The form's own answers decide what shows, so a half-typed follow-up is not hidden
     const val = (id: string) => this.field<HTMLInputElement>(id).value;
     const smoking = val("anam-smoking");
