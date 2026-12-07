@@ -24,11 +24,28 @@ import { OhipTabController } from "../tabs/tab-ohip";
 import { FdiTabController } from "../tabs/tab-fdi";
 import { SaveReportTabController } from "../tabs/tab-save-report";
 import { PwaStore } from "./pwa-store";
+import { isIOS } from "../report/report-layer";
 
 const AUTOSAVE_DEBOUNCE_MS = 1500;
 
 // Injected by webpack's DefinePlugin; changes on every build.
 declare const __PWA_BUILD_ID__: string;
+
+/**
+ * The whole app can be pinch-zoomed (Jakob, 2026-12-07), so the page sets no
+ * maximum-scale. iOS is the exception: there the cap does not stop the pinch
+ * (Safari ignores it for the user's own zoom since iOS 10) but it does stop the
+ * page from zooming in by itself on every tap into a field with text under
+ * 16 px, so it stays.
+ */
+function allowPageZoom(): void {
+  if (!isIOS()) return;
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (meta && !/maximum-scale/.test(meta.getAttribute("content") || "")) {
+    meta.setAttribute("content", `${meta.getAttribute("content")}, maximum-scale=1`);
+  }
+}
+allowPageZoom();
 
 function initApp(): void {
   const tabBar = document.getElementById("tab-bar") as HTMLElement;

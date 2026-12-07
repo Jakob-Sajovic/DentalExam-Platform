@@ -18,6 +18,7 @@ import {
   radiographIssueText,
   figureLabels,
 } from "../model/radiographs";
+import { openImageZoom } from "../images/image-zoom";
 import {
   processImageFile,
   rotateDataUrl,
@@ -279,7 +280,7 @@ export class RadiographsTabController implements TabController {
         <div class="rtg-jaw-label">Zgornja čeljust</div>
         <div class="rtg-composite-frame">
           ${img
-            ? `<img src="${img.dataUrl}" alt="Sestavljena rentgenska slika" />`
+            ? `<img class="rtg-zoomable" data-zoomable src="${img.dataUrl}" alt="Sestavljena rentgenska slika" title="Povečaj sliko" />`
             : `<div class="rtg-preview-empty">Ni izbrane slike</div>`}
         </div>
         <div class="rtg-jaw-label">Spodnja čeljust</div>
@@ -287,6 +288,7 @@ export class RadiographsTabController implements TabController {
       </div>
       ${img ? `<div class="rtg-file-meta">${esc(img.fileName)} · ${img.width}×${img.height} px · ${formatBytes(dataUrlBytes(img.dataUrl))}</div>` : ""}
       <div class="rtg-detail-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-act="zoom" ${img ? "" : "disabled"}>🔍 Povečaj</button>
         <button type="button" class="btn btn-secondary btn-sm" data-act="gallery">🖼️ ${img ? "Zamenjaj iz galerije" : "Izberi iz galerije"}</button>
         <button type="button" class="btn btn-secondary btn-sm" data-act="browse">📁 Prebrskaj datoteke</button>
         <button type="button" class="btn btn-secondary btn-sm" data-act="rotate" ${img ? "" : "disabled"}>↻ Zavrti</button>
@@ -298,6 +300,7 @@ export class RadiographsTabController implements TabController {
       btn.addEventListener("click", () => {
         const act = btn.dataset.act;
         if (act === "gallery" || act === "browse") this.pick({ kind: "composite" }, act);
+        else if (act === "zoom") this.zoomImage(this.rg().composite, "Sestavljena rentgenska slika");
         else if (act === "rotate") void this.rotateComposite();
         else if (act === "remove") {
           this.rg().composite = null;
@@ -306,6 +309,17 @@ export class RadiographsTabController implements TabController {
         }
       });
     });
+    this.wireZoomable(host, img, "Sestavljena rentgenska slika");
+  }
+
+  /** The picture over the whole app, where it can be zoomed and dragged (image-zoom.ts) */
+  private zoomImage(img: RadiographImage | null | undefined, title: string): void {
+    if (img) openImageZoom(img.dataUrl, title);
+  }
+
+  /** A tap on the picture itself opens it too */
+  private wireZoomable(host: HTMLElement, img: RadiographImage | null | undefined, title: string): void {
+    host.querySelector<HTMLElement>("[data-zoomable]")?.addEventListener("click", () => this.zoomImage(img, title));
   }
 
   // ── Partial mode ────────────────────────────────────────────────
@@ -448,6 +462,7 @@ export class RadiographsTabController implements TabController {
     const label = figureLabels(jaw, rg[jaw])[index];
     const img = f.image;
     const last = rg[jaw].length - 1;
+    const zoomTitle = `${label} · ${RADIOGRAPH_JAW_LABELS[jaw]}`;
 
     host.innerHTML = `
       <div class="rtg-detail-panel">
@@ -457,13 +472,14 @@ export class RadiographsTabController implements TabController {
         </div>
         ${f.skip ? "" : `
         <div class="rtg-preview">
-          ${img ? `<img src="${img.dataUrl}" alt="${esc(label)}" />` : `<div class="rtg-preview-empty">Ni izbrane slike</div>`}
+          ${img ? `<img class="rtg-zoomable" data-zoomable src="${img.dataUrl}" alt="${esc(label)}" title="Povečaj sliko" />` : `<div class="rtg-preview-empty">Ni izbrane slike</div>`}
         </div>
         ${img ? `<div class="rtg-file-meta">${esc(img.fileName)} · ${img.width}×${img.height} px · ${formatBytes(dataUrlBytes(img.dataUrl))}</div>` : ""}`}
         <div class="rtg-detail-actions">
           <button type="button" class="btn btn-secondary btn-sm" data-act="left" ${index > 0 ? "" : "disabled"}>◀ Levo</button>
           <button type="button" class="btn btn-secondary btn-sm" data-act="right" ${index < last ? "" : "disabled"}>Desno ▶</button>
           ${f.skip ? "" : `
+          <button type="button" class="btn btn-secondary btn-sm" data-act="zoom" ${img ? "" : "disabled"}>🔍 Povečaj</button>
           <button type="button" class="btn btn-secondary btn-sm" data-act="replace">${img ? "Zamenjaj" : "Izberi sliko"}</button>
           <button type="button" class="btn btn-secondary btn-sm" data-act="rotate" ${img ? "" : "disabled"}>↻ Zavrti</button>`}
           <button type="button" class="btn btn-danger-outline btn-sm" data-act="remove">Odstrani</button>
@@ -483,6 +499,9 @@ export class RadiographsTabController implements TabController {
           [figures[index], figures[to]] = [figures[to], figures[index]];
           this.selected = { jaw, index: to };
           this.session.touch();
+        } else if (act === "zoom") {
+          this.zoomImage(img, zoomTitle);
+          return;
         } else if (act === "replace") {
           this.pick({ kind: "replace", jaw, index }, "gallery");
           return;
@@ -497,6 +516,7 @@ export class RadiographsTabController implements TabController {
         this.render();
       });
     });
+    this.wireZoomable(host, img, zoomTitle);
   }
 
   private renderIssues(): void {

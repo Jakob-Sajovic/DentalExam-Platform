@@ -8,7 +8,7 @@ export type MaterialLoader = (m: PatientMaterial) => Promise<Uint8Array | null>;
 let closeActive: (() => void) | null = null;
 
 /** iPhone, iPod, and iPadOS (which reports itself as a Mac with a touch screen). */
-function isIOS(): boolean {
+export function isIOS(): boolean {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 }
 

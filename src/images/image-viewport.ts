@@ -9,6 +9,8 @@
 
 /** A press that moves less than this (CSS px) is a tap, not a pan */
 const TAP_SLOP = 8;
+/** A pan or zoom always leaves this much of the picture (CSS px) inside the view */
+const KEEP_VISIBLE = 48;
 
 export interface ViewportHost {
   /** A tap inside the image, in image pixels */
@@ -81,11 +83,19 @@ export class ImageViewport {
     canvas.addEventListener("pointerdown", (e) => this.down(e));
     canvas.addEventListener("pointermove", (e) => this.move(e));
     canvas.addEventListener("pointerup", (e) => this.up(e));
-    canvas.addEventListener("pointercancel", (e) => this.pointers.delete(e.pointerId));
+    canvas.addEventListener("pointercancel", (e) => this.cancel(e));
     canvas.addEventListener("wheel", (e) => this.wheel(e), { passive: false });
-    window.addEventListener("resize", () => {
-      if (canvas.offsetParent) this.draw();
-    });
+    window.addEventListener("resize", this.onResize);
+  }
+
+  private onResize = (): void => {
+    if (this.canvas.offsetParent) this.draw();
+  };
+
+  /** For a view that is thrown away (the full-screen picture viewer) */
+  destroy(): void {
+    window.removeEventListener("resize", this.onResize);
+    this.img = null;
   }
 
   setImage(img: HTMLImageElement | null, sha: string): void {
@@ -137,7 +147,11 @@ export class ImageViewport {
       this.draw();
       return;
     }
-    if (!this.moved && Math.hypot(x - p.sx, y - p.sy) > TAP_SLOP) this.moved = true;
+    if (!this.moved && Math.hypot(x - p.sx, y - p.sy) > TAP_SLOP) {
+      this.moved = true;
+      // Shows that the press now moves the picture (the resting cursor is the owner's)
+      this.canvas.style.cursor = "grabbing";
+    }
     if (this.moved) {
       this.tx += dx;
       this.ty += dy;
@@ -145,10 +159,17 @@ export class ImageViewport {
     }
   }
 
+  private cancel(e: PointerEvent): void {
+    this.pointers.delete(e.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
+    if (!this.pointers.size) this.canvas.style.cursor = "";
+  }
+
   private up(e: PointerEvent): void {
     const p = this.pointers.get(e.pointerId);
     this.pointers.delete(e.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
+    if (!this.pointers.size) this.canvas.style.cursor = "";
     if (!p || this.moved || this.pointers.size || !this.img) return;
     const ix = (p.x - this.tx) / this.zoom, iy = (p.y - this.ty) / this.zoom;
     if (ix < 0 || iy < 0 || ix > this.img.naturalWidth || iy > this.img.naturalHeight) return;
@@ -192,10 +213,20 @@ export class ImageViewport {
     this.draw();
   }
 
+  /** A drag or zoom cannot push the picture out of the view: a strip of it always stays inside. */
+  private keepInView(w: number, h: number): void {
+    if (!this.img || !w || !h) return;
+    const iw = this.img.naturalWidth * this.zoom, ih = this.img.naturalHeight * this.zoom;
+    const kx = Math.min(KEEP_VISIBLE, iw, w), ky = Math.min(KEEP_VISIBLE, ih, h);
+    this.tx = Math.max(kx - iw, Math.min(w - kx, this.tx));
+    this.ty = Math.max(ky - ih, Math.min(h - ky, this.ty));
+  }
+
   draw(): void {
     const cv = this.canvas;
     const dpr = window.devicePixelRatio || 1;
     const w = cv.clientWidth, h = cv.clientHeight;
+    this.keepInView(w, h);
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
       cv.width = Math.round(w * dpr);
       cv.height = Math.round(h * dpr);
