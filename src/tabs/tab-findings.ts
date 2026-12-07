@@ -2,6 +2,7 @@ import { TabController } from "./tab-manager";
 import { SessionState } from "../model/session";
 import { FdiToothNumber } from "../model/types";
 import { chartJaws, sessionDentition, ChartJaw, Dentition } from "../model/dentition";
+import { halfQuadrant, jawBreakClass, quadrantLabelsHtml } from "./quadrant-cross";
 import {
   ANGLE_CLASSES, ANGLE_LABELS, AngleClass, PATIENT_FLAGS, PATIENT_FLAG_LABELS, PatientFlag,
   TOOTH_FLAGS, TOOTH_FLAG_LABELS, TOOTH_FLAG_SHORT, ToothFlag, WEAR_LABELS, WearGrade,
@@ -320,13 +321,15 @@ export class FindingsTabController implements TabController {
   private buildChart(d: Dentition, ch: ChartDef): void {
     const host = this.panel?.querySelector(`#${ch.pfx}-chart`) as HTMLElement;
     this.builtFor = d;
+    // Each half is headed by its own quadrant (1–4, primary 5–8) when the halves stack
     const half = (jaw: ChartJaw, from: number) =>
-      `<div class="find-half">${jaw.slots.slice(from, from + 8).map((t) =>
+      `<div class="find-half" data-q="${halfQuadrant(jaw.slots.slice(from, from + 8))}">${jaw.slots.slice(from, from + 8).map((t) =>
         t === null ? `<span class="find-tooth find-empty"></span>` : `<button type="button" class="find-tooth" data-tooth="${t}"><span class="find-num">${t}</span><span class="find-marks"></span></button>`
       ).join("")}</div>`;
     const jaws = chartJaws(d);
+    host.classList.add("q-host");
     host.innerHTML = jaws.length
-      ? jaws.map((j) => `<div class="find-jaw"><div class="root-caries-jaw-label">${j.label}</div><div class="find-row">${half(j, 0)}${half(j, 8)}</div></div>`).join("")
+      ? `<div class="q-cross q-halves">${jaws.map((j, i) => `<div class="find-jaw ${jawBreakClass(jaws, i)}"><div class="root-caries-jaw-label">${j.label}</div><div class="find-row">${half(j, 0)}${half(j, 8)}</div></div>`).join("")}${quadrantLabelsHtml(d)}</div>`
       : `<p class="form-hint">Dojenček brez zob — ni zob za izvid.</p>`;
   }
 

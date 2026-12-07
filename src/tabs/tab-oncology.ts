@@ -7,6 +7,7 @@ import {
 import { mronjRiskFromAnamnesis, oncCareWarnings, radiationCariesHint } from "../model/oncology-care";
 import { FdiToothNumber } from "../model/types";
 import { chartJaws, sessionDentition, ChartJaw, Dentition } from "../model/dentition";
+import { halfQuadrant, jawBreakClass, quadrantLabelsHtml } from "./quadrant-cross";
 import {
   AFTER_ACTIONS, AFTER_LABELS, AFTER_SHORT, AfterAction, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason,
   daysToRtStart, getOncToothPlan, oncPlanWarnings, oncToothAllowed, setExtractPlan, setHighDose,
@@ -217,15 +218,17 @@ export class OncologyTabController implements TabController {
   private buildChart(d: Dentition): void {
     const host = this.panel?.querySelector("#onc-chart") as HTMLElement;
     this.builtFor = d;
+    // Each half is headed by its own quadrant (1–4, primary 5–8) when the halves stack
     const half = (jaw: ChartJaw, from: number) =>
-      `<div class="find-half">${jaw.slots.slice(from, from + 8).map((t) =>
+      `<div class="find-half" data-q="${halfQuadrant(jaw.slots.slice(from, from + 8))}">${jaw.slots.slice(from, from + 8).map((t) =>
         t === null
           ? `<span class="find-tooth find-empty"></span>`
           : `<button type="button" class="find-tooth onc-tooth" data-otooth="${t}"><span class="find-num">${t}</span><span class="find-marks"></span><span class="onc-plan-marks"></span></button>`
       ).join("")}</div>`;
     const jaws = chartJaws(d);
+    host.classList.add("q-host");
     host.innerHTML = jaws.length
-      ? jaws.map((j) => `<div class="find-jaw"><div class="root-caries-jaw-label">${j.label}</div><div class="find-row">${half(j, 0)}${half(j, 8)}</div></div>`).join("")
+      ? `<div class="q-cross q-halves">${jaws.map((j, i) => `<div class="find-jaw ${jawBreakClass(jaws, i)}"><div class="root-caries-jaw-label">${j.label}</div><div class="find-row">${half(j, 0)}${half(j, 8)}</div></div>`).join("")}${quadrantLabelsHtml(d)}</div>`
       : `<p class="form-hint">Dojenček brez zob — ni zob za načrt.</p>`;
   }
 

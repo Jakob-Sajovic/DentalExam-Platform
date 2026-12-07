@@ -17,6 +17,15 @@ Choices made while building that a clinician should confirm, and the technical l
 | V-03 | CHASQ scoring as in `CHASQ_vrednotenje.xlsx`: items 0–10 (10 = very satisfied); "značilnosti 1. vrste" = items 1–6, 8, 13, 15; "2. vrste" = items 7, 9–12, 14; missing answers prorated per group (sum ÷ answered share). Item 15 ("how noticeable is your cleft / craniosynostosis") is left out for a person without either condition and then counts as missing (prorated). Variants: adolescent, parent, craniosynostosis wording. Licence of CHASQ for use in the platform still to confirm. | open |
 | V-04 | RS-14 (Wagnild & Young, Slovenian translation by Selič, Miroševič, Klemenc Ketiš): 14 items 1–7, total 14–98. The form says permission was obtained for its use; confirm that this permission covers use inside the platform. Score bands, if shown, follow the RS-14 user guide (to check against the guide). | open |
 
+### Tooth charts, plan P2a (built 2026-12-04, clinical-team request)
+
+| ID | What the app does now | Status |
+|---|---|---|
+| Z-01 | Quadrant labels at the ends of the midline: 1 \| 2 above, 4 \| 3 below; primary dentition 5–8; mixed dentition "1/5", "2/6", "4/8", "3/7" on the cross (each stacked half shows its own quadrant). | open |
+| Z-02 | On narrow screens (phone, Excel task pane) the half charts (Ohranjenost, Endodontija, Protetika, Onkologija) stack in four rows, each headed by its quadrant, instead of one row with the cross; side by side with the cross from about 570 px. | open |
+| Z-03 | Tooth numbers: 12–14 px on the 16-column charts (was 9–11 px), 13 px on Parodontalni status, 15 px on the half charts and the 3D picker; report charts 10 pt bold (was 7). On a 320 px phone the probing numbers sit close together. | open |
+| Z-04 | Report: the thick midline is drawn on the chart pictures and in every table with one column per tooth; the CPITN sextant table and the furcation list have no cross (sextants do not split at the midline). | open |
+
 ### Tab regrouping, plan P2 (built 2026-12-03)
 
 | ID | What the app does now | Status |

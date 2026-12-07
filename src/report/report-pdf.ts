@@ -383,6 +383,14 @@ class DomPdfWriter {
         data.cell.styles.fontSize = Math.max(6, Math.min(8, this.pt(cellEl, 6)));
         data.cell.styles.cellPadding = 0.9;
       },
+      // Quadrant midline in per-tooth tables (markToothMidlines)
+      didDrawCell: (data) => {
+        const cellEl = data.cell.raw as HTMLElement | undefined;
+        if (!(cellEl instanceof HTMLElement) || !cellEl.classList.contains("q-mid")) return;
+        this.doc.setDrawColor(34, 34, 34);
+        this.doc.setLineWidth(0.5);
+        this.doc.line(data.cell.x, data.cell.y, data.cell.x, data.cell.y + data.cell.height);
+      },
     });
     this.y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 3;
   }

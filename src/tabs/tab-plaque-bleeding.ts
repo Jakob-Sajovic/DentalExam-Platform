@@ -6,6 +6,7 @@ import { Dentition, ToothSlot, STORED_TEETH, chartJaws } from "../model/dentitio
 import { sessionDentition, sessionTeeth } from "../model/session";
 import { createPBToothSvg, getSurfaceForPosition, VisualPosition } from "../dental/chart-renderer";
 import { isImplantTooth } from "../model/tooth-status";
+import { applyQuadrantCross, jawBreakClass } from "./quadrant-cross";
 
 type ChartType = "plaque" | "bleeding";
 
@@ -116,7 +117,8 @@ export class PlaqueBleedingTabController implements TabController {
     }
     // Upper rows: 18…11 | 21…28; lower rows mirrored: 48…41 | 31…38. Primary
     // rows keep the 16 columns, with their teeth under the permanent successors.
-    for (const j of jaws) this.buildJaw(container, j.slots, j.jaw, chartType, jaws.length > 2 ? j.label : "");
+    jaws.forEach((j, i) => this.buildJaw(container, j.slots, j.jaw, chartType, jaws.length > 2 ? j.label : "", jawBreakClass(jaws, i)));
+    applyQuadrantCross(container, d);
   }
 
   private buildJaw(
@@ -124,10 +126,11 @@ export class PlaqueBleedingTabController implements TabController {
     allTeeth: ToothSlot[],
     jaw: "upper" | "lower",
     chartType: ChartType,
-    caption: string
+    caption: string,
+    breakClass = ""
   ): void {
     const jawDiv = document.createElement("div");
-    jawDiv.className = "chart-jaw";
+    jawDiv.className = `chart-jaw ${breakClass}`.trim();
     if (caption) {
       const cap = document.createElement("div");
       cap.className = "chart-jaw-caption";

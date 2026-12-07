@@ -1,6 +1,6 @@
 # Plan: new clinical content, tab regrouping, profiles with component pickers
 
-Status: **decided 2026-12-03** (Jakob answered Q-1 to Q-9, section 7). **P1 committed** (`15dbd7d`): `src/model/components.ts` (`checkHidden`, `showFrom`), a `data-comp` wrapper per component in every panel, `REPORT_SECTIONS` as parts per component with a `show` predicate, `tabs/components-dom.ts` for P16; no visible change. **P2 built 2026-12-03**: tab regrouping as in section 2 (without Načrt zdravljenja, which comes with P14); 36 components (new: habits, softTissue, vitality, prosthetics); `CompositeTabController` stacks controllers in one tab (Vprašalniki, Stomatološka anamneza); `PerioDxTabController`; data model unchanged; checklist Y-01…Y-05. Sources:
+Status: **decided 2026-12-03** (Jakob answered Q-1 to Q-9, section 7). **P1 committed** (`15dbd7d`): `src/model/components.ts` (`checkHidden`, `showFrom`), a `data-comp` wrapper per component in every panel, `REPORT_SECTIONS` as parts per component with a `show` predicate, `tabs/components-dom.ts` for P16; no visible change. **P2 built 2026-12-03**: tab regrouping as in section 2 (without Načrt zdravljenja, which comes with P14); 36 components (new: habits, softTissue, vitality, prosthetics); `CompositeTabController` stacks controllers in one tab (Vprašalniki, Stomatološka anamneza); `PerioDxTabController`; data model unchanged; checklist Y-01…Y-05; committed `1a96d5b`. **P2a built 2026-12-04**: quadrant cross + larger tooth numbers on every chart and in the report (`tabs/quadrant-cross.ts`, `markToothMidlines`); checklist Z-01…Z-04. **P3 drug picker built 2026-12-04** (ahead of the rest of P3): CBZ full export `sif22.csv` → `tools/build-drugs.py` → `src/data/drugs-data.ts` (lazy chunk `drugs.js`), `model/drugs.ts`, rows on Anamneza with dose, ATC → class ticks; record field `medicationList`, columns `anam_meds_list` (+ text, ATC, count); checklist D-01…D-04. Licence: Jakob 2026-12-04, use as is for research and teaching, due diligence before any commercial use. Sources:
 - `docs/PROTOCOL_GAPS.md`: the 6th-year teaching protocols compared with the platform.
 - `docs/ORTHO_GAPS.md`: the earlier study folders (Birth to bite, Andraž, Žan) compared with the platform.
 - Jakob's answers of 2026-12-03, quoted where they decide something.
@@ -23,6 +23,14 @@ Decisions still open are marked **Q-n** and collected in section 7.
 | Student profile | Agreed (last stage). |
 | Profiles | Component pickers *inside* tabs, not only tab choice. For example, ICDAS without root caries. |
 | Tab groups | "Go over our groupings of items in tabs and review it." Done in section 2. |
+
+### 1a. Additions of 2026-12-04
+
+| Area | Decision / request |
+|---|---|
+| First-visit forms | Jakob sent the UKCL / MF first-visit forms (folder `Fw__prvi_pregled`); compared in `docs/ORTHO_FORMS.md`. Their items go into P3 (health-questionnaire safety items, disease list, child orthodontic history), P4 (face shape, profile, orofacial functions, forced bite), P5 (primary terminal plane, IKS/TKS space, per-tooth sagittal / transverse / vertical grids, arch form, triage) and P10 (soft-tissue grid). Teaching consent flag → P18. **Answer bands: "Keep our bands."** |
+| Tooth grids (clinical team) | "When looking at any tooth grid – make a cross between the tooth representations that clearly delineate the quadrants (with quadrant markings if possible). Also, the tooth numbers should be larger in all." → slice **P2a**, before P3. |
+| Drug picker (clinical team) | On Anamneza, drug **names and doses** chosen from a list, like the settlement lookup, from the Slovenian register of medicines → part of **P3**, **built 2026-12-04**. Source: Centralna baza zdravil (cbz.si), full export `sif22.csv` (all medicines, 27,815 packs; Jakob downloaded it). The EU Union Register (CC BY 4.0) was checked and rejected: only ~2,100 mostly centrally authorised products, English, no strength, and it lacks everyday Slovenian brands (Lekadol, Nalgesin, Concor, Euthyrox, Marevan …). CBZ footer says "Vse pravice pridržane"; **Jakob decided to use the list as is for research and teaching, and to clear the rights before any commercial use.** |
 
 ---
 
@@ -225,14 +233,15 @@ Each slice: model + Node test → tab → report section → workbook columns �
 |---|---|---|
 | P1 | **Component registry + `data-comp` wrappers + report per component.** Everything is still visible, no UI change. | Every later tab registers its components once instead of being retrofitted. |
 | P2 | **Tab regrouping** as approved in Q-1. New empty tabs, contents moved, old sessions load unchanged (data model does not move, only the panels). | Cheap once P1 exists; settles the layout before content is added. |
-| P3 | Anamneza: allergies; **Stomatološka anamneza**: chief complaint, present illness, pain history, previous treatment, diet, habits, family. | Most-used items, from 4 protocol families. |
-| P4 | **Ekstraoralni pregled**: vital signs, nodes, glands, face, TMJ, opening path, muscles, jaw movements. | |
-| P5 | **Okluzija**: Angle L/R + canine, OJ/OB categories, midline, crossbite per tooth, guidance; **HB grid** (mHB, version recorded, cleft side); dental age. Updated with Jakob's orthodontic checklist when it comes. | |
+| P2a | **Tooth grids**: a quadrant cross (midline + jaw line) with quadrant marks 1–4 on every tooth chart, on screen and in the report; larger tooth numbers everywhere. | Clinical-team request 2026-12-04; cross-cutting, best done before new charts are added. |
+| P3 | Anamneza: allergies, **drug picker** (CBZ list: name + strength, own dose / frequency field, free text for others), safety items and longer disease list from OB 4729; **Stomatološka anamneza**: chief complaint, present illness, pain history, previous treatment table, diet, habits with "until age", family grid, development, childhood diseases (`ORTHO_FORMS.md` 2–3). | Most-used items, from 4 protocol families and the first-visit forms. |
+| P4 | **Ekstraoralni pregled**: vital signs, nodes, glands, face (shape, symmetry, profile), TMJ, opening path, muscles, jaw movements, **orofacial functions** (lip closure, breathing, swallowing, chewing, speech by sound group, habits), forced bite (`ORTHO_FORMS.md` 4.1). | |
+| P5 | **Okluzija**: Angle L/R + canine, **primary terminal plane**, OJ/OB categories, midline upper / lower, crossbite per tooth, guidance; **space** (IKS/TKS crowding and spacing, collapsed support zone per quadrant, tooth exchange), **arch form**, per-tooth sagittal / transverse / vertical grids, panoramic notes, summary diagnosis, **triage**; **HB grid** (mHB, version recorded, cleft side); dental age. Orthodontic checklist received 2026-12-04 (`ORTHO_FORMS.md` 4.3). | |
 | P6 | Teeth: **simplified caries / DMFT chart**, activity +/−, **BEWE per surface**. | Needed by P7. |
 | P7 | **Endodontija**: vitality tests, percussion, palpation, root-filled, periapical lesion, PAI, DMFT totals, endo diagnosis. | |
 | P8 | **Parodont** split: suppuration; per-tooth bone loss → staging; prognosis 1–4 with factor hints. | |
 | P9 | **Protetika**: Kennedy (computed + override), dentures, ridge, freeway space. | |
-| P10 | **Ustna sluznica**: structured lesion list. | |
+| P10 | **Ustna sluznica**: structured lesion list; normal / changed grid by site, frenula, tonsils, incisive papilla, tongue size, lingual frenulum, gingival biotype and surface (`ORTHO_FORMS.md` 4.2). | |
 | P11 | **Plaque and bleeding indices**: Silness–Löe PI 0–3, IPMP, ISK as components of VPI/GBI. | |
 | P12 | **Caries risk** on ICDAS. | Uses P3 diet and P6 lesions. |
 | P13 | **Vprašalniki** tab: OHIP and FDI moved in; CHASQ (three variants, scoring and proration as in the team's workbook, V-03); RS-14 (V-04). | |

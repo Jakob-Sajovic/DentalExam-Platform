@@ -33,6 +33,7 @@ import {
   ICDASVisualPosition,
 } from "../dental/chart-renderer";
 import { isImplantCode, isImplantTooth } from "../model/tooth-status";
+import { applyQuadrantCross, jawBreakClass } from "./quadrant-cross";
 
 const TOOTH_SVG_SIZE = 32;
 const ICDAS_SURFACES: ICDASSurface[] = ["mesial", "distal", "buccal", "lingual", "occlusal"];
@@ -161,17 +162,19 @@ export class ICDASTabController implements TabController {
     }
     // Upper rows Q1 then Q2; lower rows mirrored (48→41, 31→38); primary rows
     // keep the 16 columns, under their permanent successors
-    for (const j of jaws) this.buildJaw(this.chartContainer, j.slots, j.jaw, jaws.length > 2 ? j.label : "");
+    jaws.forEach((j, i) => this.buildJaw(this.chartContainer!, j.slots, j.jaw, jaws.length > 2 ? j.label : "", jawBreakClass(jaws, i)));
+    applyQuadrantCross(this.chartContainer, d);
   }
 
   private buildJaw(
     container: HTMLElement,
     allTeeth: ToothSlot[],
     jaw: "upper" | "lower",
-    caption: string
+    caption: string,
+    breakClass = ""
   ): void {
     const jawDiv = document.createElement("div");
-    jawDiv.className = "chart-jaw";
+    jawDiv.className = `chart-jaw ${breakClass}`.trim();
     if (caption) {
       const cap = document.createElement("div");
       cap.className = "chart-jaw-caption";

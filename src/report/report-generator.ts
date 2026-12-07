@@ -41,7 +41,7 @@ import {
   VisualPosition,
   ICDASVisualPosition,
 } from "../dental/chart-renderer";
-import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/tooth-outlines";
+import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD, MIDLINE_PCT } from "../dental/tooth-outlines";
 import { isImplantTooth, isToothMissing } from "../model/tooth-status";
 import { examText, examFileTag } from "../model/exam";
 import { materialTitle, normalizeMaterials } from "../model/materials";
@@ -49,7 +49,7 @@ import { CompId, SHOW_ALL, ShowComp } from "../model/components";
 import { fdiBleedingFromBop, fdiProbingDepthFromProbing } from "../model/perio-summary";
 import { calAt, getRecession, hasRecession } from "../model/recession";
 import { fdiDiabetesFromAnamnesis, fdiSmokingFromAnamnesis, normalizeAnamnesis } from "../model/anamnesis";
-import { ChartJaw, ToothSlot, chartJaws, sessionDentition, sessionTeeth } from "../model/dentition";
+import { ChartJaw, ToothSlot, chartJaws, sessionDentition, sessionTeeth, quadrantOf } from "../model/dentition";
 import {
   buildDemographicsMeta,
   buildAnamnesisSection,
@@ -147,6 +147,30 @@ ${buildReportBody(s)}
  * The report itself, without the document around it — shared by the add-in's
  * print window and the PWA's in-app report layer.
  */
+/**
+ * Quadrant midline in the tables with one column per tooth (clinical team,
+ * 2026-12-04): the column where the teeth cross from the patient's right
+ * (quadrants 1, 4, 5, 8) to the left (2, 3, 6, 7) gets class q-mid, which the
+ * report CSS and the PDF writer draw as a thick left border.
+ */
+export function markToothMidlines(html: string): string {
+  if (typeof DOMParser === "undefined") return html;
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, "text/html");
+  const right = (t: number) => quadrantOf(t) === 1 || quadrantOf(t) === 4;
+  doc.querySelectorAll("table").forEach((table) => {
+    const rows = Array.from(table.rows);
+    if (!rows.length) return;
+    const head = Array.from(rows[0].cells);
+    const nums = head.map((c) => (/^[1-8][1-8]$/.test((c.textContent || "").trim()) ? parseInt((c.textContent || "").trim(), 10) : null));
+    for (let i = 1; i < nums.length; i++) {
+      const a = nums[i - 1], b = nums[i];
+      if (a === null || b === null || !right(a) || right(b)) continue;
+      for (const r of rows) if (r.cells.length === head.length) r.cells[i].classList.add("q-mid");
+    }
+  });
+  return doc.body.innerHTML;
+}
+
 export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const patient = s.patient;
   const patientName = patientDisplayName(s);
@@ -156,7 +180,7 @@ export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL
     ? `${examiner.firstName} ${examiner.lastName}`
     : "—";
 
-  return `
+  return markToothMidlines(`
 <div class="report">
   <header class="report-header">
     <h1>Zobozdravstveni pregled</h1>
@@ -179,7 +203,7 @@ export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL
   <footer class="report-footer">
     Ustvarjeno: ${new Date().toLocaleString("sl-SI")}
   </footer>
-</div>`;
+</div>`);
 }
 
 
@@ -612,11 +636,13 @@ function buildProbingJawReport(
   html += `<div class="probing-report-chart">${buildProbingAreaChartSvg(slots, topSites, data, reportW, jaw)}</div>`;
 
   // Tooth number row between charts
-  html += `<div class="probing-report-chart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${reportW} 12" style="width:100%;max-width:${reportW}px;height:12px;" preserveAspectRatio="none">`;
+  html += `<div class="probing-report-chart"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${reportW} 16" style="width:100%;max-width:${reportW}px;height:16px;" preserveAspectRatio="none">`;
+  const mx = (reportW * MIDLINE_PCT / 100).toFixed(1);
+  html += `<line x1="${mx}" y1="0" x2="${mx}" y2="16" stroke="#323130" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
   for (let i = 0; i < slots.length; i++) {
     if (slots[i] === null) continue;
     const cx = reportW * (TOOTH_CENTER_PCT[i] / 100);
-    html += `<text x="${cx.toFixed(1)}" y="9" text-anchor="middle" font-size="7" font-family="Segoe UI, sans-serif" fill="#555">${slots[i]}</text>`;
+    html += `<text x="${cx.toFixed(1)}" y="12" text-anchor="middle" font-size="10" font-weight="bold" font-family="Segoe UI, sans-serif" fill="#222">${slots[i]}</text>`;
   }
   html += `</svg></div>`;
 
@@ -1038,10 +1064,26 @@ function buildAdditionalNotesPage(): string {
 
 // ── Chart SVG generation (inline SVG for PDF report) ─────────────
 
-const CHART = { cell: 24, gap: 2, midGap: 6, numH: 12, rowGap: 3, midH: 6 };
+const CHART = { cell: 24, gap: 2, midGap: 6, numH: 15, rowGap: 3, midH: 8, qPad: 14 };
 const CHART_HALF_W = 8 * CHART.cell + 7 * CHART.gap;
 const CHART_TOTAL_W = CHART_HALF_W * 2 + CHART.midGap;
-const CHART_TOTAL_H = CHART.cell * 2 + CHART.numH * 2 + CHART.rowGap * 2 + CHART.midH;
+const CHART_TOTAL_H = CHART.cell * 2 + CHART.numH * 2 + CHART.rowGap * 2 + CHART.midH + CHART.qPad * 2;
+const CHART_MID_X = CHART_HALF_W + CHART.midGap / 2;
+
+/** Quadrant cross (clinical team, 2026-12-04): midline, solid jaw line, quadrant numbers 1 | 2 above, 4 | 3 below. */
+function chartCrossSvg(upperTeeth: ToothSlot[], jawY: number): string {
+  const primary = upperTeeth.some((t) => t !== null && t >= 51);
+  const [q1, q2, q3, q4] = primary ? ["5", "6", "7", "8"] : ["1", "2", "3", "4"];
+  const x = CHART_MID_X;
+  const lab = (tx: number, y: number, anchor: string, q: string) =>
+    `<text x="${tx}" y="${y}" text-anchor="${anchor}" font-size="10" font-weight="bold" font-family="sans-serif" fill="#222">${q}</text>`;
+  return (
+    `<line x1="${x}" y1="0" x2="${x}" y2="${CHART_TOTAL_H}" stroke="#222" stroke-width="1.2"/>` +
+    `<line x1="0" y1="${jawY}" x2="${CHART_TOTAL_W}" y2="${jawY}" stroke="#222" stroke-width="1"/>` +
+    lab(x - 4, 10, "end", q1) + lab(x + 4, 10, "start", q2) +
+    lab(x - 4, CHART_TOTAL_H - 3, "end", q4) + lab(x + 4, CHART_TOTAL_H - 3, "start", q3)
+  );
+}
 
 function chartX(index: number): number {
   if (index < 8) return index * (CHART.cell + CHART.gap);
@@ -1057,8 +1099,8 @@ function buildPBChartSvg(
   const c = CHART.cell;
   const h = c / 2;
 
-  const upperToothY = 0;
-  const upperNumY = c + CHART.rowGap;
+  const upperToothY = CHART.qPad;
+  const upperNumY = upperToothY + c + CHART.rowGap;
   const lowerNumY = upperNumY + CHART.numH + CHART.midH;
   const lowerToothY = lowerNumY + CHART.numH + CHART.rowGap;
 
@@ -1071,19 +1113,19 @@ function buildPBChartSvg(
     if (tooth === null) continue;
     const x = chartX(i);
     parts.push(pbToothSvgStr(x, upperToothY, c, h, tooth, data[tooth], activeColor));
-    parts.push(`<text x="${x + h}" y="${upperNumY + CHART.numH - 2}" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#333">${tooth}</text>`);
+    parts.push(`<text x="${x + h}" y="${upperNumY + CHART.numH - 2}" text-anchor="middle" font-size="10" font-weight="bold" font-family="sans-serif" fill="#222">${tooth}</text>`);
   }
 
-  // Midline
+  // Quadrant cross
   const midY = upperNumY + CHART.numH + CHART.midH / 2;
-  parts.push(`<line x1="0" y1="${midY}" x2="${CHART_TOTAL_W}" y2="${midY}" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2,2"/>`);
+  parts.push(chartCrossSvg(upperTeeth, midY));
 
   // Lower jaw
   for (let i = 0; i < lowerTeeth.length; i++) {
     const tooth = lowerTeeth[i];
     if (tooth === null) continue;
     const x = chartX(i);
-    parts.push(`<text x="${x + h}" y="${lowerNumY + CHART.numH - 2}" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#333">${tooth}</text>`);
+    parts.push(`<text x="${x + h}" y="${lowerNumY + CHART.numH - 2}" text-anchor="middle" font-size="10" font-weight="bold" font-family="sans-serif" fill="#222">${tooth}</text>`);
     parts.push(pbToothSvgStr(x, lowerToothY, c, h, tooth, data[tooth], activeColor));
   }
 
@@ -1128,8 +1170,8 @@ function buildICDASChartSvg(icdas: ExaminationSession["icdas"], upperTeeth: Toot
   const h = c / 2;
   const m = Math.round(c * 0.25);
 
-  const upperToothY = 0;
-  const upperNumY = c + CHART.rowGap;
+  const upperToothY = CHART.qPad;
+  const upperNumY = upperToothY + c + CHART.rowGap;
   const lowerNumY = upperNumY + CHART.numH + CHART.midH;
   const lowerToothY = lowerNumY + CHART.numH + CHART.rowGap;
 
@@ -1141,17 +1183,17 @@ function buildICDASChartSvg(icdas: ExaminationSession["icdas"], upperTeeth: Toot
     if (tooth === null) continue;
     const x = chartX(i);
     parts.push(icdasToothSvgStr(x, upperToothY, c, m, tooth, icdas[tooth]));
-    parts.push(`<text x="${x + h}" y="${upperNumY + CHART.numH - 2}" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#333">${tooth}</text>`);
+    parts.push(`<text x="${x + h}" y="${upperNumY + CHART.numH - 2}" text-anchor="middle" font-size="10" font-weight="bold" font-family="sans-serif" fill="#222">${tooth}</text>`);
   }
 
   const midY = upperNumY + CHART.numH + CHART.midH / 2;
-  parts.push(`<line x1="0" y1="${midY}" x2="${CHART_TOTAL_W}" y2="${midY}" stroke="#ccc" stroke-width="0.5" stroke-dasharray="2,2"/>`);
+  parts.push(chartCrossSvg(upperTeeth, midY));
 
   for (let i = 0; i < lowerTeeth.length; i++) {
     const tooth = lowerTeeth[i];
     if (tooth === null) continue;
     const x = chartX(i);
-    parts.push(`<text x="${x + h}" y="${lowerNumY + CHART.numH - 2}" text-anchor="middle" font-size="7" font-family="sans-serif" fill="#333">${tooth}</text>`);
+    parts.push(`<text x="${x + h}" y="${lowerNumY + CHART.numH - 2}" text-anchor="middle" font-size="10" font-weight="bold" font-family="sans-serif" fill="#222">${tooth}</text>`);
     parts.push(icdasToothSvgStr(x, lowerToothY, c, m, tooth, icdas[tooth]));
   }
 
@@ -1201,6 +1243,7 @@ function icdasToothSvgStr(
 // ── Report CSS ────────────────────────────────────────────────────
 
 export const REPORT_CSS = `
+.q-mid { border-left: 2px solid #222 !important; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
 body {
   font-family: "Segoe UI", -apple-system, sans-serif;

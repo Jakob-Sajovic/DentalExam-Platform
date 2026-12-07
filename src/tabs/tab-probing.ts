@@ -14,7 +14,8 @@ import {
   getVisualBuccalSites,
   getVisualLingualSites,
 } from "../model/constants";
-import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD } from "../dental/tooth-outlines";
+import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD, MIDLINE_PCT } from "../dental/tooth-outlines";
+import { applyQuadrantCross, jawBreakClass } from "./quadrant-cross";
 import { isImplantTooth } from "../model/tooth-status";
 import { computePerioWound } from "../model/perio-wound";
 import { computeBopStats, computePerioSummary } from "../model/perio-summary";
@@ -145,6 +146,7 @@ export class ProbingTabController implements TabController {
       container.innerHTML = `<p class="form-hint">Dojenček brez zob — ni zob za sondiranje (zobovje nastavite na zavihku Preiskovanec).</p>`;
     }
     this.jaws.forEach((j, i) => this.buildJaw(container, j.slots, j.jaw, j.label, i));
+    if (this.jaws.length) applyQuadrantCross(container, d, MIDLINE_PCT);
     // Furcations are graded on permanent molars only
     const furcation = this.panel?.querySelector("#furcation-section") as HTMLElement | null;
     if (furcation) furcation.hidden = !this.jaws.some((j) => !j.primary);
@@ -158,7 +160,7 @@ export class ProbingTabController implements TabController {
     index: number
   ): void {
     const jawDiv = document.createElement("div");
-    jawDiv.className = "probing-jaw";
+    jawDiv.className = `probing-jaw ${jawBreakClass(this.jaws, index)}`.trim();
 
     const jawLabel = document.createElement("div");
     jawLabel.className = "probing-jaw-label";

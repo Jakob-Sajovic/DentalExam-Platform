@@ -368,6 +368,8 @@
 .s3-tooth-row-label { grid-column: 1 / -1; font-size: 12px; color: #605e5c; }
 .s3-tooth-half { display: flex; gap: 2px; }
 .s3-tooth-half:first-of-type { justify-content: flex-end; }
+/* Midline of the quadrant cross */
+.s3-tooth-half + .s3-tooth-half { border-left: 2px solid #323130; padding-left: 4px; margin-left: -5px; }
 .s3-tooth {
   flex: 1 1 0;
   max-width: 48px;
@@ -378,7 +380,8 @@
   border-radius: 4px;
   background: #fff;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }

@@ -12,7 +12,8 @@
  */
 
 import { FdiToothNumber, ICDASSurface } from "../model/types";
-import { ChartJaw, ToothSlot, quadrantOf } from "../model/dentition";
+import { ChartJaw, Dentition, ToothSlot, quadrantOf } from "../model/dentition";
+import { applyQuadrantCross, jawBreakClass } from "./quadrant-cross";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -39,6 +40,8 @@ export function surfaceAt(tooth: FdiToothNumber, pos: Pos): ICDASSurface {
 export interface SurfaceChartOptions {
   /** Jaw rows top to bottom (dentition.chartJaws). */
   jaws: ChartJaw[];
+  /** For the quadrant numbers on the cross. */
+  dentition: Dentition;
   /** Drawn faded and not tappable. */
   isDisabled(tooth: FdiToothNumber): boolean;
   /** Inline fill for a surface, or "" to leave it blank. */
@@ -52,22 +55,26 @@ export interface SurfaceChartOptions {
 export function buildSurfaceChart(opts: SurfaceChartOptions): HTMLElement {
   const wrap = document.createElement("div");
   wrap.className = "fc-chart";
-  for (const j of opts.jaws) {
+  opts.jaws.forEach((j, i) => {
     // Numbers on the outside: above an upper row, below a lower one
     if (j.jaw === "upper") {
       wrap.appendChild(jawLabel(j.label));
       wrap.appendChild(numberRow(j.slots));
       wrap.appendChild(toothRow(j.slots, opts));
     } else {
-      wrap.appendChild(toothRow(j.slots, opts));
+      const row = toothRow(j.slots, opts);
+      const brk = jawBreakClass(opts.jaws, i);
+      if (brk) row.classList.add(brk);
+      wrap.appendChild(row);
       wrap.appendChild(numberRow(j.slots));
       wrap.appendChild(jawLabel(j.label));
     }
-  }
+  });
   const sides = document.createElement("div");
   sides.className = "fc-sides";
   sides.innerHTML = `<span>pacientova DESNA</span><span>pacientova LEVA</span>`;
   wrap.appendChild(sides);
+  applyQuadrantCross(wrap, opts.dentition);
   return wrap;
 }
 

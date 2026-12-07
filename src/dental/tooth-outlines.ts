@@ -12,6 +12,9 @@ export const TOOTH_CENTER_PCT: number[] = [
   52.7, 58.9, 65.1, 71.3, 77.5, 83.7, 89.9, 96.1,
 ];
 
+/** The midline between 11/21 (41/31): halfway between the two central teeth. */
+export const MIDLINE_PCT = (TOOTH_CENTER_PCT[7] + TOOTH_CENTER_PCT[8]) / 2;
+
 // Spread for 3 probing sites around tooth center (in % points)
 export const SITE_SPREAD = 2.0;
 
@@ -197,6 +200,10 @@ export function buildToothOutlinesSvg(
     // Crown
     svg += `<path d="${crownPathD(cx, gy, dir, def)}" fill="#ebe5d8" stroke="#a89880" stroke-width="1.0"/>`;
   }
+
+  // Midline of the quadrant cross (clinical team, 2026-12-04)
+  const mx = 10 * MIDLINE_PCT;
+  svg += `<line x1="${f(mx)}" y1="0" x2="${f(mx)}" y2="100" stroke="#323130" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
 
   // Subtle gumline indicator
   svg += `<line x1="0" y1="${f(gy)}" x2="1000" y2="${f(gy)}" stroke="#d4a89a" stroke-width="0.7" stroke-dasharray="4,3" opacity="0.6"/>`;

@@ -490,8 +490,11 @@ h2 {
 
 .tooth-number {
   text-align: center;
-  font-size: 9px;
-  color: #605e5c;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.3px;
+  color: #323130;
   min-width: 0;
 }
 
@@ -815,7 +818,7 @@ h2 {
 
 .probing-number-row {
   position: relative;
-  height: 20px;
+  height: 24px;
   width: 100%;
 }
 
@@ -823,10 +826,10 @@ h2 {
   position: absolute;
   transform: translateX(-50%);
   text-align: center;
-  font-size: 10px;
-  color: #605e5c;
+  font-size: 13px;
+  color: #323130;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 2px 3px;
   transition: background 0.15s, color 0.15s;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
@@ -1099,6 +1102,7 @@ h2 {
 }
 
 .root-caries-tooth-num {
+  font-size: 15px;
   font-weight: 600;
   color: #323130;
   min-width: 36px;
@@ -1306,7 +1310,7 @@ tr.furc-disabled {
   }
 
   .tooth-number {
-    font-size: 10px;
+    font-size: 13px;
   }
 
   .chart-row, .chart-number-row {
@@ -1332,7 +1336,7 @@ tr.furc-disabled {
   }
 
   .tooth-number {
-    font-size: 11px;
+    font-size: 14px;
   }
 
   .ohip-radio-btn {
@@ -1681,7 +1685,7 @@ tr.furc-disabled {
 .fc-chart { background: #fff; border: 1px solid #edebe9; border-radius: 6px; padding: 10px 8px; margin-bottom: 12px; }
 .fc-row { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; }
 .fc-numbers { margin: 3px 0; }
-.fc-number { text-align: center; font-size: 9px; color: #605e5c; min-width: 0; }
+.fc-number { text-align: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; color: #323130; min-width: 0; }
 .fc-jaw-label { text-align: center; font-size: 10px; color: #a19f9d; margin: 3px 0; text-transform: uppercase; letter-spacing: 0.5px; }
 .fc-sides { display: flex; justify-content: space-between; font-size: 9px; color: #a19f9d; letter-spacing: 0.4px; margin-top: 4px; }
 .fc-cell { aspect-ratio: 1; position: relative; min-width: 0; }
@@ -1698,7 +1702,7 @@ tr.furc-disabled {
 @media (max-width: 560px) {
   .fc-chart { padding: 8px 5px; }
   .fc-row { gap: 1px; }
-  .fc-number { font-size: 7.5px; }
+  .fc-number { font-size: 11px; }
 }
 
 .perio-wound-bar {
@@ -1922,6 +1926,7 @@ tr.furc-disabled {
 .find-half { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; flex: 1 1 280px; }
 .find-tooth { min-height: 44px; padding: 2px 0; border: 1px solid #c8c6c4; border-radius: 4px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; min-width: 0; }
 .find-tooth.find-empty { border: none; background: transparent; cursor: default; }
+.find-tooth .find-num { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .find-tooth .find-marks { font-size: 10px; color: #a4262c; font-weight: 600; line-height: 1.1; min-height: 11px; }
 .find-tooth.find-missing { background: #f3f2f1; color: #8a8886; }
 .find-tooth.find-has { border-color: #a4262c; }
@@ -2015,4 +2020,78 @@ tr.furc-disabled {
 /* "Samo ob težavah" sits alone in a form group; give it the 44 px tap target (found by the P2 findings phase) */
 #anam-dentist-need {
   min-height: 44px;
+}
+
+/* ===== Quadrant cross on the tooth charts (clinical team, 2026-12-04) =====
+   tabs/quadrant-cross.ts marks the host: vertical midline at --q-mid, jaw line
+   above the first lower row (.q-jaw-break), quadrant numbers at the line ends. */
+.q-cross {
+  --q-line: #323130;
+  position: relative;
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+.q-cross::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--q-mid, 50%);
+  width: 0;
+  border-left: 2px solid var(--q-line);
+  transform: translateX(-1px);
+  pointer-events: none;
+  z-index: 3;
+}
+.q-cross .q-jaw-break {
+  border-top: 2px solid var(--q-line);
+  margin-top: 6px;
+  padding-top: 6px;
+}
+.q-lab {
+  position: absolute;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  color: var(--q-line);
+  pointer-events: none;
+}
+.q-lab-ul, .q-lab-ll { right: calc(100% - var(--q-mid, 50%) + 6px); }
+.q-lab-ur, .q-lab-lr { left: calc(var(--q-mid, 50%) + 6px); }
+.q-lab-ul, .q-lab-ur { top: 0; }
+.q-lab-ll, .q-lab-lr { bottom: 0; }
+/* Captions the midline would cross get a backing */
+.q-cross .chart-jaw-caption, .q-cross .fc-jaw-label, .q-cross .probing-jaw-label, .q-cross .probing-side-label {
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 6px;
+  background: #fff;
+  position: relative;
+  z-index: 4;
+}
+.q-cross .chart-jaw-caption { text-align: center; }
+.q-cross .root-caries-jaw-label { width: fit-content; padding-right: 6px; background: #fff; position: relative; z-index: 4; }
+.q-cross .probing-chart { z-index: 1; }
+
+/* Charts split in two halves (Ohranjenost, Endodontija, Protetika, Onkologija):
+   side by side when wide enough, with the cross; stacked when narrow, each half
+   headed by its quadrant number. */
+.q-host { container-type: inline-size; }
+.q-halves::before, .q-halves > .q-lab { display: none; }
+.q-halves { padding-top: 0; padding-bottom: 0; }
+.q-halves .find-half::before {
+  content: attr(data-q);
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 700;
+  color: #323130;
+  line-height: 1.2;
+}
+.q-halves .find-half + .find-half { border-top: 1px dashed #a19f9d; padding-top: 2px; }
+@container (min-width: 566px) {
+  .q-halves { padding-top: 18px; padding-bottom: 18px; }
+  .q-halves::before, .q-halves > .q-lab { display: block; }
+  .q-halves .find-half::before { content: none; }
+  .q-halves .find-half + .find-half { border-top: 0; padding-top: 0; }
 }
