@@ -259,6 +259,8 @@ export interface ExaminationSession {
   toothLossCause?: ToothLossCauseData;
   /** Absent in sessions saved before the Anamneza tab existed */
   anamnesis?: AnamnesisData;
+  /** Absent in sessions saved before Stomatološka anamneza had its own items (P3) */
+  dentalHistory?: import("./dental-history").DentalHistoryData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */

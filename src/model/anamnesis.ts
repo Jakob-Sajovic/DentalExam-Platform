@@ -11,6 +11,12 @@
  *   demographics fill questions 1–2.
  * - Systemic diseases and pregnancy are yes / no / not recorded; Marhl's "any
  *   systemic disease" flag is derived.
+ * - From the UKCL health questionnaire OB 4729 (P3): allergies with the
+ *   substances, the safety questions (anaesthesia complications, bleeding
+ *   disorder, infectious disease, transfusion, HIV, doctor and hospital in the
+ *   last two years, head and neck radiotherapy), handedness, the expected due
+ *   date, and the questionnaire's longer disease list (the heart conditions
+ *   that decide antibiotic cover first).
  * - Medication: yes/no, an entered count with Marhl's 0 / 1 / 2+ derived
  *   (Q-A1), class boxes (their sum derived), a list of medicines picked from
  *   the CBZ register or typed, each with its dose (P3), free-text names and
@@ -186,6 +192,109 @@ export const MEDICATION_WARNINGS: Partial<Record<MedicationClass, string>> = {
   calciumChannelBlockers: "lahko povzročijo povečanje dlesni",
 };
 
+// ── Health questionnaire OB 4729: longer disease list, allergies, safety ──
+
+/**
+ * The questionnaire's diseases the short list above does not have. Left out
+ * on purpose: diabetes and high blood pressure (asked above), "artritis"
+ * (covered by rheumatic diseases) and "alergične težave" (the allergy block).
+ */
+export type ExtraCondition =
+  | "valveDefect" | "artificialValve" | "pulmonaryShunt" | "endocarditis" | "congenitalHeart" | "pacemaker"
+  | "chronicCough" | "bronchiectasis" | "asthma" | "sinusitis"
+  | "viralHepatitis" | "tuberculosis" | "jaundice" | "std" | "oralCandidiasis"
+  | "leukaemia" | "anaemia" | "enlargedLymphNodes" | "malignancy"
+  | "thyroid" | "epilepsy" | "psychiatric" | "giUlcer" | "glaucoma";
+
+export const EXTRA_CONDITION_LABELS: Record<ExtraCondition, string> = {
+  valveDefect: "Okvara srčnih zaklopk",
+  artificialValve: "Umetna srčna zaklopka",
+  pulmonaryShunt: "Pljučni »shunt«",
+  endocarditis: "Endokarditis",
+  congenitalHeart: "Prirojena srčna okvara",
+  pacemaker: "Srčni spodbujevalnik",
+  chronicCough: "Stalni kašelj",
+  bronchiectasis: "Bronhiektazije",
+  asthma: "Astma",
+  sinusitis: "Sinusitis",
+  viralHepatitis: "Virusni hepatitis",
+  tuberculosis: "Tuberkuloza",
+  jaundice: "Zlatenica",
+  std: "Spolno prenosljiva bolezen",
+  oralCandidiasis: "Ustna kandidoza",
+  leukaemia: "Levkemija",
+  anaemia: "Anemija",
+  enlargedLymphNodes: "Povečane bezgavke",
+  malignancy: "Malignom (rak)",
+  thyroid: "Bolezni ščitnice",
+  epilepsy: "Epilepsija (božjast)",
+  psychiatric: "Psihiatrično zdravljenje",
+  giUlcer: "Gastrointestinalna razjeda (ulkus)",
+  glaucoma: "Glavkom",
+};
+
+/** The list in the questionnaire's order, by group, as the tab shows it. */
+export const EXTRA_CONDITION_GROUPS: { label: string; items: ExtraCondition[] }[] = [
+  { label: "Srce", items: ["valveDefect", "artificialValve", "pulmonaryShunt", "endocarditis", "congenitalHeart", "pacemaker"] },
+  { label: "Dihala", items: ["chronicCough", "bronchiectasis", "asthma", "sinusitis"] },
+  { label: "Okužbe in jetra", items: ["viralHepatitis", "tuberculosis", "jaundice", "std", "oralCandidiasis"] },
+  { label: "Kri in novotvorbe", items: ["leukaemia", "anaemia", "enlargedLymphNodes", "malignancy"] },
+  { label: "Drugo", items: ["thyroid", "epilepsy", "psychiatric", "giUlcer", "glaucoma"] },
+];
+export const EXTRA_CONDITIONS = EXTRA_CONDITION_GROUPS.flatMap((g) => g.items);
+
+/** The questionnaire's first group: heart conditions for which antibiotic cover is weighed before a procedure. */
+export const ENDOCARDITIS_GROUP: ExtraCondition[] = EXTRA_CONDITION_GROUPS[0].items;
+export const ENDOCARDITIS_NOTE = "srčno stanje, pri katerem se pred posegom presoja antibiotična zaščita";
+
+export type Allergen =
+  | "penicillin" | "otherAntibiotic" | "localAnaesthetic" | "nsaid" | "latex" | "metal"
+  | "acrylate" | "chlorhexidine" | "iodine" | "food" | "inhaled" | "other";
+export const ALLERGEN_LABELS: Record<Allergen, string> = {
+  penicillin: "Penicilin",
+  otherAntibiotic: "Drugi antibiotiki",
+  localAnaesthetic: "Lokalni anestetik",
+  nsaid: "Aspirin / NSAR",
+  latex: "Lateks",
+  metal: "Kovine (nikelj)",
+  acrylate: "Akrilati / zobni materiali",
+  chlorhexidine: "Klorheksidin",
+  iodine: "Jod",
+  food: "Hrana",
+  inhaled: "Pelod, prah, živali",
+  other: "Drugo",
+};
+export const ALLERGENS = Object.keys(ALLERGEN_LABELS) as Allergen[];
+
+/** The questionnaire's yes/no safety questions, in its order. */
+export type SafetyItem =
+  | "doctorLast2Years" | "hospitalLast2Years" | "anaesthesiaComplications" | "bleedingDisorder"
+  | "radiotherapyHeadNeck" | "infectiousDisease" | "bloodTransfusion" | "hivExposure" | "hivAntibodies";
+export const SAFETY_LABELS: Record<SafetyItem, string> = {
+  doctorLast2Years: "V zadnjih 2 letih zdravljen/-a pri zdravniku",
+  hospitalLast2Years: "V zadnjih 2 letih zdravljen/-a v bolnišnici",
+  anaesthesiaComplications: "Zapleti pri splošni ali lokalni anesteziji",
+  bleedingDisorder: "Motnje strjevanja krvi",
+  radiotherapyHeadNeck: "Obsevanje glave in/ali vratu",
+  infectiousDisease: "Nalezljiva bolezen (hepatitis, TBC, AIDS …)",
+  bloodTransfusion: "Transfuzija krvi kdaj prej",
+  hivExposure: "Možna izpostavljenost virusu HIV",
+  hivAntibodies: "Protitelesa HIV",
+};
+export const SAFETY_ITEMS = Object.keys(SAFETY_LABELS) as SafetyItem[];
+/** What the "yes" is followed by; items without a prompt have no text. */
+export const SAFETY_PROMPTS: Partial<Record<SafetyItem, string>> = {
+  doctorLast2Years: "Za katero boleznijo",
+  hospitalLast2Years: "Kdaj in zakaj",
+  anaesthesiaComplications: "Kakšni zapleti",
+  bleedingDisorder: "Opis",
+  radiotherapyHeadNeck: "Kdaj in zakaj",
+  infectiousDisease: "Tip in datum",
+};
+
+export type Handedness = "right" | "left";
+export const HANDEDNESS_LABELS: Record<Handedness, string> = { right: "Desničar/-ka", left: "Levičar/-ka" };
+
 // ── Oral hygiene and care ─────────────────────────────────────────
 
 export type Frequency = "yes" | "no" | "sometimes";
@@ -233,7 +342,20 @@ export interface AnamnesisData {
   /** Systemic diseases other than diabetes */
   conditions: Record<SystemicCondition, boolean | null>;
   pregnant: boolean | null;
+  /** Expected due date (ISO), with pregnancy answered yes */
+  dueDate: string;
   otherDiseases: string;
+  /** The health questionnaire's longer disease list (P3) */
+  extraConditions: Record<ExtraCondition, boolean | null>;
+  allergies: boolean | null;
+  allergens: Record<Allergen, boolean>;
+  /** To what, and the reaction */
+  allergyText: string;
+  /** The health questionnaire's yes/no safety questions (P3) */
+  safety: Record<SafetyItem, boolean | null>;
+  /** The detail a "yes" asks for (SAFETY_PROMPTS) */
+  safetyText: Record<SafetyItem, string>;
+  handedness: Handedness | null;
   medications: boolean | null;
   /** Number of medicines taken, as entered (Q-A1) */
   medicationCount: number | null;
@@ -273,7 +395,9 @@ export const ANAMNESIS_SOURCE: Record<AnamnesisField, "patient" | "clinician"> =
   diabetes: "patient", diabetesType: "patient", diabetesControlled: "patient",
   hba1cPct: "clinician", hba1cDate: "clinician",
   glucoseEverMeasured: "patient",
-  conditions: "patient", pregnant: "patient", otherDiseases: "patient",
+  conditions: "patient", pregnant: "patient", dueDate: "patient", otherDiseases: "patient",
+  extraConditions: "patient", allergies: "patient", allergens: "patient", allergyText: "patient",
+  safety: "patient", safetyText: "patient", handedness: "patient",
   medications: "patient", medicationCount: "patient", medicationClasses: "patient", medicationList: "patient", medicationNames: "patient",
   medicationNotes: "clinician",
   brushingPerDay: "patient", fluorideToothpaste: "patient", mouthwash: "patient", interdentalBrush: "patient", floss: "patient",
@@ -289,7 +413,14 @@ export function makeDefaultAnamnesis(): AnamnesisData {
     diabetes: null, diabetesType: null, diabetesControlled: null, hba1cPct: null, hba1cDate: "",
     glucoseEverMeasured: null,
     conditions: Object.fromEntries(SYSTEMIC_CONDITIONS.map((c) => [c, null])) as Record<SystemicCondition, boolean | null>,
-    pregnant: null, otherDiseases: "",
+    pregnant: null, dueDate: "", otherDiseases: "",
+    extraConditions: Object.fromEntries(EXTRA_CONDITIONS.map((c) => [c, null])) as Record<ExtraCondition, boolean | null>,
+    allergies: null,
+    allergens: Object.fromEntries(ALLERGENS.map((c) => [c, false])) as Record<Allergen, boolean>,
+    allergyText: "",
+    safety: Object.fromEntries(SAFETY_ITEMS.map((c) => [c, null])) as Record<SafetyItem, boolean | null>,
+    safetyText: Object.fromEntries(SAFETY_ITEMS.map((c) => [c, ""])) as Record<SafetyItem, string>,
+    handedness: null,
     medications: null, medicationCount: null,
     medicationClasses: Object.fromEntries(MEDICATION_CLASSES.map((c) => [c, false])) as Record<MedicationClass, boolean>,
     medicationList: [], medicationNames: "", medicationNotes: "",
@@ -327,7 +458,18 @@ export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined)
   out.glucoseEverMeasured = bool(a.glucoseEverMeasured);
   for (const c of SYSTEMIC_CONDITIONS) out.conditions[c] = bool(a.conditions?.[c]);
   out.pregnant = bool(a.pregnant);
+  if (typeof a.dueDate === "string") out.dueDate = a.dueDate;
   if (typeof a.otherDiseases === "string") out.otherDiseases = a.otherDiseases;
+  for (const c of EXTRA_CONDITIONS) out.extraConditions[c] = bool(a.extraConditions?.[c]);
+  out.allergies = bool(a.allergies);
+  for (const c of ALLERGENS) out.allergens[c] = a.allergens?.[c] === true;
+  if (typeof a.allergyText === "string") out.allergyText = a.allergyText;
+  for (const c of SAFETY_ITEMS) {
+    out.safety[c] = bool(a.safety?.[c]);
+    const t = a.safetyText?.[c];
+    if (typeof t === "string") out.safetyText[c] = t;
+  }
+  out.handedness = pick(a.handedness, HANDEDNESS_LABELS);
   out.medications = bool(a.medications);
   out.medicationCount = finite(a.medicationCount);
   for (const c of MEDICATION_CLASSES) out.medicationClasses[c] = a.medicationClasses?.[c] === true;
@@ -359,6 +501,12 @@ export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined)
   } else {
     out.glucoseEverMeasured = null;
   }
+  if (out.pregnant !== true) out.dueDate = "";
+  if (out.allergies !== true) {
+    for (const c of ALLERGENS) out.allergens[c] = false;
+    out.allergyText = "";
+  }
+  for (const c of SAFETY_ITEMS) if (out.safety[c] !== true || !SAFETY_PROMPTS[c]) out.safetyText[c] = "";
   if (out.medications !== true) {
     out.medicationCount = null;
     for (const c of MEDICATION_CLASSES) out.medicationClasses[c] = false;
@@ -418,13 +566,31 @@ export function fdiDiabetesFromAnamnesis(a: AnamnesisData): FdiQuestionnaireData
 
 /**
  * Marhl's "systemic diseases" flag: 1 with any disease (diabetes included,
- * pregnancy not) or other diseases written in; 0 when every listed one is
- * answered no; null otherwise.
+ * pregnancy not) or other diseases written in; 0 when every one on the short
+ * list is answered no; null otherwise. A "yes" on the longer list (P3) also
+ * gives 1; its unanswered items do not hold back the 0, so sessions taken
+ * with the short list alone keep their value.
  */
 export function anySystemicDisease(a: AnamnesisData): boolean | null {
   const answers = [a.diabetes, ...SYSTEMIC_CONDITIONS.map((c) => a.conditions[c])];
   if (answers.includes(true) || a.otherDiseases.trim()) return true;
+  if (EXTRA_CONDITIONS.some((c) => a.extraConditions[c] === true)) return true;
   return answers.every((v) => v === false) ? false : null;
+}
+
+/**
+ * Any heart condition of the questionnaire's first group: true with a "yes",
+ * false when all six are answered no, null otherwise.
+ */
+export function endocarditisGroup(a: AnamnesisData): boolean | null {
+  const answers = ENDOCARDITIS_GROUP.map((c) => a.extraConditions[c]);
+  if (answers.includes(true)) return true;
+  return answers.every((v) => v === false) ? false : null;
+}
+
+/** The ticked allergens' labels, in list order. */
+export function allergenList(a: AnamnesisData): string[] {
+  return a.allergies === true ? ALLERGENS.filter((c) => a.allergens[c]).map((c) => ALLERGEN_LABELS[c]) : [];
 }
 
 /** Marhl's medication code: 0 none, 1 one, 2 two or more; null without a count. */
@@ -477,7 +643,11 @@ export const ANAMNESIS_INPUT_COLUMNS = [
   "anam_smoking", "anam_cig_per_day", "anam_smoking_years", "anam_years_since_quit",
   "anam_diabetes", "anam_diabetes_type", "anam_diabetes_controlled", "anam_hba1c_pct", "anam_hba1c_date",
   "anam_glucose_measured",
-  ...SYSTEMIC_CONDITIONS.map((c) => `anam_${c}`), "anam_pregnant", "anam_other_diseases",
+  ...SYSTEMIC_CONDITIONS.map((c) => `anam_${c}`), "anam_pregnant", "anam_due_date", "anam_other_diseases",
+  ...EXTRA_CONDITIONS.map((c) => `anam_${c}`),
+  "anam_allergies", ...ALLERGENS.map((c) => `anam_allergy_${c}`), "anam_allergy_text",
+  ...SAFETY_ITEMS.flatMap((c) => (SAFETY_PROMPTS[c] ? [`anam_${c}`, `anam_${c}_text`] : [`anam_${c}`])),
+  "anam_handedness",
   "anam_meds", "anam_meds_count", ...MEDICATION_CLASSES.map((c) => `anam_med_${c}`), "anam_meds_list", "anam_meds_names", "anam_meds_notes",
   "anam_brushing_per_day", "anam_fluoride_paste", "anam_mouthwash", "anam_interdental_brush", "anam_floss",
   "anam_dentist_per_year", "anam_dentist_only_when_needed", "anam_cleanings_per_year", "anam_periodontist_before",
@@ -489,7 +659,7 @@ export const ANAMNESIS_COMPUTED_COLUMNS = [
   "anam_bmi", "anam_bmi_ge25", "anam_bmi_ge30",
   "anam_education_level", "anam_education_marhl", "anam_occupation_marhl", "anam_marital_marhl",
   "anam_fdi_smoking", "anam_fdi_diabetes",
-  "anam_systemic_any", "anam_meds_band", "anam_meds_class_count",
+  "anam_systemic_any", "anam_endocarditis_group", "anam_allergens", "anam_meds_band", "anam_meds_class_count",
   "anam_meds_list_text", "anam_meds_atc", "anam_meds_listed_count",
   "anam_mouthwash_marhl", "anam_interdental_brush_marhl", "anam_floss_marhl", "anam_interdental_any_marhl",
   "anam_dentist_band", "anam_gp_band",
@@ -514,7 +684,11 @@ export function anamnesisRow(s: ExaminationSession): (number | string | null)[] 
     anam_diabetes: flag(a.diabetes), anam_diabetes_type: a.diabetesType || "",
     anam_diabetes_controlled: flag(a.diabetesControlled), anam_hba1c_pct: a.hba1cPct, anam_hba1c_date: a.hba1cDate,
     anam_glucose_measured: flag(a.glucoseEverMeasured),
-    anam_pregnant: flag(a.pregnant), anam_other_diseases: a.otherDiseases,
+    anam_pregnant: flag(a.pregnant), anam_due_date: a.dueDate, anam_other_diseases: a.otherDiseases,
+    anam_allergies: flag(a.allergies), anam_allergy_text: a.allergyText,
+    anam_allergens: allergenList(a).join(", "),
+    anam_handedness: a.handedness || "",
+    anam_endocarditis_group: flag(endocarditisGroup(a)),
     anam_meds: flag(a.medications), anam_meds_count: a.medicationCount,
     anam_meds_names: a.medicationNames, anam_meds_notes: a.medicationNotes,
     // The list as JSON (read back), as text, and its ATC codes for analysis
@@ -540,6 +714,13 @@ export function anamnesisRow(s: ExaminationSession): (number | string | null)[] 
     anam_gp_band: visitBand(a.gpVisitsPerYear) || "",
   };
   for (const c of SYSTEMIC_CONDITIONS) v[`anam_${c}`] = flag(a.conditions[c]);
+  for (const c of EXTRA_CONDITIONS) v[`anam_${c}`] = flag(a.extraConditions[c]);
+  // Allergen boxes: 1/0 once allergies are answered yes, empty otherwise
+  for (const c of ALLERGENS) v[`anam_allergy_${c}`] = a.allergies === true ? flag(a.allergens[c]) : null;
+  for (const c of SAFETY_ITEMS) {
+    v[`anam_${c}`] = flag(a.safety[c]);
+    if (SAFETY_PROMPTS[c]) v[`anam_${c}_text`] = a.safetyText[c];
+  }
   // Class boxes: 1/0 once medication is answered yes, empty otherwise
   for (const c of MEDICATION_CLASSES) v[`anam_med_${c}`] = a.medications === true ? flag(a.medicationClasses[c]) : null;
   return ANAMNESIS_COLUMNS.map((c) => v[c]);
@@ -582,7 +763,15 @@ export function anamnesisFromRow(str: (name: string) => string, num: (name: stri
     glucoseEverMeasured: flagOf("anam_glucose_measured"),
     conditions: Object.fromEntries(SYSTEMIC_CONDITIONS.map((c) => [c, flagOf(`anam_${c}`)])) as Record<SystemicCondition, boolean | null>,
     pregnant: flagOf("anam_pregnant"),
+    dueDate: str("anam_due_date"),
     otherDiseases: str("anam_other_diseases"),
+    extraConditions: Object.fromEntries(EXTRA_CONDITIONS.map((c) => [c, flagOf(`anam_${c}`)])) as Record<ExtraCondition, boolean | null>,
+    allergies: flagOf("anam_allergies"),
+    allergens: Object.fromEntries(ALLERGENS.map((c) => [c, num(`anam_allergy_${c}`) === 1])) as Record<Allergen, boolean>,
+    allergyText: str("anam_allergy_text"),
+    safety: Object.fromEntries(SAFETY_ITEMS.map((c) => [c, flagOf(`anam_${c}`)])) as Record<SafetyItem, boolean | null>,
+    safetyText: Object.fromEntries(SAFETY_ITEMS.map((c) => [c, SAFETY_PROMPTS[c] ? str(`anam_${c}_text`) : ""])) as Record<SafetyItem, string>,
+    handedness: str("anam_handedness") as Handedness,
     medications: flagOf("anam_meds"),
     medicationCount: num("anam_meds_count"),
     medicationClasses: Object.fromEntries(MEDICATION_CLASSES.map((c) => [c, num(`anam_med_${c}`) === 1])) as Record<MedicationClass, boolean>,

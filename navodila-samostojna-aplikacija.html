@@ -484,6 +484,44 @@ Izbira doda učinkovino in kodo ATC ter označi skupino zdravila (npr. Analgetik
 v polje desno (npr. »1 tbl zjutraj«). Zdravilo, ki ga ni na seznamu, vpišite prosto; pod imenom piše »Prost vnos«. Vrstico odstranite s ✕.
 Polje »Druga zdravila« ostane za prosto besedilo. Seznam se naloži ob prvi uporabi polja in deluje tudi brez povezave.</p>
 
+<h3>Anamneza: alergije, varnostna vprašanja, razširjen seznam bolezni (od 8. 12. 2026)</h3>
+<p>Zavihek <em>Anamneza</em> ima tri nove dele, ki sledijo vprašalniku o zdravju Stomatološke klinike (OB 4729):</p>
+<ul>
+<li><strong>Razširjen seznam bolezni:</strong> pod kratkim seznamom je zložen seznam 24 bolezni v petih skupinah (srce, dihala, okužbe in jetra,
+kri in novotvorbe, drugo). Odprete ga z dotikom naslova; ko so v njem odgovori, se odpre sam. Gumb <em>Ostale s tega seznama: ne</em> označi
+»Ne« pri vseh še neodgovorjenih boleznih tega seznama. Ob »Da« pri srčnem stanju iz prve skupine (okvara ali umetna zaklopka, pljučni »shunt«,
+endokarditis, prirojena srčna okvara, srčni spodbujevalnik) se izpiše opozorilo, da se pred posegom presoja antibiotična zaščita. Opozorilo je
+opomnik, odločitev je zdravnikova.</li>
+<li><strong>Alergije:</strong> ob »Da« označite snovi (penicilin, lokalni anestetik, lateks …) in po potrebi opišite snov in reakcijo. Alergija se
+izpiše rdeče na zavihku in v poročilu.</li>
+<li><strong>Varnostna vprašanja:</strong> zdravljenje pri zdravniku in v bolnišnici v zadnjih 2 letih, zapleti pri anesteziji, motnje strjevanja
+krvi, obsevanje glave in vratu, nalezljiva bolezen, transfuzija, HIV. Ob »Da« se pri vprašanjih, kjer obrazec to zahteva, odpre polje za opis.
+Pri obsevanju glave ali vratu vas aplikacija opomni na oznako »Onkološki bolnik — glava in vrat«.</li>
+</ul>
+<p>Pri nosečnosti »Da« se prikaže polje za predvideni datum poroda. Starejši pregledi se odprejo brez sprememb; nova polja so v njih prazna.</p>
+
+<h3>Stomatološka anamneza: nove vsebine (od 8. 12. 2026)</h3>
+<p>Zavihek <em>Stomatološka anamneza</em> ima zdaj osem delov, v tem vrstnem redu:</p>
+<ol>
+<li><strong>Glavna težava in sedanja bolezen:</strong> prosto besedilo; sem se je preselilo tudi <em>Trajanje težav (let)</em>.</li>
+<li><strong>Anamneza bolečine</strong> (kot v endodontskem in restavrativnem protokolu): status, bolečina ne / občasna / stalna. Pri občasni ali
+stalni bolečini se odprejo jakost 0–10, kvaliteta, omejenost, opis, trajanje, sprožilci, kaj bolečino ublaži in mesto. Če izberete »Ne«,
+se podrobnosti izbrišejo.</li>
+<li><strong>Dosedanje zdravljenje:</strong> da / ne za anestezijo, ekstrakcije, oralnokirurške posege, zdravljenje pri parodontologu (prej pri
+ustni higieni), endodontsko zdravljenje, fiksno in snemno protetiko, opornico in ortodontsko zdravljenje; ob »Da« vpišite kateri in kdaj.
+Gumb <em>Ostalo: ne</em> zapolni neodgovorjene vrstice. Spodaj so poškodbe zob, čeljusti ali glave (starost, kdaj in kje).</li>
+<li><strong>Ustna higiena in oskrba:</strong> kot prej; dodana je <em>ročnost</em> (desničar / levičar).</li>
+<li><strong>Prehrana:</strong> glavni obroki, sladki prigrizki med obroki ter sladke ali kisle pijače na dan; aplikacija sešteje sladke vnose.</li>
+<li><strong>Navade in parafunkcije:</strong> bruksizem (ob »Da« še nočno / dnevno), grizenje nohtov, druge razvade; navade v otroštvu (dojenje,
+steklenička, duda, sesanje prsta) s starostjo, do katere so trajale (meseci ali leta), ali oznako <em>Še traja</em>.</li>
+<li><strong>Družinska anamneza:</strong> za mater, očeta, sestre in brate označite prirojene nepravilnosti, nepravilno raščene zobe, neizraščene /
+nadštevilne / manjkajoče zobe, ortodontski aparat ter parodontalno bolezen. Vsak dotik polja zamenja odgovor: da → ne → prazno.</li>
+<li><strong>Razvoj in otroške bolezni:</strong> starost ob izrasti prvega mlečnega zoba in prvega stalnega sekalca, prehladna obolenja,
+odstranitev žrelnice in mandljev, otroške bolezni (ali »Ne ve«), šola in prostočasne dejavnosti.</li>
+</ol>
+<p>Družinska anamneza, navade v otroštvu in razvoj sledijo anamnestičnima vprašalnikoma za ortodontijo (OB 4900, OB 4912). Vse se izpiše v
+poročilu pod <em>Stomatološka anamneza</em> in izvozi v stolpcih z imenom <code>dh_…</code> (anamneza: <code>anam_…</code>).</p>
+
 <h3>Klinični izvid: zobje, ugotovitve, okluzija, trizmus, kserostomija</h3>
 <p>Podatki kliničnega izvida so en zapis, ki ga urejajo različni zavihki.</p>
 <ul>

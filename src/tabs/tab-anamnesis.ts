@@ -19,6 +19,20 @@ import {
   MEDICATION_WARNINGS,
   MedicationClass,
   SystemicCondition,
+  ALLERGENS,
+  ALLERGEN_LABELS,
+  Allergen,
+  ENDOCARDITIS_GROUP,
+  ENDOCARDITIS_NOTE,
+  EXTRA_CONDITIONS,
+  EXTRA_CONDITION_GROUPS,
+  EXTRA_CONDITION_LABELS,
+  ExtraCondition,
+  HANDEDNESS_LABELS,
+  SAFETY_ITEMS,
+  SAFETY_LABELS,
+  SAFETY_PROMPTS,
+  SafetyItem,
   applyAnamnesisToFdi,
   bmiBand,
   computeBmi,
@@ -68,6 +82,9 @@ const FIELDS: { id: string; key: AnamnesisField; kind: "num" | "text" | "choice"
   { id: "anam-hba1c-date", key: "hba1cDate", kind: "text" },
   { id: "anam-glucose", key: "glucoseEverMeasured", kind: "flag" },
   { id: "anam-other-diseases", key: "otherDiseases", kind: "text" },
+  { id: "anam-due-date", key: "dueDate", kind: "text" },
+  { id: "anam-allergies", key: "allergies", kind: "flag" },
+  { id: "anam-allergy-text", key: "allergyText", kind: "text" },
   { id: "anam-meds", key: "medications", kind: "flag" },
   { id: "anam-meds-count", key: "medicationCount", kind: "num" },
   { id: "anam-meds-names", key: "medicationNames", kind: "text" },
@@ -79,9 +96,8 @@ const FIELDS: { id: string; key: AnamnesisField; kind: "num" | "text" | "choice"
   { id: "anam-floss", key: "floss", kind: "choice", dental: true },
   { id: "anam-dentist", key: "dentistVisitsPerYear", kind: "num", dental: true },
   { id: "anam-cleanings", key: "cleaningsPerYear", kind: "num", dental: true },
-  { id: "anam-perio-before", key: "periodontistBefore", kind: "flag", dental: true },
   { id: "anam-gp", key: "gpVisitsPerYear", kind: "num", dental: true },
-  { id: "anam-complaints", key: "complaintYears", kind: "num", dental: true },
+  { id: "anam-handedness", key: "handedness", kind: "choice", dental: true },
 ];
 
 /** A yes/no row; tapping the chosen answer again clears it. */
@@ -180,6 +196,8 @@ export class AnamnesisTabController implements TabController {
           ${SYSTEMIC_CONDITIONS.map((c) => ynRow("data-cond", c, SYSTEMIC_LABELS[c])).join("")}
           ${ynRow("data-preg", "pregnant", "Nosečnost")}
         </div>
+        <div class="form-group" data-field="anam-due-date" style="margin-top:8px;">${label("anam-due-date", "dueDate", "Predvideni datum poroda")}
+          <input type="date" id="anam-due-date" class="form-input" /></div>
         <div class="anam-yn-row" id="onc-flag-row"><span class="anam-yn-label">Onkološki bolnik — glava in vrat</span>
           <button type="button" class="fdi-option-btn" data-oncflag="1">Da</button>
           <button type="button" class="fdi-option-btn" data-oncflag="0">Ne</button></div>
@@ -188,6 +206,46 @@ export class AnamnesisTabController implements TabController {
         <div class="form-group" style="margin-top:12px;">${label("anam-other-diseases", "otherDiseases", "Druge bolezni", "(opis)")}
           <input type="text" id="anam-other-diseases" class="form-input" autocomplete="off" /></div>
 
+        </section>
+        <section data-comp="systemicExtra">
+        <details class="anam-details" id="anam-extra">
+          <summary>Razširjen seznam bolezni (vprašalnik o zdravju) <span id="anam-extra-count" class="form-hint"></span></summary>
+          <p class="form-hint">Bolezni ali stanja, ki jih je preiskovanec imel ali jih ima. Sladkorna bolezen, visok krvni tlak in revmatske bolezni so na seznamu zgoraj.</p>
+          ${EXTRA_CONDITION_GROUPS.map(
+            (g) => `<h4 class="anam-subheading">${g.label}</h4>` + g.items.map((c) => ynRow("data-xcond", c, EXTRA_CONDITION_LABELS[c])).join("")
+          ).join("")}
+          <button type="button" class="btn btn-sm" id="anam-xcond-rest-no" style="margin-top:8px;">Ostale s tega seznama: ne</button>
+        </details>
+        <div id="anam-endo-warn" class="anam-warn"></div>
+        </section>
+        <section data-comp="allergies">
+        <h3 class="anam-heading">Alergije</h3>
+        <div class="demo-grid">
+          ${sel("anam-allergies", "allergies", "Alergije", options(YES_NO))}
+        </div>
+        <div data-field="anam-allergy-detail">
+          ${label("anam-allergens", "allergens", "Na kaj")}
+          <div class="anam-chips" id="anam-allergens">
+            ${ALLERGENS.map((c) => `<button type="button" class="fdi-option-btn" data-allergen="${c}">${ALLERGEN_LABELS[c]}</button>`).join("")}
+          </div>
+          <div class="form-group" style="margin-top:8px;">${label("anam-allergy-text", "allergyText", "Snov in reakcija", "(opis)")}
+            <input type="text" id="anam-allergy-text" class="form-input" autocomplete="off" placeholder="npr. amoksicilin – izpuščaj" /></div>
+        </div>
+        <div id="anam-allergy-warn" class="anam-warn"></div>
+        </section>
+        <section data-comp="safety">
+        <h3 class="anam-heading">Varnostna vprašanja <span class="anam-src" title="Navede preiskovanec">P</span></h3>
+        <div id="anam-safety">
+          ${SAFETY_ITEMS.map(
+            (c) =>
+              ynRow("data-safe", c, SAFETY_LABELS[c]) +
+              (SAFETY_PROMPTS[c]
+                ? `<div class="anam-yn-detail" data-safe-detail="${c}"><input type="text" class="form-input" data-safe-text="${c}"
+                    placeholder="${SAFETY_PROMPTS[c]}" aria-label="${SAFETY_LABELS[c]}: ${SAFETY_PROMPTS[c]}" autocomplete="off" /></div>`
+                : "")
+          ).join("")}
+        </div>
+        <div class="form-hint" id="anam-rt-hint"></div>
         </section>
         <section data-comp="medication">
         <h3 class="anam-heading">Zdravila</h3>
@@ -220,18 +278,16 @@ export class AnamnesisTabController implements TabController {
           KLASIUS-SRV in koda 1–6 (OŠ … podiplomski). Zdravila: začnite pisati ime ali učinkovino in izberite s seznama
           Centralne baze zdravil (CBZ); izbira doda kodo ATC in označi skupino zdravila. Odmerek vpišite sami.
           Zdravilo, ki ga ni na seznamu, vpišite prosto. Pri boleznih ponoven dotik izbranega odgovora odgovor izbriše;
-          nosečnost se pri moškem spolu ne prikaže. Ustna higiena in obiski pri zobozdravniku so na zavihku Stomatološka anamneza.
+          nosečnost se pri moškem spolu ne prikaže. Razširjen seznam bolezni, alergije in varnostna vprašanja sledijo
+          vprašalniku o zdravju Stomatološke klinike (OB 4729). Ustna higiena in obiski pri zobozdravniku so na zavihku Stomatološka anamneza.
         </p>
       </div>
     `;
 
     const dental = `
       <div class="tab-content-inner">
-        <h2>Stomatološka anamneza</h2>
-        <p class="form-hint">Oznaka <span class="anam-src">P</span> pomeni podatek, ki ga navede preiskovanec.</p>
-
         <section data-comp="hygiene">
-        <h3 class="anam-heading find-first-heading">Ustna higiena in oskrba</h3>
+        <h3 class="anam-heading">Ustna higiena in oskrba</h3>
         <div class="demo-grid">
           ${num("anam-brushing", "brushingPerDay", "Umivanje zob na dan", 'min="0" max="5" step="1"')}
           ${sel("anam-fluoride", "fluorideToothpaste", "Zobna pasta s fluoridom", options(FLUORIDE_LABELS))}
@@ -242,14 +298,14 @@ export class AnamnesisTabController implements TabController {
           <div class="form-group">${label("anam-dentist-need", "dentistOnlyWhenNeeded", "Zobozdravnik")}
             <button type="button" class="fdi-option-btn" id="anam-dentist-need">Samo ob težavah</button></div>
           ${num("anam-cleanings", "cleaningsPerYear", "Profesionalna čiščenja na leto", 'min="0" max="12" step="0.5"')}
-          ${sel("anam-perio-before", "periodontistBefore", "Že zdravljen/-a pri parodontologu", options(YES_NO))}
           ${num("anam-gp", "gpVisitsPerYear", "Obiski družinskega zdravnika na leto", 'min="0" max="52" step="0.5"')}
-          ${num("anam-complaints", "complaintYears", "Trajanje težav (let)", 'min="0" max="90" step="0.5"')}
+          ${sel("anam-handedness", "handedness", "Ročnost", options(HANDEDNESS_LABELS))}
         </div>
 
         </section>
         <p class="tab-help-footer">
           Obiske na leto lahko vpišete tudi z decimalko (0,5 = vsako drugo leto); »Samo ob težavah« nadomesti število obiskov zobozdravnika.
+          Zdravljenje pri parodontologu je v preglednici Dosedanje zdravljenje, trajanje težav pa pri glavni težavi.
         </p>
       </div>
     `;
@@ -266,10 +322,19 @@ export class AnamnesisTabController implements TabController {
       e.stopPropagation();
       this.session.getOncology().flagged = b.dataset.oncflag === "1";
       this.session.touch();
-      this.showOncologyFlag();
+      this.refresh(false);
     });
 
     if (this.part === "medical") this.initDrugPicker();
+
+    // The detail of a safety "yes" is written straight into the record
+    panel.querySelector("#anam-safety")?.addEventListener("input", (e) => {
+      const el = e.target as HTMLInputElement;
+      const key = el.dataset.safeText as SafetyItem | undefined;
+      if (!key || !this.session.hasSession()) return;
+      this.session.getAnamnesis().safetyText[key] = el.value;
+      this.write();
+    });
 
     panel.addEventListener("click", (e) => {
       const btn = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
@@ -294,6 +359,17 @@ export class AnamnesisTabController implements TabController {
         a.conditions[c] = a.conditions[c] === val ? null : val;
       } else if (btn.dataset.preg) {
         a.pregnant = a.pregnant === val ? null : val;
+      } else if (btn.dataset.xcond) {
+        const c = btn.dataset.xcond as ExtraCondition;
+        a.extraConditions[c] = a.extraConditions[c] === val ? null : val;
+      } else if (btn.dataset.safe) {
+        const c = btn.dataset.safe as SafetyItem;
+        a.safety[c] = a.safety[c] === val ? null : val;
+      } else if (btn.dataset.allergen) {
+        const c = btn.dataset.allergen as Allergen;
+        a.allergens[c] = !a.allergens[c];
+      } else if (btn.id === "anam-xcond-rest-no") {
+        for (const c of EXTRA_CONDITIONS) if (a.extraConditions[c] === null) a.extraConditions[c] = false;
       } else if (btn.dataset.med) {
         const c = btn.dataset.med as MedicationClass;
         a.medicationClasses[c] = !a.medicationClasses[c];
@@ -497,6 +573,10 @@ export class AnamnesisTabController implements TabController {
       pregnant: this.session.getDemographics().sex === "male" ? null : a.pregnant,
       medicationClasses: a.medicationClasses,
       dentistOnlyWhenNeeded: a.dentistOnlyWhenNeeded,
+      extraConditions: a.extraConditions,
+      allergens: a.allergens,
+      safety: a.safety,
+      safetyText: a.safetyText,
     };
     for (const f of this.fields) {
       const v = this.field<HTMLInputElement>(f.id).value.trim();
@@ -530,7 +610,11 @@ export class AnamnesisTabController implements TabController {
     this.showOncologyFlag();
     const a = this.session.getAnamnesis();
     if (fill) {
-      if (this.part === "medical") this.renderMedRows();
+      if (this.part === "medical") {
+        this.renderMedRows();
+        // The longer list opens by itself when it holds answers
+        this.field<HTMLDetailsElement>("anam-extra").open = EXTRA_CONDITIONS.some((c) => a.extraConditions[c] !== null);
+      }
       for (const f of this.fields) {
         const v = a[f.key];
         this.field<HTMLInputElement>(f.id).value =
@@ -559,6 +643,8 @@ export class AnamnesisTabController implements TabController {
       "anam-glucose": diabetes !== "1",
       "anam-meds-count": val("anam-meds") === "1",
       "anam-meds-classes": val("anam-meds") === "1",
+      "anam-allergy-detail": val("anam-allergies") === "1",
+      "anam-due-date": a.pregnant === true && this.session.getDemographics().sex !== "male",
     };
     for (const [id, on] of Object.entries(show)) {
       (this.panel?.querySelector(`[data-field="${id}"]`) as HTMLElement).style.display = on ? "" : "none";
@@ -569,6 +655,38 @@ export class AnamnesisTabController implements TabController {
       const v = b.dataset.cond ? a.conditions[b.dataset.cond as SystemicCondition] : a.pregnant;
       b.classList.toggle("selected", v === (b.dataset.val === "1"));
     });
+    this.panel?.querySelectorAll<HTMLElement>("[data-xcond]").forEach((b) =>
+      b.classList.toggle("selected", a.extraConditions[b.dataset.xcond as ExtraCondition] === (b.dataset.val === "1"))
+    );
+    const extraYes = EXTRA_CONDITIONS.filter((c) => a.extraConditions[c] === true);
+    const extraAnswered = EXTRA_CONDITIONS.filter((c) => a.extraConditions[c] !== null).length;
+    this.field<HTMLElement>("anam-extra-count").textContent = extraAnswered
+      ? `odgovorjeno ${extraAnswered} od ${EXTRA_CONDITIONS.length}${extraYes.length ? `, da: ${extraYes.length}` : ""}`
+      : "";
+    const heart = ENDOCARDITIS_GROUP.filter((c) => a.extraConditions[c] === true);
+    this.field<HTMLElement>("anam-endo-warn").textContent = heart.length
+      ? `⚠ ${heart.map((c) => EXTRA_CONDITION_LABELS[c]).join(", ")}: ${ENDOCARDITIS_NOTE}.`
+      : "";
+    this.panel?.querySelectorAll<HTMLElement>("[data-allergen]").forEach((b) =>
+      b.classList.toggle("selected", a.allergens[b.dataset.allergen as Allergen])
+    );
+    this.field<HTMLElement>("anam-allergy-warn").textContent =
+      a.allergies === true
+        ? `⚠ Alergija: ${[...ALLERGENS.filter((c) => a.allergens[c]).map((c) => ALLERGEN_LABELS[c]), a.allergyText.trim()].filter(Boolean).join(", ") || "snov ni vpisana"}`
+        : "";
+    this.panel?.querySelectorAll<HTMLElement>("[data-safe]").forEach((b) =>
+      b.classList.toggle("selected", a.safety[b.dataset.safe as SafetyItem] === (b.dataset.val === "1"))
+    );
+    this.panel?.querySelectorAll<HTMLElement>("[data-safe-detail]").forEach((box) => {
+      const key = box.dataset.safeDetail as SafetyItem;
+      box.style.display = a.safety[key] === true ? "" : "none";
+      const input = box.querySelector("input") as HTMLInputElement;
+      if (document.activeElement !== input) input.value = a.safetyText[key];
+    });
+    this.field<HTMLElement>("anam-rt-hint").textContent =
+      a.safety.radiotherapyHeadNeck === true && !this.session.getOncology().flagged
+        ? "Obsevanje glave ali vratu: označite zgoraj »Onkološki bolnik — glava in vrat«, da se prikaže zavihek Onkologija."
+        : "";
     this.panel?.querySelectorAll<HTMLElement>("[data-med]").forEach((b) =>
       b.classList.toggle("selected", a.medicationClasses[b.dataset.med as MedicationClass])
     );

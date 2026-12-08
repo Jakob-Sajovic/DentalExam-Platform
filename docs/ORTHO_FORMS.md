@@ -27,7 +27,10 @@ Not stored from any form: phone numbers, the patient's or doctor's name and cont
 
 ## 2. Health questionnaire (OB 4729) → Anamneza (P3)
 
-Missing today:
+**Built 2026-12-08** (allergies, safety questions, handedness, due date, longer disease list; the treating
+doctor's name and phone are contact data and are not stored). The list below is what was missing before.
+
+Missing before P3:
 - **allergies** + to what (already in P3);
 - **complications with general / local anaesthesia**;
 - **bleeding disorders**;
@@ -44,6 +47,10 @@ Missing today:
   malignancy, high blood pressure (exists), oral candidiasis, sexually transmitted disease; + free text.
 
 ## 3. Orthodontic history (OB 4900, OB 4912, MF Anamneza) → Stomatološka anamneza (P3)
+
+**Built 2026-12-08** (`src/model/dental-history.ts`). Asthma, allergies, chronic disease and medication of the
+children's form are asked on Anamneza, not repeated; a fifth family row (periodontal disease) was added from the
+periodontology protocol (checklist AN-11).
 
 - **Reason for the visit** = chief complaint (P3).
 - **Family history grid**: mother, father, sisters (n), brothers (n) × congenital anomalies (clefts,

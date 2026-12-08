@@ -46,6 +46,15 @@ import {
   MEDICATION_WARNINGS,
   FREQUENCY_LABELS,
   FLUORIDE_LABELS,
+  AnamnesisData,
+  ENDOCARDITIS_GROUP,
+  ENDOCARDITIS_NOTE,
+  EXTRA_CONDITIONS,
+  EXTRA_CONDITION_LABELS,
+  HANDEDNESS_LABELS,
+  SAFETY_ITEMS,
+  SAFETY_LABELS,
+  allergenList,
   bmiBand,
   computeBmi,
   hasAnamnesis,
@@ -53,6 +62,12 @@ import {
   klasiusLevel,
   normalizeAnamnesis,
 } from "../model/anamnesis";
+import {
+  CHILD_DISEASES, CHILD_DISEASE_LABELS, CHILD_HABITS, CHILD_HABIT_LABELS, ChildHabitAnswer, DURATION_UNIT_FORMS, FAMILY_ITEMS, FAMILY_ITEM_LABELS,
+  ORTHO_APPLIANCE_LABELS, PAIN_CHARACTERS, PAIN_CHARACTER_LABELS, PAIN_FREQUENCY_LABELS, PAIN_LOCALISATION_LABELS, PAIN_QUALITY_LABELS,
+  PAIN_RELIEFS, PAIN_RELIEF_LABELS, PAIN_STATUS_LABELS, PAIN_TRIGGERS, PAIN_TRIGGER_LABELS, PERIODONTAL_ROW_LABEL, PREVIOUS_TREATMENTS,
+  PREVIOUS_TREATMENT_LABELS, RELATIVE_LABELS, countForm, familyAny, familyRelatives, normalizeDentalHistory, painHasDetails,
+} from "../model/dental-history";
 import { RESTORATION_BRUSHES, SURFACE_ABBR, summarizeRestorations } from "../model/restorations";
 import { computePerioWound } from "../model/perio-wound";
 import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summary";
@@ -100,16 +115,23 @@ export function buildDemographicsMeta(s: ExaminationSession): string {
 
 // ── Anamnesis ─────────────────────────────────────────────────────
 
-/**
- * Filled items only; "" when nothing was entered. `part` "medical" prints
- * Anamneza, "dental" prints Stomatološka anamneza (hygiene, and bruxism from
- * the findings record), as on the tabs since P2.
- */
-export function buildAnamnesisSection(s: ExaminationSession, outerShow: ShowComp = SHOW_ALL, part: "medical" | "dental" = "medical"): string {
+const short = (v: number) => (Number.isInteger(v) ? String(v) : num(v));
+const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+function historyTable(title: string, rows: [string, string][]): string {
+  return `
+  <section class="section">
+    <h2>${title}</h2>
+    <table class="pb-table"><tbody>
+      ${rows.map(([k, v]) => `<tr><td class="surface-label-cell">${k}</td><td style="text-align:left;">${esc(v)}</td></tr>`).join("")}
+    </tbody></table>
+  </section>`;
+}
+
+/** Filled items of Anamneza only; "" when nothing was entered. */
+export function buildAnamnesisSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const a = normalizeAnamnesis(s.anamnesis);
-  const show: ShowComp = (c) => outerShow(c) && (c === "hygiene") === (part === "dental");
   const rows: [string, string][] = [];
-  const short = (v: number) => (Number.isInteger(v) ? String(v) : num(v));
   const src = (v: keyof typeof MEASURE_SOURCE_LABELS | null) => (v ? ` (${MEASURE_SOURCE_LABELS[v]})` : "");
   if (show("bodyMeasures")) {
   if (a.heightCm !== null) rows.push(["Telesna višina", `${short(a.heightCm)} cm${src(a.heightSource)}`]);
@@ -147,8 +169,32 @@ export function buildAnamnesisSection(s: ExaminationSession, outerShow: ShowComp
   const no = SYSTEMIC_CONDITIONS.filter((c) => a.conditions[c] === false).map((c) => SYSTEMIC_LABELS[c].toLowerCase());
   if (yes.length) rows.push(["Sistemske bolezni", yes.join(", ")]);
   if (no.length) rows.push([yes.length ? "Zanika" : "Sistemske bolezni", no.length === SYSTEMIC_CONDITIONS.length ? "Ne (nobene od naštetih)" : `Ne: ${no.join(", ")}`]);
-  if (a.pregnant !== null) rows.push(["Nosečnost", a.pregnant ? "Da" : "Ne"]);
+  if (a.pregnant !== null) rows.push(["Nosečnost", a.pregnant ? `Da${a.dueDate ? `, predvideni datum poroda ${a.dueDate}` : ""}` : "Ne"]);
   if (a.otherDiseases.trim()) rows.push(["Druge bolezni", a.otherDiseases.trim()]);
+  }
+  if (show("systemicExtra")) {
+    const yes = EXTRA_CONDITIONS.filter((c) => a.extraConditions[c] === true);
+    const no = EXTRA_CONDITIONS.filter((c) => a.extraConditions[c] === false);
+    if (yes.length) rows.push(["Bolezni z razširjenega seznama", yes.map((c) => EXTRA_CONDITION_LABELS[c]).join(", ")]);
+    if (no.length) {
+      rows.push([
+        yes.length ? "Zanika (razširjeni seznam)" : "Bolezni z razširjenega seznama",
+        no.length === EXTRA_CONDITIONS.length ? "Ne (nobene od naštetih)" : `Ne: ${no.map((c) => lowerFirst(EXTRA_CONDITION_LABELS[c])).join(", ")}`,
+      ]);
+    }
+    const heart = ENDOCARDITIS_GROUP.filter((c) => a.extraConditions[c] === true);
+    if (heart.length) rows.push(["Pozor", `${heart.map((c) => EXTRA_CONDITION_LABELS[c]).join(", ")}: ${ENDOCARDITIS_NOTE}`]);
+  }
+  if (show("allergies") && a.allergies !== null) {
+    const what = [...allergenList(a), a.allergyText.trim()].filter(Boolean).join(", ");
+    rows.push(["Alergije", a.allergies ? `Da${what ? ` — ${what}` : ""}` : "Ne"]);
+  }
+  if (show("safety")) {
+    for (const c of SAFETY_ITEMS) {
+      if (a.safety[c] === true) rows.push([SAFETY_LABELS[c], `Da${a.safetyText[c].trim() ? ` — ${a.safetyText[c].trim()}` : ""}`]);
+    }
+    const no = SAFETY_ITEMS.filter((c) => a.safety[c] === false);
+    if (no.length) rows.push(["Varnostna vprašanja — ne", no.map((c) => lowerFirst(SAFETY_LABELS[c])).join("; ")]);
   }
   if (show("medication")) {
   if (a.medications !== null) {
@@ -163,7 +209,12 @@ export function buildAnamnesisSection(s: ExaminationSession, outerShow: ShowComp
   }
   if (a.medicationNotes.trim()) rows.push(["Opombe o zdravilih", a.medicationNotes.trim()]);
   }
-  if (show("hygiene")) {
+  if (!rows.length || !hasAnamnesis(a)) return "";
+  return historyTable("Anamneza", rows);
+}
+
+function hygieneRows(a: AnamnesisData): [string, string][] {
+  const rows: [string, string][] = [];
   if (a.brushingPerDay !== null) rows.push(["Umivanje zob", `${short(a.brushingPerDay)}x na dan`]);
   if (a.fluorideToothpaste) rows.push(["Zobna pasta s fluoridom", FLUORIDE_LABELS[a.fluorideToothpaste]]);
   if (a.mouthwash) rows.push(["Ustna voda", FREQUENCY_LABELS[a.mouthwash]]);
@@ -172,22 +223,144 @@ export function buildAnamnesisSection(s: ExaminationSession, outerShow: ShowComp
   if (a.dentistOnlyWhenNeeded) rows.push(["Obiski zobozdravnika", "samo ob težavah"]);
   else if (a.dentistVisitsPerYear !== null) rows.push(["Obiski zobozdravnika", `${short(a.dentistVisitsPerYear)}x na leto`]);
   if (a.cleaningsPerYear !== null) rows.push(["Profesionalna čiščenja", `${short(a.cleaningsPerYear)}x na leto`]);
-  if (a.periodontistBefore !== null) rows.push(["Že zdravljen/-a pri parodontologu", a.periodontistBefore ? "Da" : "Ne"]);
   if (a.gpVisitsPerYear !== null) rows.push(["Obiski družinskega zdravnika", `${short(a.gpVisitsPerYear)}x na leto`]);
-  if (a.complaintYears !== null) rows.push(["Trajanje težav", `${short(a.complaintYears)} let`]);
+  if (a.handedness) rows.push(["Ročnost", HANDEDNESS_LABELS[a.handedness]]);
+  return rows;
+}
+
+/** An age in years as "7 let" / "1 leta" (genitive, after "v starosti" and "do starosti"). */
+const ageYearsText = (v: number) => `${short(v)} ${v === 1 || !Number.isInteger(v) ? "leta" : "let"}`;
+
+function childHabitText(label: string, h: ChildHabitAnswer): string {
+  if (h.had === false) return `${lowerFirst(label)}: ne`;
+  if (h.ongoing) return `${lowerFirst(label)}: še traja`;
+  if (h.until === null) return `${lowerFirst(label)}: da`;
+  return `${lowerFirst(label)}: do starosti ${h.unit === "months" ? `${short(h.until)} mes.` : ageYearsText(h.until)}`;
+}
+
+/**
+ * Stomatološka anamneza in the order of its tab: complaint, pain, previous
+ * treatment, oral hygiene (AnamnesisData), diet, habits (bruxism is the
+ * findings flag), family history, development. Filled items only; "" when
+ * nothing was entered.
+ */
+export function buildDentalHistorySection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+  const a = normalizeAnamnesis(s.anamnesis);
+  const d = normalizeDentalHistory(s.dentalHistory);
+  const rows: [string, string][] = [];
+  const yesNo = (v: boolean) => (v ? "Da" : "Ne");
+
+  if (show("complaint")) {
+    if (d.chiefComplaint.trim()) rows.push(["Glavna težava", d.chiefComplaint.trim()]);
+    if (d.presentIllness.trim()) rows.push(["Sedanja bolezen", d.presentIllness.trim()]);
+    if (a.complaintYears !== null) rows.push(["Trajanje težav", `${short(a.complaintYears)} let`]);
   }
-  if (part === "dental" && outerShow("habits")) {
+
+  if (show("pain")) {
+    const p = d.pain;
+    if (p.status) rows.push(["Status", PAIN_STATUS_LABELS[p.status]]);
+    if (p.frequency) {
+      const parts = [PAIN_FREQUENCY_LABELS[p.frequency]];
+      if (painHasDetails(p)) {
+        if (p.intensity !== null) parts.push(`jakost ${p.intensity}/10`);
+        if (p.quality) parts.push(PAIN_QUALITY_LABELS[p.quality].toLowerCase());
+        if (p.localisation) parts.push(PAIN_LOCALISATION_LABELS[p.localisation].toLowerCase());
+        parts.push(...PAIN_CHARACTERS.filter((c) => p.character[c]).map((c) => PAIN_CHARACTER_LABELS[c].toLowerCase()));
+      }
+      rows.push(["Bolečina", parts.join(", ")]);
+    }
+    if (painHasDetails(p)) {
+      if (p.site.trim()) rows.push(["Mesto bolečine", p.site.trim()]);
+      if (p.duration !== null && p.durationUnit) rows.push(["Trajanje bolečine", `${short(p.duration)} ${countForm(p.duration, DURATION_UNIT_FORMS[p.durationUnit])}`]);
+      const trig = PAIN_TRIGGERS.filter((c) => p.triggers[c]).map((c) => PAIN_TRIGGER_LABELS[c].toLowerCase());
+      if (trig.length) rows.push(["Bolečino izzove", trig.join(", ")]);
+      const rel = PAIN_RELIEFS.filter((c) => p.relief[c]).map((c) => PAIN_RELIEF_LABELS[c].toLowerCase());
+      if (rel.length) rows.push(["Bolečino ublaži", rel.join(", ")]);
+      if (p.notes.trim()) rows.push(["Opombe o bolečini", p.notes.trim()]);
+    }
+  }
+
+  if (show("previousTreatment")) {
+    const yes: string[] = [];
+    const no: string[] = [];
+    const add = (label: string, had: boolean | null, detail: string) => {
+      if (had === true) yes.push(lowerFirst(label) + (detail ? ` (${detail})` : ""));
+      else if (had === false) no.push(lowerFirst(label));
+    };
+    for (const t of PREVIOUS_TREATMENTS) {
+      const detail = [t === "orthodontic" && d.orthoAppliance ? `${ORTHO_APPLIANCE_LABELS[d.orthoAppliance].toLowerCase()} aparat` : "", d.previous[t].text.trim()];
+      add(PREVIOUS_TREATMENT_LABELS[t], d.previous[t].had, detail.filter(Boolean).join("; "));
+      // The periodontist row follows oral surgery, as on the tab
+      if (t === "oralSurgery") add(PERIODONTAL_ROW_LABEL, a.periodontistBefore, d.periodontalText.trim());
+    }
+    if (yes.length) rows.push(["Dosedanje zdravljenje", yes.join("; ")]);
+    if (no.length) rows.push(["Dosedanje zdravljenje — ne", no.join("; ")]);
+    if (d.trauma.had !== null) {
+      const detail = [d.trauma.ageYears !== null ? `v starosti ${ageYearsText(d.trauma.ageYears)}` : "", d.trauma.text.trim()].filter(Boolean).join(" — ");
+      rows.push(["Poškodbe zob, čeljusti ali glave", d.trauma.had ? `Da${detail ? `, ${detail}` : ""}` : "Ne"]);
+    }
+  }
+
+  if (show("hygiene")) rows.push(...hygieneRows(a));
+
+  if (show("diet")) {
+    const parts: string[] = [];
+    if (d.mealsPerDay !== null) parts.push(`glavni obroki: ${short(d.mealsPerDay)}`);
+    if (d.sugarSnacksPerDay !== null) parts.push(`sladki prigrizki med obroki: ${short(d.sugarSnacksPerDay)}`);
+    if (d.sweetDrinksPerDay !== null) parts.push(`sladke ali kisle pijače: ${short(d.sweetDrinksPerDay)}`);
+    if (parts.length) rows.push(["Prehrana (na dan)", parts.join("; ")]);
+    if (d.dietNotes.trim()) rows.push(["Opombe o prehrani", d.dietNotes.trim()]);
+  }
+
+  if (show("habits")) {
     const bx = normalizeFindings(s.findings).flags.bruxism;
-    if (bx !== null) rows.push([PATIENT_FLAG_LABELS.bruxism, bx ? "Da" : "Ne"]);
+    if (bx !== null) {
+      const when = [d.bruxismNight ? "nočno" : "", d.bruxismDay ? "dnevno" : ""].filter(Boolean).join(", ");
+      rows.push([PATIENT_FLAG_LABELS.bruxism, bx ? `Da${when ? ` (${when})` : ""}` : "Ne"]);
+    }
+    if (d.nailBiting !== null) rows.push(["Grizenje nohtov", yesNo(d.nailBiting)]);
+    if (d.otherHabits.trim()) rows.push(["Druge razvade", d.otherHabits.trim()]);
+    const child = CHILD_HABITS.filter((h) => d.childHabits[h].had !== null).map((h) => childHabitText(CHILD_HABIT_LABELS[h], d.childHabits[h]));
+    if (child.length) rows.push(["Navade v otroštvu", child.join("; ")]);
   }
-  if (!rows.length || (part === "medical" && !hasAnamnesis(a))) return "";
-  return `
-  <section class="section">
-    <h2>${part === "dental" ? "Stomatološka anamneza" : "Anamneza"}</h2>
-    <table class="pb-table"><tbody>
-      ${rows.map(([k, v]) => `<tr><td class="surface-label-cell">${k}</td><td style="text-align:left;">${esc(v)}</td></tr>`).join("")}
-    </tbody></table>
-  </section>`;
+
+  if (show("familyHistory")) {
+    const names = (item: (typeof FAMILY_ITEMS)[number], answer: boolean) => familyRelatives(d, item, answer).map((r) => RELATIVE_LABELS[r].toLowerCase()).join(", ");
+    if (familyAny(d) === false) rows.push(["Družinska anamneza", "Ne (nič od naštetega pri materi, očetu, sestrah in bratih)"]);
+    else {
+      for (const f of FAMILY_ITEMS) {
+        const yes = names(f, true);
+        const no = names(f, false);
+        if (yes || no) rows.push([FAMILY_ITEM_LABELS[f], [yes ? `da: ${yes}` : "", no ? `ne: ${no}` : ""].filter(Boolean).join("; ")]);
+      }
+    }
+    const counts = [
+      d.sistersCount !== null ? `sestre: ${d.sistersCount}` : "",
+      d.brothersCount !== null ? `bratje: ${d.brothersCount}` : "",
+      d.childrenInFamily !== null ? `otrok v družini: ${d.childrenInFamily}` : "",
+    ].filter(Boolean);
+    if (counts.length) rows.push(["Družina", counts.join(", ")]);
+    if (d.familyNotes.trim()) rows.push(["Opombe o družini", d.familyNotes.trim()]);
+  }
+
+  if (show("development")) {
+    if (d.firstPrimaryToothMonths !== null) rows.push(["Izrast prvega mlečnega zoba", `v starosti ${short(d.firstPrimaryToothMonths)} mes.`]);
+    if (d.firstPermanentIncisorYears !== null) rows.push(["Izrast prvega stalnega sekalca", `v starosti ${ageYearsText(d.firstPermanentIncisorYears)}`]);
+    const colds = [
+      d.coldsPreschool !== null ? `v predšolskem obdobju: ${d.coldsPreschool}` : "",
+      d.coldsLastYear !== null ? `v zadnjem letu: ${d.coldsLastYear}` : "",
+    ].filter(Boolean);
+    if (colds.length) rows.push(["Prehladna obolenja (število)", colds.join("; ")]);
+    for (const [label, ev] of [["Odstranitev žrelnice", d.adenoidectomy], ["Odstranitev mandljev", d.tonsillectomy]] as const) {
+      if (ev.had !== null) rows.push([label, ev.had ? `Da${ev.ageYears !== null ? `, v starosti ${ageYearsText(ev.ageYears)}` : ""}` : "Ne"]);
+    }
+    const diseases = [...CHILD_DISEASES.filter((c) => d.childDiseases[c]).map((c) => CHILD_DISEASE_LABELS[c].toLowerCase()), d.childDiseasesOther.trim()].filter(Boolean);
+    if (d.childDiseasesUnknown) rows.push(["Otroške bolezni", "Ne ve"]);
+    else if (diseases.length) rows.push(["Otroške bolezni", diseases.join(", ")]);
+    if (d.schoolHobbies.trim()) rows.push(["Šola in prostočasne dejavnosti", d.schoolHobbies.trim()]);
+  }
+
+  return rows.length ? historyTable("Stomatološka anamneza", rows) : "";
 }
 
 // ── Fillings ──────────────────────────────────────────────────────

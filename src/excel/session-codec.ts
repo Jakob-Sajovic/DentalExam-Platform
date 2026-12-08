@@ -31,6 +31,7 @@ import { normalizeExamType } from "../model/exam";
 import { STORED_TEETH, sessionTeeth, sessionDentition, normalizeDentition } from "../model/dentition";
 import { normalizeDemographics, effectiveAge, Sex, Settlement, StatRegion, SursSettlementType, DEGURBA_LABELS } from "../model/demographics";
 import { ANAMNESIS_COLUMNS, anamnesisRow, anamnesisFromRow } from "../model/anamnesis";
+import { DENTAL_HISTORY_COLUMNS, dentalHistoryRow, dentalHistoryFromRow } from "../model/dental-history";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
 import { ONC_PLAN_COLUMNS, oncPlanRow, oncToothColumns, oncToothCells } from "../model/oncology-plan";
@@ -109,6 +110,8 @@ export function getColumnHeaders(): string[] {
   // Anamnesis: entered items (read back), then derived BMI bands, education
   // level and Marhl codes, FDI Q3/Q4 answers (never read back)
   h.push(...ANAMNESIS_COLUMNS);
+  // Stomatološka anamneza: entered items (read back), then derived values (never read back)
+  h.push(...DENTAL_HISTORY_COLUMNS);
 
   // Examiner
   h.push("examiner_firstName", "examiner_lastName");
@@ -252,6 +255,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
 
   // Anamnesis
   row.push(...anamnesisRow(s));
+  row.push(...dentalHistoryRow(s));
 
   // Examiner
   const examiner = s.examiner || { firstName: "", lastName: "" };
@@ -782,6 +786,7 @@ export function rowToSession(
       dentition: normalizeDentition(str("demo_dentition") || null),
     }),
     anamnesis: anamnesisFromRow(str, num),
+    dentalHistory: dentalHistoryFromRow(str, num),
     staging: stagingFromRow(str, num),
     findings: findingsFromRow(str, num, STORED_TEETH),
     oncology: oncologyFromRow(col, STORED_TEETH),

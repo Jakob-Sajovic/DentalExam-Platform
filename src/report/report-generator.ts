@@ -53,6 +53,7 @@ import { ChartJaw, ToothSlot, chartJaws, sessionDentition, sessionTeeth, quadran
 import {
   buildDemographicsMeta,
   buildAnamnesisSection,
+  buildDentalHistorySection,
   buildOncologySection,
   buildFillingsSection,
   buildWoundSection,
@@ -231,8 +232,10 @@ const part = (comps: CompId | CompId[], build: SectionBuilder): ReportPart => ({
 export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
   landing: [],
   patient: [], // the report header
-  anamnesis: [part(["bodyMeasures", "social", "smoking", "diabetes", "systemic", "medication"], (s, show) => buildAnamnesisSection(s, show, "medical"))],
-  "dental-history": [part(["hygiene", "habits"], (s, show) => buildAnamnesisSection(s, show, "dental"))],
+  anamnesis: [part(["bodyMeasures", "social", "smoking", "diabetes", "systemic", "systemicExtra", "allergies", "safety", "medication"], buildAnamnesisSection)],
+  "dental-history": [
+    part(["complaint", "pain", "previousTreatment", "hygiene", "diet", "habits", "familyHistory", "development"], buildDentalHistorySection),
+  ],
   extraoral: [part("trismus", buildExtraoralSection)],
   mucosa: [part(["softTissue", "xerostomia"], buildMucosaSection)],
   "plaque-bleeding": [

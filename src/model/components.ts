@@ -14,8 +14,8 @@
 import { TABS, TabId } from "./constants";
 
 export type CompId =
-  | "bodyMeasures" | "social" | "smoking" | "diabetes" | "systemic" | "medication"
-  | "hygiene" | "habits"
+  | "bodyMeasures" | "social" | "smoking" | "diabetes" | "systemic" | "systemicExtra" | "allergies" | "safety" | "medication"
+  | "complaint" | "pain" | "previousTreatment" | "hygiene" | "diet" | "habits" | "familyHistory" | "development"
   | "trismus"
   | "softTissue" | "xerostomia"
   | "vpi" | "gbi"
@@ -49,9 +49,18 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "smoking", tab: "anamnesis", label: "Kajenje", hiddenEffect: "Vprašanje 3 vprašalnika FDI in stopnja parodontitisa ne dobita podatka o kajenju." },
   { id: "diabetes", tab: "anamnesis", label: "Sladkorna bolezen", hiddenEffect: "Vprašanje 4 vprašalnika FDI in stopnja parodontitisa ne dobita podatka o sladkorni bolezni." },
   { id: "systemic", tab: "anamnesis", label: "Sistemske bolezni", hiddenEffect: "Oznaka »onkološki bolnik« je na tem delu; brez nje se zavihek Onkologija ne prikaže." },
+  { id: "systemicExtra", tab: "anamnesis", label: "Razširjen seznam bolezni" },
+  { id: "allergies", tab: "anamnesis", label: "Alergije" },
+  { id: "safety", tab: "anamnesis", label: "Varnostna vprašanja" },
   { id: "medication", tab: "anamnesis", label: "Zdravila", hiddenEffect: "Tveganje za MRONJ na zavihku Onkologija se ne prebere iz zdravil." },
+  { id: "complaint", tab: "dental-history", label: "Glavna težava in sedanja bolezen" },
+  { id: "pain", tab: "dental-history", label: "Anamneza bolečine" },
+  { id: "previousTreatment", tab: "dental-history", label: "Dosedanje zdravljenje" },
   { id: "hygiene", tab: "dental-history", label: "Ustna higiena in oskrba" },
+  { id: "diet", tab: "dental-history", label: "Prehrana" },
   { id: "habits", tab: "dental-history", label: "Navade in parafunkcije" },
+  { id: "familyHistory", tab: "dental-history", label: "Družinska anamneza" },
+  { id: "development", tab: "dental-history", label: "Razvoj in otroške bolezni" },
   { id: "trismus", tab: "extraoral", label: "Trizmus" },
   { id: "softTissue", tab: "mucosa", label: "Patologija mehkih tkiv" },
   { id: "xerostomia", tab: "mucosa", label: "Kserostomija" },

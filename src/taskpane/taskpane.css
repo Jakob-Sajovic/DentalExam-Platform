@@ -1728,6 +1728,30 @@ tr.furc-disabled {
 .anam-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; margin-bottom: 4px; }
 .anam-chips .fdi-option-btn { min-height: 44px; }
 .anam-warn { font-size: 12px; color: #a4262c; margin-top: 4px; }
+/* A sub-heading inside a section, the detail under a "yes", and the collapsible longer disease list (P3) */
+.anam-subheading { font-size: 12px; font-weight: 600; color: #605e5c; margin: 12px 0 4px; text-transform: uppercase; letter-spacing: 0.03em; }
+.anam-yn-detail { padding: 4px 0 8px; border-bottom: 1px solid #f3f2f1; }
+.anam-yn-detail > .form-input + .form-input { margin-top: 6px; }
+.anam-details { margin-top: 12px; border: 1px solid #e0e0e0; border-radius: 6px; padding: 0 10px; }
+.anam-details > summary { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; padding: 6px 0; cursor: pointer; font-size: 13px; font-weight: 600; color: #323130; }
+.anam-details > summary > .form-hint { flex: 1 0 100%; margin: 0 0 0 16px; font-weight: 400; }
+.anam-details > summary > .form-hint:empty { display: none; }
+.anam-details > summary::before { content: "▸"; color: #605e5c; }
+.anam-details[open] > summary::before { content: "▾"; }
+.anam-details > summary::-webkit-details-marker { display: none; }
+.anam-details[open] { padding-bottom: 10px; }
+/* Stomatološka anamneza (P3): chip rows, paired fields, the family grid */
+.dh-chip-row { padding: 4px 0; }
+#dh-sugar { margin-bottom: 12px; }
+.dh-chip-row > .form-label { font-weight: 400; }
+.dh-intensity { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+.dh-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 6px; }
+.dh-until { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; }
+.dh-until .fdi-option-btn { min-height: 44px; padding: 0 10px; }
+.dh-fam { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 4px; }
+.dh-fam .fdi-option-btn { min-height: 44px; padding: 0 4px; font-size: 12px; }
+.fdi-option-btn.dh-no { background: #f3f2f1; border-color: #8a8886; color: #323130; font-weight: 600; }
+.form-label > .form-input { margin-top: 4px; font-weight: 400; }
 .anam-heading { font-size: 13px; color: #323130; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid #e0e0e0; }
 .anam-src {
   display: inline-block;

@@ -12,6 +12,7 @@ import { FillingsTabController } from "../tabs/tab-fillings";
 import { ProbingTabController } from "../tabs/tab-probing";
 import { PerioDxTabController } from "../tabs/tab-perio-dx";
 import { CompositeTabController } from "../tabs/tab-composite";
+import { DentalHistoryTabController } from "../tabs/tab-dental-history";
 import { FindingsTabController } from "../tabs/tab-findings";
 import { OncologyTabController, wireOncologyTab } from "../tabs/tab-oncology";
 import { RadiographsTabController } from "../tabs/tab-radiographs";
@@ -50,7 +51,7 @@ function initApp() {
   tabManager.registerController("patient", patientCtrl);
   tabManager.registerController("anamnesis", new AnamnesisTabController(session, "medical"));
   tabManager.registerController("dental-history", new CompositeTabController([
-    new AnamnesisTabController(session, "dental"), new FindingsTabController(session, "habits"),
+    new DentalHistoryTabController(session, "top"), new AnamnesisTabController(session, "dental"), new DentalHistoryTabController(session, "bottom"),
   ]));
   tabManager.registerController("extraoral", new FindingsTabController(session, "extraoral"));
   tabManager.registerController("mucosa", new FindingsTabController(session, "mucosa"));

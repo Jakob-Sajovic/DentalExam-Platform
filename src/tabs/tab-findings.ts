@@ -42,10 +42,10 @@ const dec = (v: number) => String(v).replace(".", ",").replace(/^-/, "−");
  * - "prostho" (Protetika): tooth chart for inadequate prosthetic work;
  * - "occlusion" (Okluzija): Angle class, open/deep bite, functional diagnosis;
  * - "extraoral" (Ekstraoralni pregled): trismus;
- * - "mucosa" (Ustna sluznica): soft-tissue pathology and xerostomia;
- * - "habits" (on Stomatološka anamneza): bruxism.
+ * - "mucosa" (Ustna sluznica): soft-tissue pathology and xerostomia.
+ * The bruxism flag is edited on Stomatološka anamneza (tab-dental-history.ts).
  */
-export type FindingsPart = "preservation" | "endo" | "prostho" | "occlusion" | "extraoral" | "mucosa" | "habits";
+export type FindingsPart = "preservation" | "endo" | "prostho" | "occlusion" | "extraoral" | "mucosa";
 
 /** The per-tooth chart a part shows: which flags, whether wear, element id prefix. */
 interface ChartDef {
@@ -62,7 +62,6 @@ const CHARTS: Partial<Record<FindingsPart, ChartDef>> = {
 /** Per-patient flags each part edits. */
 const PART_FLAGS: Partial<Record<FindingsPart, PatientFlag[]>> = {
   preservation: PATIENT_FLAGS.filter((f) => f !== "bruxism" && f !== "softTissue"),
-  habits: ["bruxism"],
   mucosa: ["softTissue"],
 };
 
@@ -189,11 +188,6 @@ export class FindingsTabController implements TabController {
           }</div></div>`).join("")}
           <div id="xe-xi-result" class="perio-wound-bar"></div>
         </div>
-        </section>`,
-      habits: `
-        <section data-comp="habits">
-        <h3 class="anam-heading">Navade in parafunkcije</h3>
-        ${yn("bruxism")}
         </section>`,
     };
     panel.innerHTML = `
