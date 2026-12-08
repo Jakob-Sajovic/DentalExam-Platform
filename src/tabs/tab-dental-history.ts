@@ -29,6 +29,7 @@ import {
   painHasDetails,
   sugarIntakesPerDay,
 } from "../model/dental-history";
+import { boundHtml, paintBoundForm, wireBoundForm } from "./bound-form";
 
 /**
  * Stomatološka anamneza beside the oral hygiene block (plan P3). The tab is a
@@ -37,13 +38,8 @@ import {
  * AnamnesisTabController, then this controller's "bottom" part (diet, habits,
  * family history, development).
  *
- * Fields are bound by attribute to a path in DentalHistoryData:
- * - `data-dh`        an input, textarea or select;
- * - `data-dh-yn`     a Da / Ne pair (a second tap clears the answer);
- * - `data-dh-tog`    an on / off chip;
- * - `data-dh-pick`   one of several chips (a second tap clears);
- * - `data-dh-cycle`  a family-grid cell: empty → da → ne → empty;
- * - `data-dh-show`   a block shown only while its condition holds.
+ * Fields are bound by attribute to a path in DentalHistoryData (bound-form.ts,
+ * prefix "dh").
  * Three answers belong to other records and are written there: bruxism
  * (FindingsData flag), "treated by a periodontist" and the duration of the
  * complaints (AnamnesisData).
@@ -53,37 +49,7 @@ export type DentalHistoryPart = "top" | "bottom";
 const P = ` <span class="anam-src" title="Navede preiskovanec">P</span>`;
 const src = (key: keyof DentalHistoryData) => (DENTAL_HISTORY_SOURCE[key] === "patient" ? P : "");
 
-const opts = (labels: Record<string, string>, empty = true) =>
-  (empty ? `<option value="">—</option>` : "") + Object.entries(labels).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
-
-const yn = (path: string, text: string) => `<div class="anam-yn-row"><span class="anam-yn-label">${text}</span>
-  <button type="button" class="fdi-option-btn" data-dh-yn="${path}" data-val="1">Da</button>
-  <button type="button" class="fdi-option-btn" data-dh-yn="${path}" data-val="0">Ne</button></div>`;
-
-const textIn = (path: string, placeholder: string, aria: string) =>
-  `<input type="text" class="form-input" data-dh="${path}" placeholder="${placeholder}" aria-label="${aria}" autocomplete="off" />`;
-
-const numIn = (path: string, attrs: string, aria: string) =>
-  `<input type="number" class="form-input" data-dh="${path}" ${attrs} inputmode="decimal" aria-label="${aria}" />`;
-
-const numGroup = (path: string, text: string, attrs: string, mark = "") =>
-  `<div class="form-group"><label class="form-label">${text}${mark}
-    <input type="number" class="form-input" data-dh="${path}" ${attrs} inputmode="decimal" /></label></div>`;
-
-const textGroup = (path: string, text: string, rows: number, mark = "", hint = "") =>
-  `<div class="form-group"><label class="form-label">${text}${mark}${hint ? ` <span class="form-hint">${hint}</span>` : ""}
-    <textarea class="form-input" data-dh="${path}" rows="${rows}"></textarea></label></div>`;
-
-/** A labelled line of chips: one choice (`pick`) or any number (`tog`). */
-const chipRow = (kind: "pick" | "tog", path: string, text: string, labels: Record<string, string>, cls = "") =>
-  `<div class="dh-chip-row"><span class="form-label">${text}</span>
-    <div class="anam-chips ${cls}">${Object.entries(labels)
-      .map(([v, l]) =>
-        kind === "pick"
-          ? `<button type="button" class="fdi-option-btn" data-dh-pick="${path}" data-val="${v}">${l}</button>`
-          : `<button type="button" class="fdi-option-btn" data-dh-tog="${path}.${v}">${l}</button>`
-      )
-      .join("")}</div></div>`;
+const { opts, yn, textIn, numIn, numGroup, textGroup, chipRow } = boundHtml("dh");
 
 const INTENSITY = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [String(i), String(i)]));
 
@@ -129,7 +95,7 @@ const TOP = `
     ${chipRow("pick", "pain.status", "Status", PAIN_STATUS_LABELS)}
     ${chipRow("pick", "pain.frequency", "Bolečina", PAIN_FREQUENCY_LABELS)}
     <div data-dh-show="painDetails">
-      ${chipRow("pick", "pain.intensity", "Jakost (0 = brez bolečine, 10 = najhujša)", INTENSITY, "dh-intensity")}
+      ${chipRow("pick", "pain.intensity", "Jakost (0 = brez bolečine, 10 = najhujša)", INTENSITY, "dh-intensity", true)}
       ${chipRow("pick", "pain.quality", "Kvaliteta", PAIN_QUALITY_LABELS)}
       ${chipRow("pick", "pain.localisation", "Omejenost", PAIN_LOCALISATION_LABELS)}
       ${chipRow("tog", "pain.character", "Opis", PAIN_CHARACTER_LABELS)}
@@ -239,14 +205,6 @@ const BOTTOM = `
   </div>
 `;
 
-type Bag = Record<string, unknown>;
-const getPath = (o: unknown, path: string): unknown => path.split(".").reduce<unknown>((x, k) => (x as Bag | undefined)?.[k], o);
-function setPath(o: unknown, path: string, v: unknown): void {
-  const keys = path.split(".");
-  const last = keys.pop() as string;
-  (keys.reduce<unknown>((x, k) => (x as Bag)[k], o) as Bag)[last] = v;
-}
-
 export class DentalHistoryTabController implements TabController {
   private panel: HTMLElement | null = null;
 
@@ -256,70 +214,50 @@ export class DentalHistoryTabController implements TabController {
     this.panel = panel;
     panel.innerHTML = this.part === "top" ? TOP : BOTTOM;
 
-    const onField = (e: Event) => {
-      const el = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-      if (!this.session.hasSession()) return;
-      if (el.id === "dh-complaint-years") {
+    wireBoundForm(panel, {
+      prefix: "dh",
+      ready: () => this.session.hasSession(),
+      record: () => this.session.getDentalHistory(),
+      changed: () => this.apply(),
+      otherField: (el) => {
+        if (el.id !== "dh-complaint-years") return false;
         const n = parseFloat(el.value.replace(",", "."));
         this.session.getAnamnesis().complaintYears = Number.isFinite(n) && n >= 0 ? n : null;
         this.session.touch();
-        return;
-      }
-      const path = el.dataset.dh;
-      if (!path) return;
-      let v: unknown = el.value;
-      if ((el as HTMLInputElement).type === "number") {
-        const n = parseFloat(el.value.replace(",", "."));
-        v = Number.isFinite(n) ? n : null;
-      } else if (el.tagName === "SELECT") v = el.value || null;
-      setPath(this.session.getDentalHistory(), path, v);
-      this.apply();
-    };
-    panel.addEventListener("input", onField);
-    panel.addEventListener("change", onField);
-
-    panel.addEventListener("click", (e) => {
-      const b = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
-      if (!b || !this.session.hasSession()) return;
-      const d = this.session.getDentalHistory();
-      const ds = b.dataset;
-      if (ds.dhYn) {
-        const val = ds.val === "1";
-        setPath(d, ds.dhYn, getPath(d, ds.dhYn) === val ? null : val);
-      } else if (ds.dhTog) {
-        const on = getPath(d, ds.dhTog) !== true;
-        setPath(d, ds.dhTog, on);
+        return true;
+      },
+      afterClick: (kind, path, value) => {
+        if (kind !== "tog" || value !== true) return;
         // Night or day bruxism is bruxism
-        if (on && (ds.dhTog === "bruxismNight" || ds.dhTog === "bruxismDay")) this.session.getFindings().flags.bruxism = true;
+        if (path === "bruxismNight" || path === "bruxismDay") this.session.getFindings().flags.bruxism = true;
         // "Does not know" stands alone
-        if (on && ds.dhTog.startsWith("childDiseases.")) d.childDiseasesUnknown = false;
-      } else if (ds.dhPick) {
-        const val: unknown = ds.dhPick === "pain.intensity" ? Number(ds.val) : ds.val;
-        setPath(d, ds.dhPick, getPath(d, ds.dhPick) === val ? null : val);
-      } else if (ds.dhCycle) {
-        const cur = getPath(d, ds.dhCycle);
-        setPath(d, ds.dhCycle, cur === null ? true : cur === true ? false : null);
-      } else if (ds.dhBx) {
-        const val = ds.dhBx === "1";
-        const flags = this.session.getFindings().flags;
-        flags.bruxism = flags.bruxism === val ? null : val;
-        if (flags.bruxism !== true) {
-          d.bruxismNight = false;
-          d.bruxismDay = false;
-        }
-      } else if (ds.dhPerio) {
-        const val = ds.dhPerio === "1";
-        const a = this.session.getAnamnesis();
-        a.periodontistBefore = a.periodontistBefore === val ? null : val;
-        if (a.periodontistBefore !== true) d.periodontalText = "";
-      } else if (b.id === "dh-previous-rest-no") {
-        for (const t of PREVIOUS_TREATMENTS) if (d.previous[t].had === null) d.previous[t].had = false;
-        const a = this.session.getAnamnesis();
-        if (a.periodontistBefore === null) a.periodontistBefore = false;
-      } else if (b.id === "dh-family-rest-no") {
-        for (const f of FAMILY_ITEMS) for (const r of RELATIVES) if (d.family[f][r] === null) d.family[f][r] = false;
-      } else return;
-      this.apply();
+        if (path.startsWith("childDiseases.")) this.session.getDentalHistory().childDiseasesUnknown = false;
+      },
+      otherClick: (b) => {
+        const d = this.session.getDentalHistory();
+        const ds = b.dataset;
+        if (ds.dhBx) {
+          const val = ds.dhBx === "1";
+          const flags = this.session.getFindings().flags;
+          flags.bruxism = flags.bruxism === val ? null : val;
+          if (flags.bruxism !== true) {
+            d.bruxismNight = false;
+            d.bruxismDay = false;
+          }
+        } else if (ds.dhPerio) {
+          const val = ds.dhPerio === "1";
+          const a = this.session.getAnamnesis();
+          a.periodontistBefore = a.periodontistBefore === val ? null : val;
+          if (a.periodontistBefore !== true) d.periodontalText = "";
+        } else if (b.id === "dh-previous-rest-no") {
+          for (const t of PREVIOUS_TREATMENTS) if (d.previous[t].had === null) d.previous[t].had = false;
+          const a = this.session.getAnamnesis();
+          if (a.periodontistBefore === null) a.periodontistBefore = false;
+        } else if (b.id === "dh-family-rest-no") {
+          for (const f of FAMILY_ITEMS) for (const r of RELATIVES) if (d.family[f][r] === null) d.family[f][r] = false;
+        } else return false;
+        return true;
+      },
     });
   }
 
@@ -338,29 +276,8 @@ export class DentalHistoryTabController implements TabController {
     const a = this.session.getAnamnesis();
     const bruxism = this.session.getFindings().flags.bruxism;
 
-    // Fields follow the record, except the one being typed in
-    panel.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("[data-dh]").forEach((el) => {
-      if (document.activeElement === el) return;
-      const v = getPath(d, el.dataset.dh as string);
-      el.value = v === null || v === undefined ? "" : String(v);
-    });
     const years = panel.querySelector<HTMLInputElement>("#dh-complaint-years");
     if (years && document.activeElement !== years) years.value = a.complaintYears === null ? "" : String(a.complaintYears);
-
-    panel.querySelectorAll<HTMLElement>("[data-dh-yn]").forEach((b) =>
-      b.classList.toggle("selected", getPath(d, b.dataset.dhYn as string) === (b.dataset.val === "1"))
-    );
-    panel.querySelectorAll<HTMLElement>("[data-dh-tog]").forEach((b) => b.classList.toggle("selected", getPath(d, b.dataset.dhTog as string) === true));
-    panel.querySelectorAll<HTMLElement>("[data-dh-pick]").forEach((b) => {
-      const v = getPath(d, b.dataset.dhPick as string);
-      b.classList.toggle("selected", v !== null && String(v) === b.dataset.val);
-    });
-    panel.querySelectorAll<HTMLElement>("[data-dh-cycle]").forEach((b) => {
-      const v = getPath(d, b.dataset.dhCycle as string);
-      b.textContent = `${b.dataset.name}: ${v === true ? "da" : v === false ? "ne" : "—"}`;
-      b.classList.toggle("selected", v === true);
-      b.classList.toggle("dh-no", v === false);
-    });
     panel.querySelectorAll<HTMLElement>("[data-dh-bx]").forEach((b) => b.classList.toggle("selected", bruxism === (b.dataset.dhBx === "1")));
     panel.querySelectorAll<HTMLElement>("[data-dh-perio]").forEach((b) =>
       b.classList.toggle("selected", a.periodontistBefore === (b.dataset.dhPerio === "1"))
@@ -377,9 +294,7 @@ export class DentalHistoryTabController implements TabController {
     };
     for (const t of PREVIOUS_TREATMENTS) show[`previous.${t}`] = d.previous[t].had === true;
     for (const h of CHILD_HABITS) show[`childHabits.${h}`] = d.childHabits[h].had === true;
-    panel.querySelectorAll<HTMLElement>("[data-dh-show]").forEach((el) => {
-      el.style.display = show[el.dataset.dhShow as string] ? "" : "none";
-    });
+    paintBoundForm(panel, "dh", d, show);
     // "Until age" is not asked while the habit goes on
     for (const h of CHILD_HABITS) {
       const off = d.childHabits[h].ongoing;

@@ -72,6 +72,8 @@ periodontology protocol (checklist AN-11).
 ## 4. Orthodontic exam (OB 4924, MF Klinični pregled)
 
 ### 4.1 Extraoral and functions → Ekstraoralni pregled (P4)
+**Built 2026-12-08** (`src/model/extraoral.ts`). Mouth opening is the existing MIO field; "limited mandibular mobility"
+is not a separate tick.
 - **Face shape**: harmonious, short, triangular, wide, long, oval, narrow, angular.
 - **Facial symmetry** yes / no + description; **profile** straight / convex / concave.
 - **Orofacial functions** (not in the plan yet): lip closure at rest; breathing nose / mouth / mixed

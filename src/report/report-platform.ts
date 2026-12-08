@@ -68,6 +68,11 @@ import {
   PAIN_RELIEFS, PAIN_RELIEF_LABELS, PAIN_STATUS_LABELS, PAIN_TRIGGERS, PAIN_TRIGGER_LABELS, PERIODONTAL_ROW_LABEL, PREVIOUS_TREATMENTS,
   PREVIOUS_TREATMENT_LABELS, RELATIVE_LABELS, countForm, familyAny, familyRelatives, normalizeDentalHistory, painHasDetails,
 } from "../model/dental-history";
+import {
+  BREATHING_LABELS, CHEWING_LABELS, FACE_PROFILE_LABELS, FACE_SHAPES, FACE_SHAPE_LABELS, FORCED_BITE_LABELS, MUSCLE_TONE_LABELS, NODE_LABELS,
+  OPENING_PATH_LABELS, ORAL_HABITS, ORAL_HABIT_LABELS, SIDES, SIDE_LABELS, SOUND_GROUPS, SOUND_GROUP_LABELS, SWALLOWING_LABELS, Side,
+  THYROID_LABELS, TMJ_SIGNS, TMJ_SIGN_LABELS, bpRaised, normalizeExtraoral,
+} from "../model/extraoral";
 import { RESTORATION_BRUSHES, SURFACE_ABBR, summarizeRestorations } from "../model/restorations";
 import { computePerioWound } from "../model/perio-wound";
 import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summary";
@@ -568,21 +573,85 @@ export function buildProsthoSection(s: ExaminationSession): string {
 }
 
 /** Ekstraoralni pregled: trismus and jaw movements (from Kserostomija/Trizmus in P2). */
-export function buildExtraoralSection(s: ExaminationSession): string {
-  const f = normalizeFindings(s.findings);
-  const tr = f.trismus;
-  const t = trismusResult(tr);
-  const extra = [
-    tr.protrusionMm !== null ? `protruzija ${num(tr.protrusionMm)} mm` : "",
-    tr.lateralRMm !== null ? `laterotruzija desno ${num(tr.lateralRMm)} mm` : "",
-    tr.lateralLMm !== null ? `levo ${num(tr.lateralLMm)} mm` : "",
-    tr.painOnOpening !== null ? `bolečina ob odpiranju: ${tr.painOnOpening ? "da" : "ne"}` : "",
-  ].filter(Boolean).join(" · ");
+export function buildExtraoralSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+  const d = normalizeExtraoral(s.extraoral);
   const rows: string[] = [];
-  if (t.band) {
-    rows.push(row2("Trizmus", `${TRISMUS_BAND_LABELS[t.band]} (${
-      t.basis === "mio" ? `MIO ${num(tr.mioMm as number)} mm` : `test treh prstov: ${tr.fingers === 0 ? "< 1" : tr.fingers}, približno`})${extra ? ` · ${extra}` : ""}`));
-  } else if (extra) rows.push(row2("Gibljivost čeljusti", extra));
+  const add = (k: string, v: string) => rows.push(row2(k, esc(v)));
+  const answer = (a: { had: boolean | null; text: string }) => (a.had ? `Da${a.text.trim() ? ` — ${a.text.trim()}` : ""}` : "Ne");
+  const sidesOf = (r: Record<Side, boolean>) => SIDES.filter((x) => r[x]).map((x) => SIDE_LABELS[x]).join(", ");
+
+  if (show("vitalSigns")) {
+    if (d.systolic !== null && d.diastolic !== null) {
+      add("Krvni tlak", `${d.systolic}/${d.diastolic} mmHg${bpRaised(d) ? " — povišan (140/90 mmHg ali več); meritev ponoviti" : ""}`);
+    } else if (d.systolic !== null) add("Krvni tlak", `sistolični ${d.systolic} mmHg`);
+    else if (d.diastolic !== null) add("Krvni tlak", `diastolični ${d.diastolic} mmHg`);
+    if (d.pulse !== null) add("Pulz", `${d.pulse}/min`);
+    if (d.temperatureC !== null) add("Telesna temperatura", `${num(d.temperatureC)} °C`);
+  }
+
+  if (show("face")) {
+    const shape = FACE_SHAPES.filter((f) => d.faceShape[f]).map((f) => FACE_SHAPE_LABELS[f].toLowerCase());
+    if (shape.length) add("Oblika obraza", shape.join(", "));
+    if (d.asymmetry.had !== null) add("Asimetrija obraza", answer(d.asymmetry));
+    if (d.profile) add("Obrazni profil", FACE_PROFILE_LABELS[d.profile].toLowerCase());
+    if (d.otherFindings.trim()) add("Druge ugotovitve", d.otherFindings.trim());
+  }
+
+  if (show("nodesGlands")) {
+    if (d.lymphNodes) add("Bezgavke", NODE_LABELS[d.lymphNodes].toLowerCase() + (d.lymphNodesText.trim() ? ` — ${d.lymphNodesText.trim()}` : ""));
+    if (d.thyroid) add("Ščitnica", THYROID_LABELS[d.thyroid].toLowerCase());
+    if (d.salivaryGlands) add("Velike žleze slinavke", NODE_LABELS[d.salivaryGlands].toLowerCase() + (d.salivaryGlandsText.trim() ? ` — ${d.salivaryGlandsText.trim()}` : ""));
+    if (d.swelling.had !== null) add("Ekstraoralna oteklina", answer(d.swelling));
+    if (d.fistula.had !== null) add("Ekstraoralna fistula", answer(d.fistula));
+  }
+
+  if (show("tmj")) {
+    const signs = TMJ_SIGNS.filter((t) => sidesOf(d.tmj[t])).map((t) => `${TMJ_SIGN_LABELS[t].toLowerCase()}: ${sidesOf(d.tmj[t])}`);
+    const joint = [signs.length ? signs.join("; ") : d.tmjNormal ? "brez posebnosti" : "", d.tmjText.trim()].filter(Boolean).join(" — ");
+    if (joint) add("Čeljustni sklep", joint);
+    if (d.openingPath) {
+      add("Pot odpiranja ust", OPENING_PATH_LABELS[d.openingPath].toLowerCase() + (d.openingPathSide ? `, v ${SIDE_LABELS[d.openingPathSide]}` : ""));
+    }
+    const muscles = [
+      d.muscleTone ? `tonus ${MUSCLE_TONE_LABELS[d.muscleTone].toLowerCase()}` : "",
+      sidesOf(d.musclesTender) ? `boleče na otip: ${sidesOf(d.musclesTender)}` : "",
+      d.musclesText.trim(),
+    ].filter(Boolean);
+    if (muscles.length) add("Žvečne mišice", muscles.join("; "));
+  }
+
+  if (show("trismus")) {
+    const tr = normalizeFindings(s.findings).trismus;
+    const t = trismusResult(tr);
+    const extra = [
+      tr.protrusionMm !== null ? `protruzija ${num(tr.protrusionMm)} mm` : "",
+      tr.retrusionMm !== null ? `retruzija ${num(tr.retrusionMm)} mm` : "",
+      tr.lateralRMm !== null ? `laterotruzija desno ${num(tr.lateralRMm)} mm` : "",
+      tr.lateralLMm !== null ? `levo ${num(tr.lateralLMm)} mm` : "",
+      tr.painOnOpening !== null ? `bolečina ob odpiranju: ${tr.painOnOpening ? "da" : "ne"}` : "",
+    ].filter(Boolean).join(" · ");
+    if (t.band) {
+      rows.push(row2("Trizmus", `${TRISMUS_BAND_LABELS[t.band]} (${
+        t.basis === "mio" ? `MIO ${num(tr.mioMm as number)} mm` : `test treh prstov: ${tr.fingers === 0 ? "< 1" : tr.fingers}, približno`})${extra ? ` · ${extra}` : ""}`));
+    } else if (extra) rows.push(row2("Gibljivost čeljusti", extra));
+  }
+
+  if (show("orofacial")) {
+    const yesNo = (v: boolean) => (v ? "Da" : "Ne");
+    if (d.lipClosure !== null) add("Stik ustnic v mirovanju", yesNo(d.lipClosure));
+    if (d.breathing) add("Dihanje", BREATHING_LABELS[d.breathing].toLowerCase());
+    if (d.openMouthPosture !== null) add("Drža odprtih ust", yesNo(d.openMouthPosture));
+    if (d.swallowing) add("Požiranje", SWALLOWING_LABELS[d.swallowing].toLowerCase());
+    if (d.chewing) add("Žvečenje", CHEWING_LABELS[d.chewing].toLowerCase());
+    if (d.speechDisorder !== null) {
+      const sounds = SOUND_GROUPS.filter((g) => d.speechSounds[g]).map((g) => SOUND_GROUP_LABELS[g]).join("; ");
+      add("Izreka", d.speechDisorder ? `motena${sounds ? ` (glasovi ${sounds})` : ""}` : "brez motenj");
+    }
+    const habits = [...ORAL_HABITS.filter((h) => d.oralHabits[h]).map((h) => ORAL_HABIT_LABELS[h].toLowerCase()), d.oralHabitsOther.trim()].filter(Boolean);
+    if (habits.length) add("Razvade", habits.join(", "));
+    if (d.forcedBite) add("Vsiljen griz", FORCED_BITE_LABELS[d.forcedBite].toLowerCase());
+  }
+
   if (!rows.length) return "";
   return `
   <section class="section">

@@ -17,6 +17,22 @@ Choices made while building that a clinician should confirm, and the technical l
 | V-03 | CHASQ scoring as in `CHASQ_vrednotenje.xlsx`: items 0–10 (10 = very satisfied); "značilnosti 1. vrste" = items 1–6, 8, 13, 15; "2. vrste" = items 7, 9–12, 14; missing answers prorated per group (sum ÷ answered share). Item 15 ("how noticeable is your cleft / craniosynostosis") is left out for a person without either condition and then counts as missing (prorated). Variants: adolescent, parent, craniosynostosis wording. Licence of CHASQ for use in the platform still to confirm. | open |
 | V-04 | RS-14 (Wagnild & Young, Slovenian translation by Selič, Miroševič, Klemenc Ketiš): 14 items 1–7, total 14–98. The form says permission was obtained for its use; confirm that this permission covers use inside the platform. Score bands, if shown, follow the RS-14 user guide (to check against the guide). | open |
 
+### Ekstraoralni pregled contents, plan P4 (built 2026-12-08)
+
+Sources: first orthodontic exam OB 4924, the MF student form, and the teaching protocols (`docs/PROTOCOL_GAPS.md` 2.2 and 2.4,
+`docs/ORTHO_FORMS.md` 4.1).
+
+| ID | What the app does now | Status |
+|---|---|---|
+| EO-01 | **Vital signs**: systolic and diastolic pressure, pulse, temperature; one reading each, no time or arm. A pressure of **140/90 mmHg or more on either value** is marked "povišan" on the tab and in the report (column `eo_bp_ge140_90`) with "meritev ponoviti". It is a prompt, not a diagnosis. Confirm the limit, and whether a second reading or a "defer treatment" limit (for example 180/110) is wanted. | open |
+| EO-02 | **Face shape**: eight options from the MF form (skladen, kratek, dolg, širok, ozek, ovalen, trikoten, oglat), several can be ticked. The prosthodontic protocol's list (trikotna / vmesna / kvadratna / ovalna, for choosing tooth shape) is not offered separately. Asymmetry yes / no + text and profile raven / konveksen / konkaven as on OB 4924. | open |
+| EO-03 | **Skin, eyes, nose, hair, nails** of the general protocols are one free-text field ("Druge ugotovitve"), not structured lists. | open |
+| EO-04 | **Neck and glands**: lymph nodes normal / enlarged + text (no list of node groups), thyroid normal / enlarged / nodules, major salivary glands normal / enlarged + text, extraoral swelling and fistula yes / no + text. The "Fistula" tick on Ohranjenost stays as it was (it is not split into intraoral and extraoral). | open |
+| EO-05 | **TMJ**: four signs per side, right / left being the patient's sides: pain or tenderness, clicking, crepitus, and "zatekanje", which I read as swelling of the joint; confirm that meaning. "Sklep brez posebnosti" records an examined joint without signs; a sign and that tick exclude each other. `eo_tmj_any` = 1 with any sign, 0 with "brez posebnosti". | open |
+| EO-06 | **Opening path**: ravna / deviacija (returns to the midline) / defleksija (does not return), with the side the mandible moves to. The protocols only say "simetrična / deviacija"; deflection is our addition. Muscles: tone normal / izrazit, tender on palpation right / left, text; no list of single muscles. | open |
+| EO-07 | **Retrusion** (mm) added to the jaw movements. "Odpiranje ust (mm)" of OB 4924 is the existing MIO field; "omejena gibljivost" is not a separate tick. The section is now titled "Gibi čeljusti in trizmus". | open |
+| EO-08 | **Orofacial functions** as on OB 4924: lip contact at rest (the item's wording is ours: "Stik ustnic v mirovanju"), breathing (nose / mouth / mixed) with open-mouth posture as its own yes / no, swallowing, chewing, disturbed speech with six sound groups, habits (lower-lip, finger sucking, tongue posture, other), forced bite (ne / v levo / v desno). Finger sucking is also asked as a childhood habit on Stomatološka anamneza (history there, finding here). | open |
+
 ### Anamneza and Stomatološka anamneza contents, rest of plan P3 (built 2026-12-08)
 
 Sources: UKCL health questionnaire OB 4729, orthodontic history forms OB 4900 / OB 4912, the MF student form, and the
@@ -237,6 +253,7 @@ teaching protocols (`docs/PROTOCOL_GAPS.md`, `docs/ORTHO_FORMS.md`).
 | T-07 | Patient leaflets need the `pdf-lib` package (MIT, 1.17.1). Jakob installed it on 2026-12-03. The install also re-resolved about 190 indirect build-tool packages in `package-lock.json` (Office add-in tooling, Babel, Azure SDK). The build and all tests passed on them. | done |
 | T-08 | Zoom (Jakob, 2026-12-07). The standalone app no longer caps page zoom, so a phone can pinch-zoom the whole app. **On iPhone / iPad the cap stays** (set by `pwa.ts`): Safari ignores it for the user's own pinch but it stops the page from zooming in by itself on every tap into a field. Not tried on a device: check that pinch-zoom works on an Android phone, in Safari on iPhone / iPad, and in the app installed to the iOS home screen (if it does not zoom there, the cap has to go and the fields need 16 px text on iOS). RTG pictures open in a full-screen view (zoom + drag); checked only in headless Chrome with synthetic touches. | open |
 | T-09 | Rest of P3 (2026-12-08): the new Anamneza and Stomatološka anamneza sections are checked only in headless Chrome at 320 px. Try on a phone and a tablet: the length of Stomatološka anamneza, the family grid, and typing in the number fields. 149 new workbook columns (`anam_…` 57, `dh_…` 92); the compiler matches by name, so old tables just lack them. | open |
+| T-10 | P4 (2026-12-08): the new Ekstraoralni pregled sections are checked only in headless Chrome at 320 px; try on a phone and a tablet (the D / L buttons of the joint, the chip rows). 42 new workbook columns (`eo_…` 41, `trismus_retrusion_mm`). | open |
 
 ## Resolved
 

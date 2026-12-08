@@ -7,8 +7,8 @@
  * oncology form: > 35 none, 26–35 mild, 16–25 moderate, ≤ 15 severe. The
  * three-finger test is a fallback when no ruler is at hand: 3 fingers none,
  * 2 mild, 1 moderate, < 1 severe (an approximation, marked as such).
- * Lateral excursion right/left, protrusion (mm) and pain on opening are
- * optional.
+ * Lateral excursion right/left, protrusion, retrusion (mm, since P4) and pain
+ * on opening are optional.
  *
  * Xerostomia:
  *  - patient-reported dry mouth (yes/no) and severity 0–10;
@@ -34,6 +34,8 @@ export interface TrismusData {
   lateralRMm: number | null;
   lateralLMm: number | null;
   protrusionMm: number | null;
+  /** Absent in sessions saved before P4 (normalised to null) */
+  retrusionMm: number | null;
   painOnOpening: boolean | null;
 }
 
@@ -79,7 +81,7 @@ export interface XerostomiaData {
 }
 
 export function makeDefaultTrismus(): TrismusData {
-  return { mioMm: null, fingers: null, lateralRMm: null, lateralLMm: null, protrusionMm: null, painOnOpening: null };
+  return { mioMm: null, fingers: null, lateralRMm: null, lateralLMm: null, protrusionMm: null, retrusionMm: null, painOnOpening: null };
 }
 
 export function makeDefaultXerostomia(): XerostomiaData {
@@ -113,6 +115,7 @@ export function normalizeTrismus(d: unknown): TrismusData {
   out.lateralRMm = cleanExcursion(x.lateralRMm);
   out.lateralLMm = cleanExcursion(x.lateralLMm);
   out.protrusionMm = cleanExcursion(x.protrusionMm);
+  out.retrusionMm = cleanExcursion(x.retrusionMm);
   out.painOnOpening = flagOf(x.painOnOpening);
   return out;
 }
@@ -183,7 +186,7 @@ export function xiAnswered(x: XerostomiaData): number {
 // ── Workbook ──────────────────────────────────────────────────────
 
 export const ORAL_FUNCTION_INPUT_COLUMNS = [
-  "trismus_mio_mm", "trismus_fingers", "trismus_lateral_r_mm", "trismus_lateral_l_mm", "trismus_protrusion_mm", "trismus_pain",
+  "trismus_mio_mm", "trismus_fingers", "trismus_lateral_r_mm", "trismus_lateral_l_mm", "trismus_protrusion_mm", "trismus_retrusion_mm", "trismus_pain",
   "xero_dry_mouth", "xero_severity", "xero_cods_checked", ...CODS_SIGNS.map((_, i) => `xero_cods_${i + 1}`),
   "xero_flow_unstim_ml_min", "xero_flow_stim_ml_min", ...XI_ITEMS.map((_, i) => `xero_xi_${i + 1}`),
 ];
@@ -198,7 +201,7 @@ export function oralFunctionRow(tr: TrismusData, xe: XerostomiaData): (number | 
   const t = trismusResult(tr);
   const score = codsScore(xe);
   return [
-    tr.mioMm, tr.fingers, tr.lateralRMm, tr.lateralLMm, tr.protrusionMm, flag(tr.painOnOpening),
+    tr.mioMm, tr.fingers, tr.lateralRMm, tr.lateralLMm, tr.protrusionMm, tr.retrusionMm, flag(tr.painOnOpening),
     flag(xe.dryMouth), xe.severity, xe.codsChecked ? 1 : 0, ...xe.cods.map((c) => (xe.codsChecked ? (c ? 1 : 0) : null)),
     xe.flowUnstimulated, xe.flowStimulated, ...xe.xi,
     flag(t.trismus), t.band || "", t.basis || "", score, codsBand(score) || "", xiTotal(xe), xiAnswered(xe),
@@ -209,7 +212,8 @@ export function oralFunctionFromRow(num: (name: string) => number | null): { tri
   return {
     trismus: normalizeTrismus({
       mioMm: num("trismus_mio_mm"), fingers: num("trismus_fingers"), lateralRMm: num("trismus_lateral_r_mm"),
-      lateralLMm: num("trismus_lateral_l_mm"), protrusionMm: num("trismus_protrusion_mm"), painOnOpening: num("trismus_pain"),
+      lateralLMm: num("trismus_lateral_l_mm"), protrusionMm: num("trismus_protrusion_mm"), retrusionMm: num("trismus_retrusion_mm"),
+      painOnOpening: num("trismus_pain"),
     }),
     xerostomia: normalizeXerostomia({
       dryMouth: num("xero_dry_mouth"), severity: num("xero_severity"), codsChecked: num("xero_cods_checked") === 1,

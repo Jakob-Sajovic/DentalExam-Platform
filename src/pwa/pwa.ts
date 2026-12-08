@@ -14,6 +14,7 @@ import { ProbingTabController } from "../tabs/tab-probing";
 import { PerioDxTabController } from "../tabs/tab-perio-dx";
 import { CompositeTabController } from "../tabs/tab-composite";
 import { DentalHistoryTabController } from "../tabs/tab-dental-history";
+import { ExtraoralTabController } from "../tabs/tab-extraoral";
 import { FindingsTabController } from "../tabs/tab-findings";
 import { OncologyTabController, wireOncologyTab } from "../tabs/tab-oncology";
 import { CephTabController } from "../tabs/tab-ceph";
@@ -65,7 +66,9 @@ function initApp(): void {
   tabManager.registerController("dental-history", new CompositeTabController([
     new DentalHistoryTabController(session, "top"), new AnamnesisTabController(session, "dental"), new DentalHistoryTabController(session, "bottom"),
   ]));
-  tabManager.registerController("extraoral", new FindingsTabController(session, "extraoral"));
+  tabManager.registerController("extraoral", new CompositeTabController([
+    new ExtraoralTabController(session, "top"), new FindingsTabController(session, "extraoral"), new ExtraoralTabController(session, "bottom"),
+  ]));
   tabManager.registerController("mucosa", new FindingsTabController(session, "mucosa"));
   tabManager.registerController("plaque-bleeding", new PlaqueBleedingTabController(session));
   tabManager.registerController("fillings", new FillingsTabController(session));

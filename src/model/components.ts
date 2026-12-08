@@ -16,7 +16,7 @@ import { TABS, TabId } from "./constants";
 export type CompId =
   | "bodyMeasures" | "social" | "smoking" | "diabetes" | "systemic" | "systemicExtra" | "allergies" | "safety" | "medication"
   | "complaint" | "pain" | "previousTreatment" | "hygiene" | "diet" | "habits" | "familyHistory" | "development"
-  | "trismus"
+  | "vitalSigns" | "face" | "nodesGlands" | "tmj" | "trismus" | "orofacial"
   | "softTissue" | "xerostomia"
   | "vpi" | "gbi"
   | "fillings"
@@ -61,7 +61,12 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "habits", tab: "dental-history", label: "Navade in parafunkcije" },
   { id: "familyHistory", tab: "dental-history", label: "Družinska anamneza" },
   { id: "development", tab: "dental-history", label: "Razvoj in otroške bolezni" },
-  { id: "trismus", tab: "extraoral", label: "Trizmus" },
+  { id: "vitalSigns", tab: "extraoral", label: "Vitalni znaki" },
+  { id: "face", tab: "extraoral", label: "Obraz" },
+  { id: "nodesGlands", tab: "extraoral", label: "Vrat in žleze" },
+  { id: "tmj", tab: "extraoral", label: "Čeljustni sklep in žvečne mišice" },
+  { id: "trismus", tab: "extraoral", label: "Gibi čeljusti in trizmus" },
+  { id: "orofacial", tab: "extraoral", label: "Orofacialne funkcije" },
   { id: "softTissue", tab: "mucosa", label: "Patologija mehkih tkiv" },
   { id: "xerostomia", tab: "mucosa", label: "Kserostomija" },
   { id: "vpi", tab: "plaque-bleeding", label: "Plak (VPI)", presence: true, hiddenEffect: "Vprašanje 6 vprašalnika FDI in prirejeni CPITN se ne izračunata sama." },

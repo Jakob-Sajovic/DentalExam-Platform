@@ -3,8 +3,9 @@ import { TabController } from "./tab-manager";
 /**
  * Several controllers in one tab panel, stacked in order (plan P2). Used where
  * a tab gathers parts that already have their own controller: Vprašalniki
- * (OHIP + FDI) and Stomatološka anamneza (hygiene from AnamnesisData, habits
- * from FindingsData). Each part gets its own host element, so its queries and
+ * (OHIP + FDI), Stomatološka anamneza (its own record around the hygiene block
+ * of AnamnesisData) and Ekstraoralni pregled (its own record around the jaw
+ * movements of FindingsData). Each part gets its own host element, so its queries and
  * listeners stay scoped to it.
  */
 export class CompositeTabController implements TabController {

@@ -14,12 +14,13 @@ import {
   cleanExcursion, cleanFlow, cleanMio, cleanSeverity, codsBand, codsScore, trismusResult, xiAnswered, xiTotal,
 } from "../model/oral-function";
 
-type NumField = "mioMm" | "lateralRMm" | "lateralLMm" | "protrusionMm" | "severity" | "flowUnstimulated" | "flowStimulated";
+type NumField = "mioMm" | "lateralRMm" | "lateralLMm" | "protrusionMm" | "retrusionMm" | "severity" | "flowUnstimulated" | "flowStimulated";
 const NUM_FIELDS: { id: string; key: NumField; part: "trismus" | "xerostomia"; clean: (v: unknown) => number | null }[] = [
   { id: "tr-mio", key: "mioMm", part: "trismus", clean: cleanMio },
   { id: "tr-lat-r", key: "lateralRMm", part: "trismus", clean: cleanExcursion },
   { id: "tr-lat-l", key: "lateralLMm", part: "trismus", clean: cleanExcursion },
   { id: "tr-protr", key: "protrusionMm", part: "trismus", clean: cleanExcursion },
+  { id: "tr-retr", key: "retrusionMm", part: "trismus", clean: cleanExcursion },
   { id: "xe-severity", key: "severity", part: "xerostomia", clean: cleanSeverity },
   { id: "xe-flow-u", key: "flowUnstimulated", part: "xerostomia", clean: cleanFlow },
   { id: "xe-flow-s", key: "flowStimulated", part: "xerostomia", clean: cleanFlow },
@@ -136,14 +137,14 @@ export class FindingsTabController implements TabController {
           <textarea id="find-functional" class="form-input" rows="2"></textarea></div>
         </section>`,
       extraoral: `
-        <h2>Ekstraoralni pregled</h2>
         <section data-comp="trismus">
-        <h3 class="anam-heading find-first-heading">Trizmus</h3>
+        <h3 class="anam-heading">Gibi čeljusti in trizmus</h3>
         <div class="demo-grid">
           ${numInput("tr-mio", "Največje odpiranje (MIO, mm)", 'min="0" max="80" step="0.5"', "med sekalci")}
           ${numInput("tr-protr", "Protruzija (mm)", 'min="0" max="30" step="0.5"')}
           ${numInput("tr-lat-r", "Laterotruzija desno (mm)", 'min="0" max="30" step="0.5"')}
           ${numInput("tr-lat-l", "Laterotruzija levo (mm)", 'min="0" max="30" step="0.5"')}
+          ${numInput("tr-retr", "Retruzija (mm)", 'min="0" max="30" step="0.5"')}
         </div>
         <div class="staging-final-row"><span class="anam-yn-label">Test treh prstov <span class="form-hint">če ni ravnila</span></span>
           ${[3, 2, 1, 0].map((n) => `<button type="button" class="fdi-option-btn" data-fingers="${n}">${n === 0 ? "&lt; 1" : n}</button>`).join("")}</div>
