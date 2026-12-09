@@ -35,6 +35,7 @@ import { DemographicsData, makeDefaultDemographics, normalizeDemographics } from
 import { AnamnesisData, makeDefaultAnamnesis, normalizeAnamnesis } from "./anamnesis";
 import { DentalHistoryData, makeDefaultDentalHistory, normalizeDentalHistory } from "./dental-history";
 import { ExtraoralData, makeDefaultExtraoral, normalizeExtraoral } from "./extraoral";
+import { OcclusionData, makeDefaultOcclusion, normalizeOcclusion } from "./occlusion";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
 import { syncOncologyTooth } from "./oncology-plan";
@@ -222,6 +223,7 @@ function createBlankSession(): ExaminationSession {
     anamnesis: makeDefaultAnamnesis(),
     dentalHistory: makeDefaultDentalHistory(),
     extraoral: makeDefaultExtraoral(),
+    occlusion: makeDefaultOcclusion(),
     staging: makeDefaultStaging(),
     findings: makeDefaultFindings(),
     oncology: makeDefaultOncology(),
@@ -290,6 +292,7 @@ export class SessionState {
     if (data.findings !== undefined) data.findings = normalizeFindings(data.findings);
     if (data.dentalHistory !== undefined) data.dentalHistory = normalizeDentalHistory(data.dentalHistory);
     if (data.extraoral !== undefined) data.extraoral = normalizeExtraoral(data.extraoral);
+    if (data.occlusion !== undefined) data.occlusion = normalizeOcclusion(data.occlusion);
     if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
     if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
@@ -387,6 +390,13 @@ export class SessionState {
     // Sessions saved before Ekstraoralni pregled had its own items
     if (!s.extraoral) s.extraoral = makeDefaultExtraoral();
     return s.extraoral;
+  }
+
+  getOcclusion(): OcclusionData {
+    const s = this.getSession();
+    // Sessions saved before Okluzija had its own items
+    if (!s.occlusion) s.occlusion = makeDefaultOcclusion();
+    return s.occlusion;
   }
 
   getFindings(): FindingsData {

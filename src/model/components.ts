@@ -26,7 +26,7 @@ export type CompId =
   | "probing" | "perioWound" | "perioSummary" | "furcation"
   | "staging" | "cpitn"
   | "prosthetics"
-  | "occlusion"
+  | "occlusion" | "occlusionSpace" | "occlusionTeeth" | "hb" | "dentalAge" | "orthoDiagnosis"
   | "oncology"
   | "radiographs" | "ceph" | "photos" | "scans3d"
   | "notes" | "materials"
@@ -84,7 +84,12 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "staging", tab: "perio-dx", label: "Stadij in stopnja parodontitisa" },
   { id: "cpitn", tab: "perio-dx", label: "CPITN" },
   { id: "prosthetics", tab: "prostho", label: "Neustrezna protetika po zobeh" },
-  { id: "occlusion", tab: "occlusion", label: "Okluzija" },
+  { id: "occlusion", tab: "occlusion", label: "Medčeljustni odnosi (Angle, stopnica, previs, središčnica, vodenje)" },
+  { id: "occlusionSpace", tab: "occlusion", label: "Prostor, menjava zob in oblika lokov" },
+  { id: "occlusionTeeth", tab: "occlusion", label: "Odnosi po zobeh (križni griz, sagitalno, transverzalno, odprt griz)" },
+  { id: "hb", tab: "occlusion", label: "Huddart–Bodenham" },
+  { id: "dentalAge", tab: "occlusion", label: "Zobna starost" },
+  { id: "orthoDiagnosis", tab: "occlusion", label: "Ortopan, diagnoza in nadaljnja obravnava" },
   { id: "oncology", tab: "oncology", label: "Onkologija" },
   { id: "radiographs", tab: "radiographs", label: "Rentgenske slike" },
   { id: "ceph", tab: "ceph", label: "Telerentgen" },

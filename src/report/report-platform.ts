@@ -73,6 +73,14 @@ import {
   OPENING_PATH_LABELS, ORAL_HABITS, ORAL_HABIT_LABELS, SIDES, SIDE_LABELS, SOUND_GROUPS, SOUND_GROUP_LABELS, SWALLOWING_LABELS, Side,
   THYROID_LABELS, TMJ_SIGNS, TMJ_SIGN_LABELS, bpRaised, normalizeExtraoral,
 } from "../model/extraoral";
+import {
+  CLASS2_DIVISION_LABELS, CLEFT_SIDE_LABELS, CROSSBITE_ROWS, DENTAL_AGE_METHOD_LABELS, GUIDANCE_LABELS, HB_VERSION_LABELS, JAWS as OC_JAWS, JAW_LABELS,
+  LOWER_ARCH_LABELS, OPEN_BITE_ROWS, OVERBITE_CAT_LABELS, OVERJET_CAT_LABELS, QUADRANTS, SAGITTAL_ROWS, SEGMENTS, SEGMENT_SHORT, SEVERITY_LABELS,
+  SIDES as OC_SIDES, SIDE_CLASS_LABELS, SIDE_LABELS as OC_SIDE_LABELS, SPACE_SPOTS, SPACE_SPOT_LABELS, Side as OcSide, TERMINAL_PLANE_LABELS,
+  TOOTH_EXCHANGE_LABELS, TRANSVERSE_ROWS, TRIAGE_LABELS, UPPER_ARCH_LABELS, dentalAgeGap, hbResult, hbUnits, midlineDiscrepancyEffective,
+  normalizeOcclusion, overbiteCatEffective, overjetCatEffective, positionLabel, worseMolarClass,
+} from "../model/occlusion";
+import { sessionDentition } from "../model/dentition";
 import { RESTORATION_BRUSHES, SURFACE_ABBR, summarizeRestorations } from "../model/restorations";
 import { computePerioWound } from "../model/perio-wound";
 import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summary";
@@ -531,17 +539,103 @@ export function buildPreservationSection(s: ExaminationSession, show: ShowComp =
   </section>`;
 }
 
-/** Okluzija: Angle class, open and deep bite, functional diagnosis, 3D bite hints. */
-export function buildOcclusionSection(s: ExaminationSession): string {
+/** Okluzija (P5): rows in the tab's order; the single Angle class and bite of slice 10 print while the new entries are empty. */
+export function buildOcclusionSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const f = normalizeFindings(s.findings);
+  const d = normalizeOcclusion(s.occlusion);
   const rows: string[] = [];
-  if (f.angleClass) rows.push(row2("Angleov razred", ANGLE_LABELS[f.angleClass]));
-  if (f.openBiteMm !== null) rows.push(row2("Odprti griz", `${num(f.openBiteMm)} mm`));
-  if (f.deepBiteMm !== null) rows.push(row2("Globoki griz", `${num(f.deepBiteMm)} mm`));
-  if (f.functionalDiagnosis.trim()) rows.push(row2("Funkcijska diagnoza", esc(f.functionalDiagnosis.trim())));
-  const h = biteHintsFrom3D(s);
-  if (!rows.length && !h) return "";
-  const hint = h ? `<p class="report-note">Iz 3D posnetka: ${esc(biteHintsText(h, (v) => num(v).replace(/^-/, "−")))}.</p>` : "";
+  const add = (k: string, v: string) => rows.push(row2(k, esc(v)));
+  const sdec = (v: number) => num(v).replace(/^-/, "−");
+  const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+  const bySide = <T extends string>(r: Record<OcSide, T | null>, labels: Record<T, string>, low = false) =>
+    OC_SIDES.filter((x) => r[x]).map((x) => `${OC_SIDE_LABELS[x]} ${low ? lower(labels[r[x] as T]) : labels[r[x] as T]}`).join(", ");
+  let hint = "";
+
+  if (show("occlusion")) {
+    if (d.molar.right || d.molar.left) {
+      const w = worseMolarClass(d);
+      add("Molarni odnos (Angle)", bySide(d.molar, SIDE_CLASS_LABELS) +
+        (d.molar.right && d.molar.left && d.molar.right !== d.molar.left ? (w ? `; bolnikova vrednost (slabša stran) ${SIDE_CLASS_LABELS[w]}` : "; strani v nasprotni smeri") : ""));
+    } else if (f.angleClass) add("Angleov razred", `${ANGLE_LABELS[f.angleClass]} (en razred za obe strani)`);
+    if (d.class2Division) add("Razdelek razreda II", CLASS2_DIVISION_LABELS[d.class2Division]);
+    if (d.canine.right || d.canine.left) add("Odnos podočnikov", bySide(d.canine, SIDE_CLASS_LABELS));
+    if (d.terminalPlane.right || d.terminalPlane.left) add("Končna ravnina mlečnih molarjev", bySide(d.terminalPlane, TERMINAL_PLANE_LABELS, true));
+    const ojCat = overjetCatEffective(d), obCat = overbiteCatEffective(d);
+    if (d.overjetMm !== null) add("Sagitalna stopnica", `${sdec(d.overjetMm)} mm, ${lower(OVERJET_CAT_LABELS[ojCat!])}`);
+    else if (ojCat) add("Sagitalna stopnica", lower(OVERJET_CAT_LABELS[ojCat]));
+    if (d.overbiteMm !== null) add("Incizalni previs", `${sdec(d.overbiteMm)} mm, ${lower(OVERBITE_CAT_LABELS[obCat!])}`);
+    else if (obCat) add("Incizalni previs", lower(OVERBITE_CAT_LABELS[obCat]));
+    else {
+      if (f.openBiteMm !== null) add("Odprti griz", `${num(f.openBiteMm)} mm`);
+      if (f.deepBiteMm !== null) add("Globoki griz", `${num(f.deepBiteMm)} mm`);
+    }
+    const shift = (label: string, m: { side: OcSide | null; mm: number | null }) =>
+      m.mm === null && !m.side ? "" : m.mm === 0 ? `${label} na sredini` : `${label}${m.side ? ` v ${OC_SIDE_LABELS[m.side]}` : ""}${m.mm !== null ? ` ${num(m.mm)} mm` : ""}`;
+    const disc = midlineDiscrepancyEffective(d);
+    const mid = [shift("zgornja", d.midlineUpper), shift("spodnja", d.midlineLower),
+      disc !== null ? `neskladje ${num(disc)} mm${d.midlineDiscrepancyMm === null ? " (iz zamikov)" : ""}` : ""].filter(Boolean);
+    if (mid.length) add("Središčnica", mid.join("; "));
+    if (d.guidance.right || d.guidance.left) add("Vodenje", bySide(d.guidance, GUIDANCE_LABELS, true));
+    const h = biteHintsFrom3D(s);
+    if (h) hint = `<p class="report-note">Iz 3D posnetka: ${esc(biteHintsText(h, sdec))}.</p>`;
+  }
+
+  if (show("occlusionSpace")) {
+    const crowd = OC_JAWS.flatMap((j) => SEGMENTS.filter((g) => d.crowding[j][g]).map((g) => `${JAW_LABELS[j]} ${SEGMENT_SHORT[g]} ${lower(SEVERITY_LABELS[d.crowding[j][g]!])}`));
+    if (crowd.length) add("Tesnoba", crowd.join(", "));
+    const gaps = SPACE_SPOTS.filter((k) => d.spacing[k]).map((k) => lower(SPACE_SPOT_LABELS[k]));
+    if (gaps.length) add("Vrzeli", gaps.join(", "));
+    const col = QUADRANTS.filter((q) => d.collapsedSupport[q]);
+    if (col.length) add("Kolabirana podporna cona", `kvadrant ${col.join(", ")}`);
+    if (d.toothExchange) add("Potek menjave zob", lower(TOOTH_EXCHANGE_LABELS[d.toothExchange]));
+    if (d.archUpper) add("Oblika zgornjega loka", lower(UPPER_ARCH_LABELS[d.archUpper]));
+    if (d.archLower) add("Oblika spodnjega loka", lower(LOWER_ARCH_LABELS[d.archLower]));
+  }
+
+  if (show("occlusionTeeth")) {
+    const lab = (p: number) => positionLabel(s, p);
+    const [up, low] = CROSSBITE_ROWS;
+    const pairs = up.flatMap((u, i) => (d.crossbite[String(u)] || d.crossbite[String(low[i])] ? [`${lab(u)}/${lab(low[i])}`] : []));
+    if (pairs.length) add("Križni griz v IKS", `${pairs.length} (${pairs.join(", ")})`);
+    const grid = (rowsOf: number[][], m: Record<string, string | number>, fmt: (v: string | number) => string) =>
+      rowsOf.flat().filter((p) => m[String(p)] !== undefined).map((p) => `${lab(p)} ${fmt(m[String(p)])}`).join(", ");
+    const sag = grid(SAGITTAL_ROWS, d.sagittal, String);
+    if (sag) add("Sagitalno (D / S / M)", sag);
+    const tr = grid(TRANSVERSE_ROWS, d.transverse, String);
+    if (tr) add("Transverzalno (S / K / BN / ON)", tr);
+    const ob = grid(OPEN_BITE_ROWS, d.openBite, (v) => `${num(v as number)} mm`);
+    if (ob) add("Odprt griz po zobeh", ob);
+  }
+
+  if (show("hb")) {
+    const r = hbResult(s, d);
+    if (r && r.total.scored) {
+      const hbv = (v: number) => (v > 0 ? `+${v}` : String(v).replace("-", "−"));
+      const part = (label: string, x: { value: number | null; scored: number; units: number; min: number; max: number } | null) =>
+        !x ? "" : `${label} ${x.value !== null ? hbv(x.value) : `ocenjenih ${x.scored} od ${x.units}`} (razpon ${hbv(x.min)} do ${hbv(x.max)})`;
+      const side = r.cleft === "right" || r.cleft === "left" ? OC_SIDE_LABELS[r.cleft] : "";
+      add(`Huddart–Bodenham, ${lower(HB_VERSION_LABELS[r.version])}`, [part("skupaj", r.total), part("spredaj", r.anterior), part("zadaj", r.posterior),
+        part(`zadaj na strani razcepa (${side})`, r.posteriorCleft), part("zadaj na drugi strani", r.posteriorNonCleft)].filter(Boolean).join("; "));
+      if (r.cleft) add("Stran razcepa", lower(CLEFT_SIDE_LABELS[r.cleft]) + (r.cleftFrom3D ? " (iz zavihka 3D)" : ""));
+      const units = hbUnits(sessionDentition(s), r.version).filter((p) => d.hbScores[String(p)] !== undefined);
+      add("HB po zobeh", units.map((p) => `${positionLabel(s, p)} ${hbv(d.hbScores[String(p)])}`).join(", "));
+    }
+  }
+
+  if (show("dentalAge") && d.dentalAgeYears !== null) {
+    const g = dentalAgeGap(s, d);
+    add("Zobna starost", `${num(d.dentalAgeYears)} let${d.dentalAgeMethod ? ` (${DENTAL_AGE_METHOD_LABELS[d.dentalAgeMethod]})` : ""}${
+      g ? `; kronološka ${num(g.age)} let; razlika ${g.gap > 0 ? "+" : ""}${sdec(g.gap)} leta` : ""}`);
+  }
+
+  if (show("orthoDiagnosis")) {
+    if (d.panoramicNotes.trim()) add("Ortopan: druge nepravilnosti", d.panoramicNotes.trim());
+    if (d.summaryDiagnosis.trim()) add("Povzetek diagnoze", d.summaryDiagnosis.trim());
+    if (f.functionalDiagnosis.trim()) add("Funkcijska diagnoza", f.functionalDiagnosis.trim());
+    if (d.triage) add("Nadaljnja obravnava", lower(TRIAGE_LABELS[d.triage]) + (d.triage === "mild" && d.triageEf.trim() ? ` (EF = ${d.triageEf.trim()})` : ""));
+  }
+
+  if (!rows.length && !hint) return "";
   return `
   <section class="section">
     <h2>Okluzija</h2>

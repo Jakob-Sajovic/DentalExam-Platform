@@ -92,6 +92,10 @@ is not a separate tick.
 - OB 4924 free-text rows: oral hygiene, periodontal state, need for restorative treatment.
 
 ### 4.3 Occlusion and space → Okluzija (P5)
+**Built 2026-12-08** (`src/model/occlusion.ts`): everything below except the MF extras (open bite IKS / TKS yes / no and the buccal
+occlusion descriptors), which the per-tooth grids already record; Huddart–Bodenham and dental age were added from `ORTHO_GAPS.md`.
+The meanings of S / K / BN / ON and of "EF" are still open (checklist OC-05, OC-11).
+
 Already in P5: Angle class per side, overjet, overbite, midline, crossbite per tooth.
 
 New:

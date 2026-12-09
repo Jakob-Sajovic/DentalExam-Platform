@@ -543,6 +543,33 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>Okluzija: nove vsebine (od 8. 12. 2026)</h3>
+<p>Zavihek <em>Okluzija</em> ima zdaj šest delov, v tem vrstnem redu:</p>
+<ol>
+<li><strong>Medčeljustni odnosi:</strong> Angleov razred za molarje in podočnike, za vsako stran posebej (I, ½ II, II, ½ III, III);
+pri razredu II še razdelek II/1 ali II/2. Če se strani razlikujeta, program izpiše bolnikovo vrednost (slabšo stran). Pri mlečnem in
+mešanem zobovju je za vsako stran še končna ravnina mlečnih molarjev, kadar sta oba druga mlečna molarja te strani prisotna. Sledijo
+sagitalna stopnica in incizalni previs v mm: obratna stopnica in odprt griz sta negativna (vpišite mm in tapnite <em>±</em>). Kategorija
+(npr. povečana) sledi mm; brez mm jo izberete sami. Nato zamik zgornje in spodnje središčnice (stran in mm), neskladje središčnic
+(če ga ne vpišete, se izračuna iz zamikov) in vodenje za vsako stran.</li>
+<li><strong>Prostor in menjava zob, oblika lokov:</strong> tesnoba zgoraj in spodaj po segmentih IKS (sprednji) in TKS (stranski) kot blaga,
+zmerna ali huda; vrzeli; kolabirana podporna cona po kvadrantih; pri mlečnem in mešanem zobovju potek menjave zob; oblika zgornjega in
+spodnjega loka.</li>
+<li><strong>Odnosi po zobeh</strong> (mreže z obrazca OB 4924, s križem kvadrantov): križni griz v IKS (tapnite zob, ponoven dotik ga
+izbriše), sagitalno D / S / M, transverzalno S / K / BN / ON in odprt griz v mm. Pri zadnjih treh tapnite zob in pod mrežo izberite
+vrednost; izbira skoči na naslednji zob. Sivi zobje manjkajo in jih ni mogoče urejati.</li>
+<li><strong>Huddart–Bodenham</strong> (zložen del): različica (prirejeni mHB ali izvirni), stran razcepa in ocena vsakega zgornjega zoba
+od +1 do −3 (sekalci od 0 do −3); kjer zob manjka, ocenite greben. Seštevek in delni seštevki (spredaj, zadaj, na strani razcepa) se
+izpišejo, ko so ocenjeni vsi zobje skupine. Del se odpre sam, ko je razcep vpisan tukaj ali na zavihku 3D.</li>
+<li><strong>Zobna starost:</strong> leta in metoda; program izpiše razliko do kronološke starosti, če je na zavihku Preiskovanec vpisana
+starost ali rojstni datum.</li>
+<li><strong>Diagnoza in nadaljnja obravnava:</strong> druge nepravilnosti na ortopanu, povzetek diagnoze, funkcijska diagnoza in nadaljnja
+obravnava (pri lahki nepravilnosti še »EF«, kot na obrazcu).</li>
+</ol>
+<p>Pri pregledih, shranjenih pred to različico, sta enotni Angleov razred in odprti oziroma globoki griz še vedno shranjena; zavihek ju
+pokaže kot »Prejšnji vnos« z gumbom za prenos (Angleov razred na obe strani, odprti griz kot negativen incizalni previs). Vse se izpiše v
+poročilu pod <em>Okluzija</em> in izvozi v stolpcih z imenom <code>oc_…</code>; mreže po zobeh so v eni celici, npr. <code>16:D, 15:S</code>.</p>
+
 <h3>Klinični izvid: zobje, ugotovitve, okluzija, trizmus, kserostomija</h3>
 <p>Podatki kliničnega izvida so en zapis, ki ga urejajo različni zavihki.</p>
 <ul>
@@ -553,9 +580,9 @@ Protetika; vsaka karta pokaže le svoje oznake. Manjkajoči zob ima lahko le ozn
 <li><strong>Ugotovitve</strong> (zavihek Ohranjenost/anomalije): neustrezne zalivke, erozije, abrazije, fistula, anomalije položaja, tesnoba in okluzijska travma,
 vsaka da/ne. <em>Neustrezne zalivke</em> program predlaga, če ima katera ploskev ICDAS kodo 7 (gumb »Da« s črtkano obrobo); dokler ne
 odgovorite, v izvozu in poročilu šteje kot »da«. Bruksizem je na zavihku Stomatološka anamneza, patologija mehkih tkiv na zavihku Ustna sluznica.</li>
-<li><strong>Okluzija</strong> (svoj zavihek): Angleov razred (I, II/1, II/2, III, kolaps griza), odprti in globoki griz v mm ter funkcijska diagnoza.
-Če je na zavihku 3D izmerjen intraoralni posnetek, so pod vnosom za primerjavo izpisani incizalni previs, sagitalna stopnica in
-molarni odnos; vnosa ne prepišejo.</li>
+<li><strong>Okluzija</strong> (svoj zavihek, od 8. 12. 2026 z novimi vsebinami, glejte zgoraj). Če je na zavihku 3D izmerjen intraoralni
+posnetek, so pod sagitalno stopnico in previsom za primerjavo izpisani incizalni previs, sagitalna stopnica in molarni odnos iz posnetka;
+vnosa ne prepišejo.</li>
 <li><strong>Trizmus</strong> (zavihek Ekstraoralni pregled): največje odpiranje med sekalci (MIO, mm); trizmus pomeni MIO &#8804; 35 mm (blag 26–35, zmeren 16–25,
 hud &#8804; 15 mm). Brez ravnila uporabite test treh prstov (ocena je približna). Neobvezno: protruzija, laterotruzija desno in
 levo, bolečina ob odpiranju.</li>

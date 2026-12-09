@@ -4,10 +4,8 @@ import { FdiToothNumber } from "../model/types";
 import { chartJaws, sessionDentition, ChartJaw, Dentition } from "../model/dentition";
 import { halfQuadrant, jawBreakClass, quadrantLabelsHtml } from "./quadrant-cross";
 import {
-  ANGLE_CLASSES, ANGLE_LABELS, AngleClass, PATIENT_FLAGS, PATIENT_FLAG_LABELS, PatientFlag,
-  TOOTH_FLAGS, TOOTH_FLAG_LABELS, TOOTH_FLAG_SHORT, ToothFlag, WEAR_LABELS, WearGrade,
-  biteHintsFrom3D, biteHintsText, cleanBiteMm, code7Teeth, getToothFindings, inadequateFillingsEffective,
-  setToothFinding, summarizeFindings, toothItemsAllowed,
+  PATIENT_FLAGS, PATIENT_FLAG_LABELS, PatientFlag, TOOTH_FLAG_LABELS, TOOTH_FLAG_SHORT, ToothFlag, WEAR_LABELS, WearGrade,
+  code7Teeth, getToothFindings, inadequateFillingsEffective, setToothFinding, summarizeFindings, toothItemsAllowed,
 } from "../model/findings";
 import {
   CODS_BAND_LABELS, CODS_SIGNS, TRISMUS_BAND_LABELS, XI_ANSWERS, XI_ITEMS,
@@ -41,12 +39,13 @@ const dec = (v: number) => String(v).replace(".", ",").replace(/^-/, "−");
  *   and the per-patient findings;
  * - "endo" (Endodontija): tooth chart for the non-vital flag;
  * - "prostho" (Protetika): tooth chart for inadequate prosthetic work;
- * - "occlusion" (Okluzija): Angle class, open/deep bite, functional diagnosis;
  * - "extraoral" (Ekstraoralni pregled): trismus;
  * - "mucosa" (Ustna sluznica): soft-tissue pathology and xerostomia.
- * The bruxism flag is edited on Stomatološka anamneza (tab-dental-history.ts).
+ * The bruxism flag is edited on Stomatološka anamneza (tab-dental-history.ts);
+ * the Angle class, open / deep bite and functional diagnosis on Okluzija
+ * (tab-occlusion.ts, P5).
  */
-export type FindingsPart = "preservation" | "endo" | "prostho" | "occlusion" | "extraoral" | "mucosa";
+export type FindingsPart = "preservation" | "endo" | "prostho" | "extraoral" | "mucosa";
 
 /** The per-tooth chart a part shows: which flags, whether wear, element id prefix. */
 interface ChartDef {
@@ -120,21 +119,6 @@ export class FindingsTabController implements TabController {
         <div id="${pfx}-chart"></div>
         <div id="${pfx}-detail"></div>
         <div id="${pfx}-summary" class="perio-summary-box"></div>
-        </section>`,
-      occlusion: `
-        <h2>Okluzija</h2>
-        <section data-comp="occlusion">
-        <div class="staging-final-row find-angle-row"><span class="anam-yn-label">Angle</span>
-          ${ANGLE_CLASSES.map((a) => `<button type="button" class="fdi-option-btn" data-angle="${a}">${ANGLE_LABELS[a]}</button>`).join("")}</div>
-        <div class="demo-grid">
-          <div class="form-group"><label class="form-label" for="find-open-bite">Odprti griz (mm)</label>
-            <input type="number" id="find-open-bite" class="form-input" min="0" max="20" step="0.5" inputmode="decimal" /></div>
-          <div class="form-group"><label class="form-label" for="find-deep-bite">Globoki griz (mm)</label>
-            <input type="number" id="find-deep-bite" class="form-input" min="0" max="20" step="0.5" inputmode="decimal" /></div>
-        </div>
-        <div id="find-3d" class="perio-wound-note"></div>
-        <div class="form-group"><label class="form-label" for="find-functional">Funkcijska diagnoza</label>
-          <textarea id="find-functional" class="form-input" rows="2"></textarea></div>
         </section>`,
       extraoral: `
         <section data-comp="trismus">
@@ -241,9 +225,6 @@ export class FindingsTabController implements TabController {
         const k = b.dataset.pflag as PatientFlag;
         const v = b.dataset.val === "1";
         f.flags[k] = f.flags[k] === v ? null : v;
-      } else if (b.dataset.angle) {
-        const a = b.dataset.angle as AngleClass;
-        f.angleClass = f.angleClass === a ? null : a;
       } else if (b.dataset.fingers !== undefined) {
         const n = parseInt(b.dataset.fingers, 10) as 0 | 1 | 2 | 3;
         f.trismus.fingers = f.trismus.fingers === n ? null : n;
@@ -268,19 +249,7 @@ export class FindingsTabController implements TabController {
       this.session.touch();
       this.refresh(false);
     });
-    const num = (id: string, key: "openBiteMm" | "deepBiteMm") => {
-      const el = panel.querySelector(`#${id}`) as HTMLInputElement | null;
-      if (!el) return;
-      el.addEventListener("input", () => {
-        if (!this.session.hasSession()) return;
-        this.session.getFindings()[key] = cleanBiteMm(el.value);
-        this.session.touch();
-      });
-      el.addEventListener("blur", () => this.refresh(true));
-    };
-    num("find-open-bite", "openBiteMm");
-    num("find-deep-bite", "deepBiteMm");
-    const text = (id: string, key: "softTissueText" | "functionalDiagnosis") => {
+    const text = (id: string, key: "softTissueText") => {
       const el = panel.querySelector(`#${id}`) as HTMLTextAreaElement | null;
       if (!el) return;
       el.addEventListener("input", () => {
@@ -290,7 +259,6 @@ export class FindingsTabController implements TabController {
       });
     };
     text("find-soft-text", "softTissueText");
-    text("find-functional", "functionalDiagnosis");
   }
 
   onActivate(): void {
@@ -362,10 +330,6 @@ export class FindingsTabController implements TabController {
 
   private refresh(syncInputs: boolean): void {
     if (!this.panel || !this.session.hasSession()) return;
-    if (this.part === "occlusion") {
-      this.refreshOcclusion(syncInputs);
-      return;
-    }
     const f = this.session.getFindings();
     if (this.part === "extraoral" || this.part === "mucosa") {
       this.refreshOralFunction();
@@ -461,24 +425,5 @@ export class FindingsTabController implements TabController {
     }
     const soft = panel.querySelector("#find-soft-text") as HTMLTextAreaElement | null;
     if (syncInputs && soft) soft.value = f.softTissueText;
-  }
-
-  private refreshOcclusion(syncInputs: boolean): void {
-    if (!this.panel || !this.session.hasSession()) return;
-    const s = this.session.getSession();
-    const f = this.session.getFindings();
-    this.panel.querySelectorAll<HTMLButtonElement>("[data-angle]").forEach((b) => b.classList.toggle("selected", f.angleClass === b.dataset.angle));
-    if (syncInputs) {
-      const set = (id: string, v: string) => ((this.panel!.querySelector(`#${id}`) as HTMLInputElement).value = v);
-      set("find-open-bite", f.openBiteMm === null ? "" : String(f.openBiteMm));
-      set("find-deep-bite", f.deepBiteMm === null ? "" : String(f.deepBiteMm));
-      set("find-functional", f.functionalDiagnosis);
-    }
-
-    // 3D hints
-    const h = biteHintsFrom3D(s);
-    const hint = this.panel.querySelector("#find-3d") as HTMLElement;
-    if (!h) hint.textContent = "Iz 3D posnetka: ni izmerjenih vrednosti griza.";
-    else hint.textContent = `Iz 3D posnetka (za primerjavo, ne prepiše vnosa): ${biteHintsText(h, dec)}.`;
   }
 }

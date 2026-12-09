@@ -263,6 +263,8 @@ export interface ExaminationSession {
   dentalHistory?: import("./dental-history").DentalHistoryData;
   /** Absent in sessions saved before Ekstraoralni pregled had its own items (P4) */
   extraoral?: import("./extraoral").ExtraoralData;
+  /** Absent in sessions saved before Okluzija had its own items (P5) */
+  occlusion?: import("./occlusion").OcclusionData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */

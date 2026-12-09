@@ -2131,6 +2131,36 @@ tr.furc-disabled {
   .q-halves .find-half + .find-half { border-top: 0; padding-top: 0; }
 }
 
+/* ===== Okluzija (P5, tabs/tab-occlusion.ts) =====
+   Angle rows of five chips, mm fields with a ± button (iPad number keyboards
+   have no minus), the copy of the old single entries, the midline rows, and the
+   per-tooth grids: up to three cells a half stay side by side (.oc-small), wider
+   grids use the stacked halves of .q-halves. */
+.anam-chips.oc-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.anam-chips.oc-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.oc-num-row { display: flex; gap: 6px; align-items: stretch; }
+.oc-num-row .form-input { flex: 1 1 auto; min-width: 0; }
+.oc-flip { flex: 0 0 52px; min-height: 44px; padding: 0; font-size: 18px; }
+.oc-legacy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 6px; }
+.oc-legacy:empty { display: none; }
+.oc-legacy > .form-hint { flex: 1 1 100%; }
+.oc-legacy .fdi-option-btn { min-height: 44px; }
+.oc-shift-row { padding: 4px 0; }
+.oc-shift-row > .form-label { font-weight: 400; }
+.oc-shift-ctl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.oc-shift-ctl .fdi-option-btn { min-height: 44px; }
+.oc-half { grid-template-columns: repeat(var(--oc-n, 8), minmax(0, 1fr)); }
+.oc-small .find-row { flex-wrap: nowrap; }
+.oc-small .find-half { flex: 1 1 0; }
+.oc-grid .find-tooth:disabled { opacity: 0.45; }
+.find-flag-row.oc-pick-row, .find-flag-row.oc-hb-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.oc-hb-row .fdi-option-btn { font-size: 15px; font-variant-numeric: tabular-nums; }
+.oc-ob-ctl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.oc-ob-ctl .form-input { grid-column: span 3; }
+.oc-ob-ctl .oc-ob-clear { grid-column: span 2; }
+.oc-ob-ctl .fdi-option-btn { min-height: 44px; padding: 0 2px; }
+#oc-hb { margin-top: 18px; }
+
 /* ===== Picture viewer over the whole app (images/image-zoom.ts; RTG pictures) =====
    Press and drag moves the picture, two fingers or the wheel zoom. */
 .img-zoom { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; background: #111; }
