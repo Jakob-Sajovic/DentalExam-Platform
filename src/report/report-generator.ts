@@ -66,6 +66,7 @@ import {
   buildExtraoralSection,
   buildMucosaSection,
   buildEndoSection,
+  buildEndoKepSection,
   buildProsthoSection,
   buildCpitnSection,
   buildScans3DSection,
@@ -247,7 +248,7 @@ export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
   fillings: [part("fillings", buildFillingsSection)],
   icdas: [part("icdas", buildICDASSection), part("dmft", buildDmftSection), part("rootCaries", buildICDASRootCariesSection)],
   preservation: [part(["toothFindings", "patientFindings"], buildPreservationSection), part("bewe", buildBeweSection)],
-  endo: [part("vitality", buildEndoSection)],
+  endo: [part("vitality", buildEndoSection), part("endoKep", buildEndoKepSection)],
   probing: [
     part("probing", buildProbingSection),
     part("probing", buildBOPSection),

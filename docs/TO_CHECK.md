@@ -17,6 +17,23 @@ Choices made while building that a clinician should confirm, and the technical l
 | V-03 | CHASQ scoring as in `CHASQ_vrednotenje.xlsx`: items 0–10 (10 = very satisfied); "značilnosti 1. vrste" = items 1–6, 8, 13, 15; "2. vrste" = items 7, 9–12, 14; missing answers prorated per group (sum ÷ answered share). Item 15 ("how noticeable is your cleft / craniosynostosis") is left out for a person without either condition and then counts as missing (prorated). Variants: adolescent, parent, craniosynostosis wording. Licence of CHASQ for use in the platform still to confirm. | open |
 | V-04 | RS-14 (Wagnild & Young, Slovenian translation by Selič, Miroševič, Klemenc Ketiš): 14 items 1–7, total 14–98. The form says permission was obtained for its use; confirm that this permission covers use inside the platform. Score bands, if shown, follow the RS-14 user guide (to check against the guide). | open |
 
+### Endodontija per tooth, plan P7 (built 2026-12-09)
+
+Sources: plan §2 row 10 and §3 "Vitality"; the Endodontski protokol 2021 of the 6th year (blank interactive PDF: per-tooth percussion, apical palpation, EPT, cold test; "Največji PAI 1–5"; the diagnosis list); PAI after Ørstavik, Kerekes and Eriksen (1986), from the AI's knowledge (the paper was not read).
+
+| ID | What the app does now | Status |
+|---|---|---|
+| EN-01 | **Vitality**: the clinician's yes / no decides. Without it, the tests suggest it: **any response** (cold + or an EPT reading) = vital; non-vital only when every entered test had no response. The plan said "non-vital when a test is negative"; here a negative cold test with an EPT response counts as **vital** (cold tests give false negatives, e.g. in calcified canals). Confirm. | open |
+| EN-02 | **EPT** is stored as the reading at the response (0–99.9, any device, no threshold) or "brez odziva" (no response). Only response / no response is used; the reading itself decides nothing. Should the device or its scale be recorded? | open |
+| EN-03 | **The old flag**: a tooth marked "avitalen" before P7 reads as the answer "ne" until a new answer is given, which replaces it. Column `find_nonvital_<t>` keeps that meaning (the answer "ne"); `find_nonvital_n` now also counts teeth that are non-vital from the tests. | open |
+| EN-04 | A **root-filled tooth** is not counted as non-vital by itself; it is listed separately ("koreninsko polnjeni"). Should it count as non-vital? | open |
+| EN-05 | **Periapical lesion**: yes / no; without an answer **PAI 3 or more suggests a lesion** and PAI 1–2 none (the usual cut-off for apical periodontitis). One PAI per tooth, the worst root ("Največji PAI", as on the protocol). PAI wording is ours: 1 normalne periapikalne strukture, 2 majhne spremembe v strukturi kosti, 3 spremembe z nekaj izgube minerala, 4 parodontitis z dobro omejenim radiolucentnim področjem, 5 huda oblika z znaki širjenja. | open |
+| EN-06 | **Diagnoses** from the protocol list: one **pulp** diagnosis (reverzibilni pulpitis, ireverzibilni pulpitis, nekroza pulpe) and one **periapical** diagnosis (akutni AP, kronični AP (KAP), AP z abscesom, AP s fistulo, osteoskleroza) per tooth, plus "razvojna napaka zoba". No "zdrava pulpa", "predhodno zdravljen" or the AAE symptomatic / asymptomatic terms. A hint (never a block) shows for necrosis on a vital tooth, pulpitis on a non-vital tooth, and a pulp diagnosis on a root-filled tooth. | open |
+| EN-07 | **Which teeth**: present teeth, primary teeth and retained roots (06) included, crowned teeth too; missing teeth, implants and pontics are locked, and a tooth that becomes missing loses its entries. | open |
+| EN-08 | **Percussion and apical palpation** are + / − per tooth (the protocol's two states), without a grade. | open |
+| EN-09 | **Left out of P7** (on the protocol, not in the plan's P7 list): etiology, prognosis, treatment difficulty, per-root radiograph details (PDL space, lesion size in mm, resorption, broken instrument, immature root), the treatment record and the 6 m / 1 y / 2 y follow-up. Pain history is on Stomatološka anamneza (P3). Which of these are wanted? | open |
+| EN-10 | **KEP on Endodontija** is read-only (the totals from the ICDAS tab). In the report it prints under Endodontija only when the KEP chart on ICDAS is not printed, so it never appears twice. | open |
+
 ### KEP / DMFT and BEWE, plan P6 (built 2026-12-09)
 
 Sources: plan §3 "DMFT / KEP ↔ ICDAS" with Jakob's answers Q-4 and Q-5 (V-01, V-02 above); BEWE as published by Bartlett, Ganss and Lussi (2008), from the AI's knowledge of the paper (the paper itself was not read in this session).
@@ -294,6 +311,7 @@ teaching protocols (`docs/PROTOCOL_GAPS.md`, `docs/ORTHO_FORMS.md`).
 | T-10 | P4 (2026-12-08): the new Ekstraoralni pregled sections are checked only in headless Chrome at 320 px; try on a phone and a tablet (the D / L buttons of the joint, the chip rows). 42 new workbook columns (`eo_…` 41, `trismus_retrusion_mm`). | open |
 | T-11 | P5 (2026-12-08): Okluzija is checked only in headless Chrome at 320 px. Try on a phone and a tablet: the per-tooth grids (their halves stack at phone width), the ± button with the iPad number keyboard, the auto-advance of the grids and of HB scoring. 57 new workbook columns (`oc_…`: 40 entered, 17 computed); the compiler matches by name, so old tables just lack them. | open |
 | T-12 | P6 (2026-12-09): the KEP chart (ICDAS tab, both modes) and BEWE (Ohranjenost) are checked only in headless Chrome at 320 px. Try on a phone and a tablet: the auto-advance on both charts, the six buttons of the KEP tooth panel, the BEWE score rows. 28 new workbook columns (`kep_…` 17: 3 entered, 14 computed; `bewe_…` 11: 1 entered, 10 computed). | open |
+| T-13 | P7 (2026-12-09): Endodontija is checked only in headless Chrome. Try on a phone and a tablet: the tooth panel (eleven rows; the EPT field with the iPad number keyboard), the suggested buttons (dashed), the chart marks at phone width. 25 new workbook columns (`endo_…`: 11 entered, 14 computed). | open |
 
 ## Resolved
 

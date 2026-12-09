@@ -2209,3 +2209,24 @@ tr.furc-disabled {
 .bewe-row .anam-yn-label { flex: 1 1 96px; }
 .bewe-row .fdi-option-btn { flex: 0 0 44px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .find-flag-row.bewe-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* ── Endodontija per tooth (P7) ── */
+.endo-legend { margin: 0 0 6px; }
+.endo-chart .find-tooth .find-marks { color: #323130; white-space: normal; }
+.endo-chart .find-tooth.endo-vital .find-marks { color: #107c10; }
+.endo-chart .find-tooth.endo-nonvital { border-color: #a4262c; background: #fde7e9; }
+.endo-chart .find-tooth.endo-nonvital .find-marks { color: #a4262c; }
+.endo-chart .find-tooth.endo-lesion { box-shadow: inset 0 -3px 0 #ca5010; }
+/* Fixed grid rows: a selected button must not wrap onto a line of its own at phone width */
+.staging-final-row.endo-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(52px, auto) minmax(52px, auto); align-items: center; gap: 4px; }
+.endo-row .fdi-option-btn { min-height: 44px; margin: 0; }
+.staging-final-row.endo-ept-row { grid-template-columns: minmax(0, 1fr) 76px auto; }
+.endo-ept-row .endo-ept { width: 100%; min-height: 44px; margin: 0; }
+.staging-final-row.endo-pai-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.endo-pai-row .anam-yn-label { grid-column: 1 / -1; }
+.endo-pai-row .fdi-option-btn { font-size: 15px; min-width: 0; }
+.endo-hint { margin: -2px 0 6px; }
+.endo-dx-label { margin: 10px 0 4px; }
+.find-flag-row.endo-dx, .find-flag-row.endo-ticks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.find-flag-row.endo-dx .fdi-option-btn, .find-flag-row.endo-ticks .fdi-option-btn { line-height: 1.2; padding: 2px 6px; min-height: 44px; }
+.find-flag-row.endo-tools { grid-template-columns: minmax(0, 1fr); }

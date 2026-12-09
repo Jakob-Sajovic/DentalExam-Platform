@@ -17,6 +17,7 @@ import { ExtraoralTabController } from "../tabs/tab-extraoral";
 import { OcclusionTabController } from "../tabs/tab-occlusion";
 import { FindingsTabController } from "../tabs/tab-findings";
 import { BeweTabController } from "../tabs/tab-bewe";
+import { EndoTabController } from "../tabs/tab-endo";
 import { OncologyTabController, wireOncologyTab } from "../tabs/tab-oncology";
 import { RadiographsTabController } from "../tabs/tab-radiographs";
 import { NotesTabController } from "../tabs/tab-notes";
@@ -64,7 +65,7 @@ function initApp() {
   tabManager.registerController("fillings", new FillingsTabController(session));
   tabManager.registerController("icdas", icdasCtrl);
   tabManager.registerController("preservation", new CompositeTabController([new FindingsTabController(session, "preservation"), new BeweTabController(session)]));
-  tabManager.registerController("endo", new FindingsTabController(session, "endo"));
+  tabManager.registerController("endo", new EndoTabController(session));
   tabManager.registerController("probing", probingCtrl);
   tabManager.registerController("perio-dx", new PerioDxTabController(session));
   tabManager.registerController("prostho", new FindingsTabController(session, "prostho"));

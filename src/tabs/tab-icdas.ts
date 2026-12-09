@@ -4,6 +4,7 @@ import { syncToothFindings } from "../model/findings";
 import { CARIES_MODE_LABELS, CariesMode, syncToothCaries } from "../model/dmft";
 import { DmftChartPart } from "./tab-dmft";
 import { syncToothBewe } from "../model/bewe";
+import { syncToothEndo } from "../model/endo";
 import { syncOncologyTooth } from "../model/oncology-plan";
 import { TOOTH_LOSS_CAUSES, TOOTH_LOSS_CAUSE_LABELS, causeAfterCodeChange, codeForCause, getLossCause, isLossCode, setLossCause } from "../model/tooth-loss";
 import { ToothLossCause } from "../model/types";
@@ -748,6 +749,7 @@ export class ICDASTabController implements TabController {
     syncToothFindings(s, tooth);
     syncToothCaries(s, tooth);
     syncToothBewe(s, tooth);
+    syncToothEndo(s, tooth);
     syncOncologyTooth(s, tooth);
 
     this.refreshToothVisual(tooth);

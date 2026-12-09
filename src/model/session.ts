@@ -38,6 +38,7 @@ import { ExtraoralData, makeDefaultExtraoral, normalizeExtraoral } from "./extra
 import { OcclusionData, makeDefaultOcclusion, normalizeOcclusion } from "./occlusion";
 import { CariesSimpleData, makeDefaultCaries, normalizeCaries, syncToothCaries } from "./dmft";
 import { BeweData, makeDefaultBewe, normalizeBewe, syncToothBewe } from "./bewe";
+import { EndoData, makeDefaultEndo, normalizeEndo, syncToothEndo } from "./endo";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
 import { syncOncologyTooth } from "./oncology-plan";
@@ -228,6 +229,7 @@ function createBlankSession(): ExaminationSession {
     occlusion: makeDefaultOcclusion(),
     caries: makeDefaultCaries(),
     bewe: makeDefaultBewe(),
+    endo: makeDefaultEndo(),
     staging: makeDefaultStaging(),
     findings: makeDefaultFindings(),
     oncology: makeDefaultOncology(),
@@ -299,6 +301,7 @@ export class SessionState {
     if (data.occlusion !== undefined) data.occlusion = normalizeOcclusion(data.occlusion);
     if (data.caries !== undefined) data.caries = normalizeCaries(data.caries);
     if (data.bewe !== undefined) data.bewe = normalizeBewe(data.bewe);
+    if (data.endo !== undefined) data.endo = normalizeEndo(data.endo);
     if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
     if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
@@ -417,6 +420,13 @@ export class SessionState {
     // Sessions saved before BEWE (P6)
     if (!s.bewe) s.bewe = makeDefaultBewe();
     return s.bewe;
+  }
+
+  getEndo(): EndoData {
+    const s = this.getSession();
+    // Sessions saved before the Endodontija record (P7)
+    if (!s.endo) s.endo = makeDefaultEndo();
+    return s.endo;
   }
 
   getFindings(): FindingsData {
@@ -599,6 +609,7 @@ export class SessionState {
     syncToothFindings(s, tooth);
     syncToothCaries(s, tooth);
     syncToothBewe(s, tooth);
+    syncToothEndo(s, tooth);
     syncOncologyTooth(s, tooth);
 
     this.touch();
@@ -657,6 +668,7 @@ export class SessionState {
     syncToothFindings(s, tooth);
     syncToothCaries(s, tooth);
     syncToothBewe(s, tooth);
+    syncToothEndo(s, tooth);
     syncOncologyTooth(s, tooth);
 
     this.touch();

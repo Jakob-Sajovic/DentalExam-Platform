@@ -36,6 +36,7 @@ import { EXTRAORAL_COLUMNS, extraoralRow, extraoralFromRow } from "../model/extr
 import { OCCLUSION_COLUMNS, occlusionRow, occlusionFromRow } from "../model/occlusion";
 import { DMFT_COLUMNS, dmftRow, dmftFromRow } from "../model/dmft";
 import { BEWE_COLUMNS, beweRow, beweFromRow } from "../model/bewe";
+import { ENDO_COLUMNS, endoRow, endoFromRow } from "../model/endo";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
 import { ONC_PLAN_COLUMNS, oncPlanRow, oncToothColumns, oncToothCells } from "../model/oncology-plan";
@@ -140,6 +141,7 @@ export function getColumnHeaders(): string[] {
   h.push(...DMFT_COLUMNS);
   // BEWE erosive wear (P6): scores per surface as "16:b1o0l2" (read back), then sextants, sum, risk (never read back)
   h.push(...BEWE_COLUMNS);
+  h.push(...ENDO_COLUMNS);
   // Onkologija (head and neck): entered (read back), then computed (never read back)
   h.push(...ONCOLOGY_COLUMNS);
   h.push(...ONC_PLAN_COLUMNS);
@@ -285,6 +287,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...occlusionRow(s));
   row.push(...dmftRow(s));
   row.push(...beweRow(s));
+  row.push(...endoRow(s));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
@@ -809,6 +812,7 @@ export function rowToSession(
     occlusion: occlusionFromRow(str, num),
     caries: dmftFromRow(str),
     bewe: beweFromRow(str),
+    endo: endoFromRow(str),
     oncology: oncologyFromRow(col, STORED_TEETH),
     ceph: cephFromRow(col),
     photos: photosFromRow(col),

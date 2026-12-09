@@ -22,7 +22,7 @@ export type CompId =
   | "fillings"
   | "icdas" | "dmft" | "rootCaries"
   | "toothFindings" | "patientFindings" | "bewe"
-  | "vitality"
+  | "vitality" | "endoKep"
   | "probing" | "perioWound" | "perioSummary" | "furcation"
   | "staging" | "cpitn"
   | "prosthetics"
@@ -78,7 +78,8 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "toothFindings", tab: "preservation", label: "Zobje (fraktura, obraba)" },
   { id: "patientFindings", tab: "preservation", label: "Ugotovitve" },
   { id: "bewe", tab: "preservation", label: "Erozivna obraba (BEWE)" },
-  { id: "vitality", tab: "endo", label: "Vitalnost zob" },
+  { id: "vitality", tab: "endo", label: "Endodontski izvid po zobeh (vitalnost, testi, PAI, diagnoza)" },
+  { id: "endoKep", tab: "endo", label: "KEP (povzetek z zavihka ICDAS)" },
   { id: "probing", tab: "probing", label: "Globine, recesija, BOP, majavost", presence: true, hiddenEffect: "Stadij, CPITN, parodontalni povzetek in vprašanji 7 in 8 FDI nimajo podatkov." },
   { id: "perioWound", tab: "probing", label: "Parodontalna rana" },
   { id: "perioSummary", tab: "probing", label: "Parodontalni povzetek" },

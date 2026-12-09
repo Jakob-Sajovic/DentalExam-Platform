@@ -269,6 +269,8 @@ export interface ExaminationSession {
   caries?: import("./dmft").CariesSimpleData;
   /** Absent in sessions saved before BEWE erosive wear was recorded (P6) */
   bewe?: import("./bewe").BeweData;
+  /** Absent in sessions saved before the Endodontija record existed (P7) */
+  endo?: import("./endo").EndoData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */

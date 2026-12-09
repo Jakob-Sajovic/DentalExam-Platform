@@ -2,7 +2,9 @@
  * Clinical findings ("Klinični izvid", slice 10, plan group 3 and Q-C1).
  *
  * Per tooth (sparse; a tooth without findings has no entry): fracture,
- * non-vital tooth, wear 0–3, inadequate prosthetic work. Fracture, non-vital
+ * non-vital tooth (before P7 only; now the vitality answer on Endodontija,
+ * src/model/endo.ts, which still reads this flag), wear 0–3, inadequate
+ * prosthetic work. Fracture, non-vital
  * and wear apply to a present natural tooth; inadequate prosthetics also to
  * an implant crown (90/91) and a pontic (92/93).
  *
@@ -20,6 +22,7 @@ import { ExaminationSession, FdiToothNumber } from "./types";
 import { sessionTeeth } from "./dentition";
 import { isToothMissing, isImplantTooth } from "./tooth-status";
 import { computeMeasurements, Vec3 } from "./scans3d";
+import { summarizeEndo, vitalAnswer } from "./endo";
 import {
   ORAL_FUNCTION_COLUMNS, TrismusData, XerostomiaData, makeDefaultTrismus, makeDefaultXerostomia,
   normalizeTrismus, normalizeXerostomia, oralFunctionFromRow, oralFunctionRow,
@@ -304,13 +307,16 @@ export function summarizeFindings(s: ExaminationSession): FindingsSummary {
   const out: FindingsSummary = { fracture: [], nonVital: [], inadequateProsthetic: [], wear: [[], [], [], []], wearRecorded: 0, wearMax: null };
   for (const t of sessionTeeth(s)) {
     const f = getToothFindings(s, t);
-    for (const k of TOOTH_FLAGS) if (f[k]) out[k].push(t);
+    if (f.fracture) out.fracture.push(t);
+    if (f.inadequateProsthetic) out.inadequateProsthetic.push(t);
     if (f.wear !== undefined) {
       out.wear[f.wear].push(t);
       out.wearRecorded++;
       if (out.wearMax === null || f.wear > out.wearMax) out.wearMax = f.wear;
     }
   }
+  // Non-vital since P7: the answer or the tests on Endodontija (the old flag counts as the answer "ne")
+  out.nonVital = summarizeEndo(s).nonVital;
   return out;
 }
 
@@ -394,5 +400,6 @@ export function findingsToothColumns(t: FdiToothNumber): string[] {
 
 export function findingsToothCells(s: ExaminationSession, t: FdiToothNumber): (number | null)[] {
   const f = getToothFindings(s, t);
-  return [f.fracture ? 1 : null, f.nonVital ? 1 : null, f.wear ?? null, f.inadequateProsthetic ? 1 : null];
+  // find_nonvital_<t> keeps its old meaning: the clinician marked the tooth non-vital (P7: the answer "ne")
+  return [f.fracture ? 1 : null, vitalAnswer(s, t) === false ? 1 : null, f.wear ?? null, f.inadequateProsthetic ? 1 : null];
 }

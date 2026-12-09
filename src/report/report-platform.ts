@@ -88,6 +88,7 @@ import { computeCpitn, CpitnResult, CPITN_SEXTANTS } from "../model/cpitn";
 import { SHOW_ALL, ShowComp } from "../model/components";
 import { DMFT_D_THRESHOLD, KEP_ACTIVITY_LABELS, KepTotals, kepActivityTeeth, kepChartOrder, kepTooth, kepTotals } from "../model/dmft";
 import { BEWE_RISK_LABELS, BEWE_SEXTANT_LABELS, BEWE_SURFACES, BEWE_SURFACE_SHORT, BeweTooth, beweResult, normalizeBewe } from "../model/bewe";
+import { endoAllowed, endoDxText, getEndoTooth, summarizeEndo, vitalAnswer, vitality } from "../model/endo";
 import {
   SCAN_KINDS,
   SCAN_KIND_LABELS,
@@ -707,14 +708,55 @@ export function buildOcclusionSection(s: ExaminationSession, show: ShowComp = SH
   </section>`;
 }
 
-/** Endodontija: non-vital teeth (the flag moved from Ohranjenost in P2). */
-export function buildEndoSection(s: ExaminationSession): string {
-  const x = summarizeFindings(s);
-  if (!x.nonVital.length) return "";
+/** Endodontija (P7): counts, then one row per tooth with an entry, in chart order. */
+export function buildEndoSection(s: ExaminationSession, _show: ShowComp = SHOW_ALL): string {
+  const teeth = kepChartOrder(s).filter((t) => endoAllowed(s, t) && (Object.keys(getEndoTooth(s, t)).length > 0 || vitalAnswer(s, t) !== undefined));
+  if (!teeth.length) return "";
+  const x = summarizeEndo(s);
+  const pm = (v: boolean) => (v ? "+" : "−");
+  const rows: string[] = [];
+  if (x.nonVital.length) rows.push(row2("Avitalni zobje", teethList(x.nonVital) + (x.nonVitalFromTests.length ? `; iz testov: ${x.nonVitalFromTests.join(", ")}` : "")));
+  if (x.vital.length) rows.push(row2("Vitalni zobje", teethList(x.vital)));
+  if (x.percussionPos.length) rows.push(row2("Perkusija pozitivna", teethList(x.percussionPos)));
+  if (x.palpationPos.length) rows.push(row2("Apikalna palpacija pozitivna", teethList(x.palpationPos)));
+  if (x.rootFilled.length) rows.push(row2("Koreninsko polnjeni", teethList(x.rootFilled)));
+  if (x.lesion.length) rows.push(row2("Periapikalna lezija", teethList(x.lesion)));
+  if (x.paiTeeth) rows.push(row2("PAI", `ocenjen na ${x.paiTeeth} zob${x.paiTeeth === 1 ? "u" : "eh"}; največji <strong>${x.paiMax}</strong>${x.paiFrom3.length ? `; 3 ali več: ${x.paiFrom3.join(", ")}` : ""}`));
+  for (const t of teeth) {
+    const e = getEndoTooth(s, t);
+    const v = vitality(s, t);
+    const parts = [
+      v.vital === null ? "" : `${v.vital ? "vitalen" : "avitalen"}${v.from === "tests" ? " (iz testov)" : ""}`,
+      e.cold !== undefined ? `hladno ${pm(e.cold)}` : "",
+      e.ept !== undefined ? (e.ept === "none" ? "EPT brez odziva" : `EPT ${String(e.ept).replace(".", ",")}`) : "",
+      e.percussion !== undefined ? `perkusija ${pm(e.percussion)}` : "",
+      e.palpation !== undefined ? `apikalna palpacija ${pm(e.palpation)}` : "",
+      e.rootFilled ? "koreninsko polnjen" : "",
+      e.lesion !== undefined ? (e.lesion ? "periapikalna lezija" : "brez periapikalne lezije") : "",
+      e.pai !== undefined ? `PAI ${e.pai}` : "",
+      endoDxText(e) ? `diagnoza: ${endoDxText(e)}` : "",
+    ].filter(Boolean);
+    rows.push(row2(`Zob ${t}`, parts.join("; ")));
+  }
   return `
   <section class="section">
     <h2>Endodontija</h2>
-    <p class="score">Avitalni zobje: ${teethList(x.nonVital)}</p>
+    <table><tbody>${rows.join("")}</tbody></table>
+  </section>`;
+}
+
+/** KEP totals on Endodontija (P7): printed only when the KEP chart on ICDAS is not printed. */
+export function buildEndoKepSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+  if (show("dmft")) return "";
+  const perm = kepTotals(s, false), prim = kepTotals(s, true);
+  const line = (name: string, x: KepTotals | null, l: [string, string, string]) =>
+    x ? row2(name, `<strong>${x.dmft}</strong> (${l[0]} ${x.d}, ${l[1]} ${x.m}, ${l[2]} ${x.f}); ocenjenih zob ${x.assessed}`) : "";
+  const rows = line("KEP (stalni zobje)", perm, ["K", "E", "P"]) + line("kep (mlečni zobje)", prim, ["k", "e", "p"]);
+  if (!rows) return "";
+  return `
+  <section class="section">
+    <h2>KEP</h2>
+    <table><tbody>${rows}</tbody></table>
   </section>`;
 }
 

@@ -37,15 +37,15 @@ const dec = (v: number) => String(v).replace(".", ",").replace(/^-/, "−");
  * three tabs on 2026-12-02 and regrouped in P2 (plan §2):
  * - "preservation" (Ohranjenost/anomalije): tooth chart for fracture and wear,
  *   and the per-patient findings;
- * - "endo" (Endodontija): tooth chart for the non-vital flag;
  * - "prostho" (Protetika): tooth chart for inadequate prosthetic work;
  * - "extraoral" (Ekstraoralni pregled): trismus;
  * - "mucosa" (Ustna sluznica): soft-tissue pathology and xerostomia.
+ * Endodontija has its own record and controller since P7 (tab-endo.ts).
  * The bruxism flag is edited on Stomatološka anamneza (tab-dental-history.ts);
  * the Angle class, open / deep bite and functional diagnosis on Okluzija
  * (tab-occlusion.ts, P5).
  */
-export type FindingsPart = "preservation" | "endo" | "prostho" | "extraoral" | "mucosa";
+export type FindingsPart = "preservation" | "prostho" | "extraoral" | "mucosa";
 
 /** The per-tooth chart a part shows: which flags, whether wear, element id prefix. */
 interface ChartDef {
@@ -55,7 +55,6 @@ interface ChartDef {
 }
 const CHARTS: Partial<Record<FindingsPart, ChartDef>> = {
   preservation: { flags: ["fracture"], wear: true, pfx: "find" },
-  endo: { flags: ["nonVital"], wear: false, pfx: "endo" },
   prostho: { flags: ["inadequateProsthetic"], wear: false, pfx: "prost" },
 };
 
@@ -101,15 +100,6 @@ export class FindingsTabController implements TabController {
         ${yn("inadequateFillings")}
         <div id="find-code7" class="form-hint find-hint"></div>
         ${PART_FLAGS.preservation!.filter((f) => f !== "inadequateFillings").map(yn).join("")}
-        </section>`,
-      endo: `
-        <h2>Endodontija</h2>
-        <section data-comp="vitality">
-        <h3 class="anam-heading find-first-heading">Vitalnost</h3>
-        <p class="icdas-help-text">Tapnite zob in ga označite kot avitalnega (oznaka A). Testi vitalnosti, perkusija, PAI in KEP pridejo v naslednji različici.</p>
-        <div id="${pfx}-chart"></div>
-        <div id="${pfx}-detail"></div>
-        <div id="${pfx}-summary" class="perio-summary-box"></div>
         </section>`,
       prostho: `
         <h2>Protetika</h2>
@@ -391,7 +381,6 @@ export class FindingsTabController implements TabController {
       lines.push(`<div><strong>Fraktura:</strong> ${list(x.fracture)}</div>`);
       if (x.wearRecorded) lines.push(`<div><strong>Obraba:</strong> ocenjenih ${x.wearRecorded} zob · st. 1: ${x.wear[1].length} · st. 2: ${x.wear[2].length} · st. 3: ${x.wear[3].length}</div>`);
     }
-    if (ch.flags.includes("nonVital") && x.nonVital.length) lines.push(`<div><strong>Avitalni zobje:</strong> ${list(x.nonVital)}</div>`);
     if (ch.flags.includes("inadequateProsthetic") && x.inadequateProsthetic.length) lines.push(`<div><strong>Neustrezna protetika:</strong> ${list(x.inadequateProsthetic)}</div>`);
     sum.innerHTML = lines.length ? lines.join("") : `<div class="form-hint">Ni označenih zob.</div>`;
   }

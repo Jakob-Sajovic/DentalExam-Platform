@@ -543,6 +543,29 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>Endodontija: testi, PAI in diagnoza (od 9. 12. 2026)</h3>
+<p>Zavihek <em>Endodontija</em> ima namesto karte »avitalen zob« endodontski izvid po zobeh. Tapnite zob in vpišite:</p>
+<ul>
+<li><strong>Vitalnost</strong> (<em>Vitalen</em> / <em>Avitalen</em>) — odločite vi. Dokler ne odgovorite, jo predlagajo testi (črtkan
+okvir): odziv na katerikoli test pomeni vitalen, le brez odziva na vse vnesene teste avitalen. Zob, ki je bil pred tem označen kot
+avitalen (stara oznaka A), ostane avitalen, dokler ne izberete novega odgovora.</li>
+<li><strong>Test na hladno</strong> (+ odziv / − brez odziva) in <strong>EPT</strong> (odčitek ob odzivu ali <em>Brez odziva</em>).</li>
+<li><strong>Perkusija</strong> in <strong>apikalna palpacija</strong> (+ / −).</li>
+<li><strong>Koreninsko polnjen</strong> zob in <strong>razvojna napaka zoba</strong> (označi ali odznači).</li>
+<li><strong>Periapikalna lezija</strong> (da / ne) in <strong>PAI 1–5</strong> (največji na zobu). Brez odgovora PAI 3 ali več predlaga
+lezijo, PAI 1–2 ne.</li>
+<li><strong>Diagnoza pulpe</strong> (reverzibilni pulpitis, ireverzibilni pulpitis, nekroza pulpe) in <strong>periapikalna diagnoza</strong>
+(akutni ali kronični apikalni parodontitis, apikalni parodontitis z abscesom ali s fistulo, osteoskleroza), po seznamu endodontskega
+protokola. Če diagnoza ne ustreza vitalnosti ali polnitvi, program to izpiše (ne prepreči vnosa).</li>
+</ul>
+<p>Oznake na zobu: V vitalen, A avitalen (male črke v, a pomenijo predlog iz testov), Kp koreninsko polnjen, L lezija, P1–P5 PAI, D
+diagnoza. <em>Naslednji zob →</em> premakne izbiro. Manjkajoči zobje, vsadki in mostovni členi se ne vpisujejo; zob, ki postane
+manjkajoč, izgubi svoje vnose. Pod karto je <strong>KEP</strong> z zavihka ICDAS (samo za ogled).</p>
+<p>V poročilu so seštevki in vrstica za vsak zob z vnosom; KEP se pod Endodontijo izpiše le, če karta KEP na ICDAS ni izpisana. Izvoz:
+stolpci <code>endo_…</code>, ena celica na podatek, npr. <code>endo_pai</code> = <code>16:4, 46:2</code>, <code>endo_cold</code> =
+<code>11:1</code> (1 = odziv, pozitivno ali da). Stolpci <code>find_nonvital_…</code> ostanejo in pomenijo odgovor »avitalen«;
+<code>find_nonvital_n</code> šteje tudi zobe, ki so avitalni po testih.</p>
+
 <h3>KEP in erozivna obraba BEWE (od 9. 12. 2026)</h3>
 <p><strong>KEP (DMFT) na zavihku ICDAS.</strong> Pod karto ICDAS je karta KEP: za vsak zob K (kariozen), E (manjka zaradi kariesa), P (zalit)
 ali Z (zdrav), spodaj pa seštevek KEP za stalne zobe in posebej kep za mlečne zobe.</p>
