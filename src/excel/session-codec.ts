@@ -34,6 +34,8 @@ import { ANAMNESIS_COLUMNS, anamnesisRow, anamnesisFromRow } from "../model/anam
 import { DENTAL_HISTORY_COLUMNS, dentalHistoryRow, dentalHistoryFromRow } from "../model/dental-history";
 import { EXTRAORAL_COLUMNS, extraoralRow, extraoralFromRow } from "../model/extraoral";
 import { OCCLUSION_COLUMNS, occlusionRow, occlusionFromRow } from "../model/occlusion";
+import { DMFT_COLUMNS, dmftRow, dmftFromRow } from "../model/dmft";
+import { BEWE_COLUMNS, beweRow, beweFromRow } from "../model/bewe";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
 import { ONC_PLAN_COLUMNS, oncPlanRow, oncToothColumns, oncToothCells } from "../model/oncology-plan";
@@ -134,6 +136,10 @@ export function getColumnHeaders(): string[] {
   h.push(...FINDINGS_COLUMNS);
   // Okluzija (P5): entered (read back; grids as "position:value"), then computed (never read back)
   h.push(...OCCLUSION_COLUMNS);
+  // KEP / DMFT (P6): mode and simplified entries (read back), then the chart and totals from ICDAS + entries (never read back)
+  h.push(...DMFT_COLUMNS);
+  // BEWE erosive wear (P6): scores per surface as "16:b1o0l2" (read back), then sextants, sum, risk (never read back)
+  h.push(...BEWE_COLUMNS);
   // Onkologija (head and neck): entered (read back), then computed (never read back)
   h.push(...ONCOLOGY_COLUMNS);
   h.push(...ONC_PLAN_COLUMNS);
@@ -277,6 +283,8 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...stagingRow(s));
   row.push(...findingsRow(s));
   row.push(...occlusionRow(s));
+  row.push(...dmftRow(s));
+  row.push(...beweRow(s));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
@@ -799,6 +807,8 @@ export function rowToSession(
     staging: stagingFromRow(str, num),
     findings: findingsFromRow(str, num, STORED_TEETH),
     occlusion: occlusionFromRow(str, num),
+    caries: dmftFromRow(str),
+    bewe: beweFromRow(str),
     oncology: oncologyFromRow(col, STORED_TEETH),
     ceph: cephFromRow(col),
     photos: photosFromRow(col),

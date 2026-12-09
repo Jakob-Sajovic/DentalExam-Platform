@@ -17,6 +17,24 @@ Choices made while building that a clinician should confirm, and the technical l
 | V-03 | CHASQ scoring as in `CHASQ_vrednotenje.xlsx`: items 0–10 (10 = very satisfied); "značilnosti 1. vrste" = items 1–6, 8, 13, 15; "2. vrste" = items 7, 9–12, 14; missing answers prorated per group (sum ÷ answered share). Item 15 ("how noticeable is your cleft / craniosynostosis") is left out for a person without either condition and then counts as missing (prorated). Variants: adolescent, parent, craniosynostosis wording. Licence of CHASQ for use in the platform still to confirm. | open |
 | V-04 | RS-14 (Wagnild & Young, Slovenian translation by Selič, Miroševič, Klemenc Ketiš): 14 items 1–7, total 14–98. The form says permission was obtained for its use; confirm that this permission covers use inside the platform. Score bands, if shown, follow the RS-14 user guide (to check against the guide). | open |
 
+### KEP / DMFT and BEWE, plan P6 (built 2026-12-09)
+
+Sources: plan §3 "DMFT / KEP ↔ ICDAS" with Jakob's answers Q-4 and Q-5 (V-01, V-02 above); BEWE as published by Bartlett, Ganss and Lussi (2008), from the AI's knowledge of the paper (the paper itself was not read in this session).
+
+| ID | What the app does now | Status |
+|---|---|---|
+| KE-01 | **K / P / Z from ICDAS surface codes**: K when any surface has caries code **3 or more** (V-01), also under a filling; otherwise P when any surface has restoration code 3–8 (code 7 without caries 3+ is P, as V-02 says); otherwise Z when any code is entered. Initial lesions (caries 1–2) and sealants (restoration 1–2) count as Z. | open |
+| KE-02 | **Special codes**: 97, and also **91 and 93** (implant or pontic after a tooth lost to caries), count as **E**; V-02 named only 97/98 with the cause "caries", and in the app a caries cause always turns 98 into 97. The **retained root 06 counts as K** (WHO: the crown was lost to caries). 98, 90, 92 (lost for another reason), 99 (not erupted) and 96 (cannot be examined) are not counted. A tooth marked missing on another tab with no ICDAS code is E only with the loss cause "caries". | open |
+| KE-03 | **Which teeth count**: all charted teeth, **third molars included** (KEP over 32 teeth, as in the WHO surveys). Primary teeth give a separate **kep** (k / e / p), so a mixed dentition shows both. "Ocenjenih zob" = teeth with K, E, P or Z. | open |
+| KE-04 | **Two-way rules**: a simplified entry is never written into ICDAS surfaces; where ICDAS is filled, ICDAS decides and the entry is kept underneath (it shows again if the ICDAS codes are cleared). The chart's missing buttons set the shared presence: **E → ICDAS 97 with the cause "caries"; "Manjka, drug vzrok" → 98; "Ni izrasel" → 99**; a second tap makes the tooth present again. Implants, pontics, retained roots and 96 are changed only on the ICDAS chart. | open |
+| KE-05 | **Caries activity** (+ aktiven / − neaktiven) is one value **per tooth**, not per surface or lesion, and is not an ICDAS code (no ICDAS-LAA or Nyvad scoring). It can be given to a tooth that is K from ICDAS or from the simplified entry and counts only while the tooth is K. | open |
+| KE-06 | **Full / simplified mode** is saved with each exam (`kep_mode`), default full, until profiles (P16) set a default. Simplified folds only the full ICDAS chart away (its data stay and still count); root caries stays shown. | open |
+| KE-07 | "**Ponastavi ICDAS**" now also clears the KEP entries and the activity (the mode stays). "**Ostali zobje zdravi**" marks Z on every present tooth that has no value yet, without a confirmation, because it only fills empty teeth. | open |
+| BE-01 | **BEWE scores**, our Slovenian wording: 0 ni erozivne obrabe; 1 začetna izguba površinske teksture; 2 jasen defekt, izguba trdih tkiv na manj kot polovici površine; 3 izguba trdih tkiv na polovici površine ali več. Surfaces **V vestibularno, Ok okluzalno / incizalno, O oralno**. | open |
+| BE-02 | **Sextants** 17–14, 13–23, 24–27, 37–34, 33–43, 44–47; **third molars are left out** and locked on the chart; primary teeth count at their successor's place (55 in 17–14, 53 in 13–23). The sextant score is the highest surface score in it. | open |
+| BE-03 | **Cumulative score** (0–18) only when every sextant with a present tooth has at least one score; a sextant without teeth adds nothing. **Risk levels**: 2 or less brez tveganja, 3–8 nizko, 9–13 srednje, 14 or more visoko (the published BEWE levels; the paper's management advice per level is not shown). | open |
+| BE-04 | BEWE stands **beside** the older "obraba 0–3" per tooth (wear of any cause) and the per-patient "Erozije" yes / no; the flag does not follow BEWE. Should "Erozije: da" be suggested from BEWE (e.g. any score 2 or more)? Crowned teeth are not locked; missing teeth, implants and pontics are. | open |
+
 ### Okluzija contents, plan P5 (built 2026-12-08)
 
 Sources: first specialist orthodontic exam OB 4924 and the MF student form (`docs/ORTHO_FORMS.md` 4.3), the earlier study folders
@@ -275,6 +293,7 @@ teaching protocols (`docs/PROTOCOL_GAPS.md`, `docs/ORTHO_FORMS.md`).
 | T-09 | Rest of P3 (2026-12-08): the new Anamneza and Stomatološka anamneza sections are checked only in headless Chrome at 320 px. Try on a phone and a tablet: the length of Stomatološka anamneza, the family grid, and typing in the number fields. 149 new workbook columns (`anam_…` 57, `dh_…` 92); the compiler matches by name, so old tables just lack them. | open |
 | T-10 | P4 (2026-12-08): the new Ekstraoralni pregled sections are checked only in headless Chrome at 320 px; try on a phone and a tablet (the D / L buttons of the joint, the chip rows). 42 new workbook columns (`eo_…` 41, `trismus_retrusion_mm`). | open |
 | T-11 | P5 (2026-12-08): Okluzija is checked only in headless Chrome at 320 px. Try on a phone and a tablet: the per-tooth grids (their halves stack at phone width), the ± button with the iPad number keyboard, the auto-advance of the grids and of HB scoring. 57 new workbook columns (`oc_…`: 40 entered, 17 computed); the compiler matches by name, so old tables just lack them. | open |
+| T-12 | P6 (2026-12-09): the KEP chart (ICDAS tab, both modes) and BEWE (Ohranjenost) are checked only in headless Chrome at 320 px. Try on a phone and a tablet: the auto-advance on both charts, the six buttons of the KEP tooth panel, the BEWE score rows. 28 new workbook columns (`kep_…` 17: 3 entered, 14 computed; `bewe_…` 11: 1 entered, 10 computed). | open |
 
 ## Resolved
 

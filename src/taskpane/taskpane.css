@@ -2183,3 +2183,29 @@ tr.furc-disabled {
   .img-zoom-title { display: none; }
   .img-zoom-bar { justify-content: space-between; }
 }
+
+/* ── KEP / DMFT chart and simplified caries, BEWE erosive wear (P6) ── */
+.kep-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin: 8px 0 12px; }
+.kep-mode .fdi-option-btn { min-height: 44px; padding: 0 6px; }
+.kep-actions { margin: 6px 0; }
+.kep-actions .btn { min-height: 44px; }
+.kep-note { margin: 0 0 6px; }
+.kep-chart .find-tooth .find-marks, .bewe-chart .find-tooth .find-marks { color: #323130; }
+.kep-chart .find-tooth .find-marks { font-size: 11px; }
+.kep-chart .find-tooth.kep-D { border-color: #a4262c; background: #fde7e9; }
+.kep-chart .find-tooth.kep-D .find-marks { color: #a4262c; }
+.kep-chart .find-tooth.kep-F { border-color: #0078d4; background: #deecf9; }
+.kep-chart .find-tooth.kep-F .find-marks { color: #005a9e; }
+.kep-chart .find-tooth.kep-S .find-marks { color: #107c10; }
+.kep-chart .find-tooth.kep-M .find-marks { color: #a4262c; }
+.kep-chart .find-tooth.kep-icdas .find-marks::after { content: "•"; margin-left: 1px; }
+.kep-detail-panel .find-flag-row .fdi-option-btn { line-height: 1.2; padding: 2px 4px; }
+.kep-act-row .fdi-option-btn { min-width: 0; }
+.bewe-legend { margin: 0 0 6px; }
+.bewe-chart .find-tooth .find-marks { font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+.bewe-chart .find-tooth.bewe-max-1 { background: #fff4ce; }
+.bewe-chart .find-tooth.bewe-max-2 { background: #fde7d9; border-color: #ca5010; }
+.bewe-chart .find-tooth.bewe-max-3 { background: #fde7e9; border-color: #a4262c; }
+.bewe-row .anam-yn-label { flex: 1 1 96px; }
+.bewe-row .fdi-option-btn { flex: 0 0 44px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.find-flag-row.bewe-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }

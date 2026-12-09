@@ -36,6 +36,8 @@ import { AnamnesisData, makeDefaultAnamnesis, normalizeAnamnesis } from "./anamn
 import { DentalHistoryData, makeDefaultDentalHistory, normalizeDentalHistory } from "./dental-history";
 import { ExtraoralData, makeDefaultExtraoral, normalizeExtraoral } from "./extraoral";
 import { OcclusionData, makeDefaultOcclusion, normalizeOcclusion } from "./occlusion";
+import { CariesSimpleData, makeDefaultCaries, normalizeCaries, syncToothCaries } from "./dmft";
+import { BeweData, makeDefaultBewe, normalizeBewe, syncToothBewe } from "./bewe";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
 import { syncOncologyTooth } from "./oncology-plan";
@@ -224,6 +226,8 @@ function createBlankSession(): ExaminationSession {
     dentalHistory: makeDefaultDentalHistory(),
     extraoral: makeDefaultExtraoral(),
     occlusion: makeDefaultOcclusion(),
+    caries: makeDefaultCaries(),
+    bewe: makeDefaultBewe(),
     staging: makeDefaultStaging(),
     findings: makeDefaultFindings(),
     oncology: makeDefaultOncology(),
@@ -293,6 +297,8 @@ export class SessionState {
     if (data.dentalHistory !== undefined) data.dentalHistory = normalizeDentalHistory(data.dentalHistory);
     if (data.extraoral !== undefined) data.extraoral = normalizeExtraoral(data.extraoral);
     if (data.occlusion !== undefined) data.occlusion = normalizeOcclusion(data.occlusion);
+    if (data.caries !== undefined) data.caries = normalizeCaries(data.caries);
+    if (data.bewe !== undefined) data.bewe = normalizeBewe(data.bewe);
     if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
     if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
@@ -397,6 +403,20 @@ export class SessionState {
     // Sessions saved before Okluzija had its own items
     if (!s.occlusion) s.occlusion = makeDefaultOcclusion();
     return s.occlusion;
+  }
+
+  getCaries(): CariesSimpleData {
+    const s = this.getSession();
+    // Sessions saved before the simplified caries / KEP chart (P6)
+    if (!s.caries) s.caries = makeDefaultCaries();
+    return s.caries;
+  }
+
+  getBewe(): BeweData {
+    const s = this.getSession();
+    // Sessions saved before BEWE (P6)
+    if (!s.bewe) s.bewe = makeDefaultBewe();
+    return s.bewe;
   }
 
   getFindings(): FindingsData {
@@ -577,6 +597,8 @@ export class SessionState {
     // A cause of loss belongs to a lost-tooth code only
     syncLossCause(s, tooth);
     syncToothFindings(s, tooth);
+    syncToothCaries(s, tooth);
+    syncToothBewe(s, tooth);
     syncOncologyTooth(s, tooth);
 
     this.touch();
@@ -633,6 +655,8 @@ export class SessionState {
     s.icdas[tooth].specialCode = code;
     syncLossCause(s, tooth);
     syncToothFindings(s, tooth);
+    syncToothCaries(s, tooth);
+    syncToothBewe(s, tooth);
     syncOncologyTooth(s, tooth);
 
     this.touch();

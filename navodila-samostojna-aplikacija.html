@@ -543,6 +543,29 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>KEP in erozivna obraba BEWE (od 9. 12. 2026)</h3>
+<p><strong>KEP (DMFT) na zavihku ICDAS.</strong> Pod karto ICDAS je karta KEP: za vsak zob K (kariozen), E (manjka zaradi kariesa), P (zalit)
+ali Z (zdrav), spodaj pa seštevek KEP za stalne zobe in posebej kep za mlečne zobe.</p>
+<ul>
+<li>Kjer so vnesene kode ICDAS, se vrednost izračuna iz njih in je zaklenjena (oznaka s piko): K, kadar ima katera koli ploskev kodo
+kariesa 3 ali več; P, kadar ima zalivko ali prevleko (kode 3–8; koda 7 brez kariesa šteje kot P); sicer Z. Posebne kode: 97, 91 in 93
+(izguba zaradi kariesa) so E, zaostala korenina 06 je K; 98, 90, 92, 99 in 96 se ne štejejo.</li>
+<li>Kjer ICDAS ni vnesen, tapnite zob in izberite <em>Zdrav</em>, <em>Kariozen</em> ali <em>Zalit</em>; izbira skoči na naslednji zob
+(pri kariesu počaka, da označite aktivnost + ali −). Aktivnost lahko označite tudi pri zobu, ki je kariozen po ICDAS.</li>
+<li><em>Manjka zaradi kariesa (E)</em>, <em>Manjka, drug vzrok</em> in <em>Ni izrasel</em> zob označijo kot manjkajoč na vseh zavihkih
+(kode ICDAS 97, 98, 99); ponoven dotik ga vrne. Vsadke, mostovne člene in zaostale korenine spreminjate na karti ICDAS.</li>
+<li><em>Ostali zobje zdravi</em> označi z Z vse prisotne zobe, ki še nimajo vrednosti.</li>
+</ul>
+<p>Na vrhu zavihka izberete način: <em>Polni ICDAS</em> ali <em>Poenostavljeno (KEP)</em>. Pri poenostavljenem je karta ICDAS skrita
+(vneseni podatki ostanejo in se upoštevajo); način se shrani s pregledom. <em>Ponastavi ICDAS</em> izbriše tudi vnose na karti KEP.</p>
+<p><strong>BEWE na zavihku Ohranjenost/anomalije.</strong> Pod ugotovitvami je karta erozivne obrabe. Tapnite zob in ocenite vsako
+ploskev 0–3 (V vestibularno, Ok okluzalno ali incizalno, O oralno); ko so ocenjene vse tri, izbira skoči na naslednji zob. <em>Vse 0</em>
+oceni ves zob z 0, <em>Ostale ploskve 0</em> pa vse še neocenjene ploskve prisotnih zob. Tretji molarji in manjkajoči zobje se ne
+ocenjujejo. Sekstant dobi najvišjo oceno; ko je ocenjen vsak sekstant z zobmi, program izpiše vsoto (0–18) in stopnjo tveganja (2 ali
+manj brez, 3–8 nizko, 9–13 srednje, 14 ali več visoko). Obraba 0–3 na karti zob zgoraj ostane za obrabo kateregakoli vzroka.</p>
+<p>Oboje se izpiše v poročilu (KEP za ICDAS, BEWE za ohranjenostjo zob) in izvozi v stolpcih <code>kep_…</code> in <code>bewe_…</code>;
+ocene BEWE so v eni celici, npr. <code>16:b1o2l0</code> (b vestibularno, o okluzalno, l oralno).</p>
+
 <h3>Okluzija: nove vsebine (od 8. 12. 2026)</h3>
 <p>Zavihek <em>Okluzija</em> ima zdaj šest delov, v tem vrstnem redu:</p>
 <ol>

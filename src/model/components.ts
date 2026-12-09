@@ -20,8 +20,8 @@ export type CompId =
   | "softTissue" | "xerostomia"
   | "vpi" | "gbi"
   | "fillings"
-  | "icdas" | "rootCaries"
-  | "toothFindings" | "patientFindings"
+  | "icdas" | "dmft" | "rootCaries"
+  | "toothFindings" | "patientFindings" | "bewe"
   | "vitality"
   | "probing" | "perioWound" | "perioSummary" | "furcation"
   | "staging" | "cpitn"
@@ -73,9 +73,11 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "gbi", tab: "plaque-bleeding", label: "Krvavitev (GBI)", presence: true },
   { id: "fillings", tab: "fillings", label: "Zalivke" },
   { id: "icdas", tab: "icdas", label: "ICDAS ocena", presence: true, hiddenEffect: "Vzrok izgube zob (vprašanje 5 FDI, stadij) in predlog »neustrezne zalivke« iz kode 7 se ne vnašata." },
+  { id: "dmft", tab: "icdas", label: "KEP (DMFT) in poenostavljen karies", presence: true },
   { id: "rootCaries", tab: "icdas", label: "Koreninski karies" },
   { id: "toothFindings", tab: "preservation", label: "Zobje (fraktura, obraba)" },
   { id: "patientFindings", tab: "preservation", label: "Ugotovitve" },
+  { id: "bewe", tab: "preservation", label: "Erozivna obraba (BEWE)" },
   { id: "vitality", tab: "endo", label: "Vitalnost zob" },
   { id: "probing", tab: "probing", label: "Globine, recesija, BOP, majavost", presence: true, hiddenEffect: "Stadij, CPITN, parodontalni povzetek in vprašanji 7 in 8 FDI nimajo podatkov." },
   { id: "perioWound", tab: "probing", label: "Parodontalna rana" },
@@ -132,7 +134,7 @@ export function checkHidden(hidden: Iterable<CompId>, hiddenTabs: Iterable<TabId
   const ht = new Set(hiddenTabs);
   const off = (c: ComponentDef) => h.has(c.id) || ht.has(c.tab);
   const blocking: string[] = [];
-  if (COMPONENTS.filter((c) => c.presence).every(off)) blocking.push("Vsaj en del, na katerem se označi manjkajoč zob (VPI/GBI, ICDAS, Globine ali 3D), mora ostati prikazan.");
+  if (COMPONENTS.filter((c) => c.presence).every(off)) blocking.push("Vsaj en del, na katerem se označi manjkajoč zob (VPI/GBI, ICDAS, KEP, Globine ali 3D), mora ostati prikazan.");
   for (const t of REQUIRED_TABS) if (ht.has(t)) blocking.push(`Zavihka »${TABS.find((x) => x.id === t)?.label ?? t}« ni mogoče skriti.`);
   const warnings = COMPONENTS.filter((c) => off(c) && c.hiddenEffect).map((c) => `${c.label}: ${c.hiddenEffect}`);
   return { blocking, warnings };

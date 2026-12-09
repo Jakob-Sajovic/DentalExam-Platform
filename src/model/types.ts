@@ -265,6 +265,10 @@ export interface ExaminationSession {
   extraoral?: import("./extraoral").ExtraoralData;
   /** Absent in sessions saved before Okluzija had its own items (P5) */
   occlusion?: import("./occlusion").OcclusionData;
+  /** Absent in sessions saved before the simplified caries / KEP chart existed (P6) */
+  caries?: import("./dmft").CariesSimpleData;
+  /** Absent in sessions saved before BEWE erosive wear was recorded (P6) */
+  bewe?: import("./bewe").BeweData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */

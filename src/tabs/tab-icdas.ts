@@ -1,6 +1,9 @@
 import { summarizeRestorations } from "../model/restorations";
 import { TabController } from "./tab-manager";
 import { syncToothFindings } from "../model/findings";
+import { CARIES_MODE_LABELS, CariesMode, syncToothCaries } from "../model/dmft";
+import { DmftChartPart } from "./tab-dmft";
+import { syncToothBewe } from "../model/bewe";
 import { syncOncologyTooth } from "../model/oncology-plan";
 import { TOOTH_LOSS_CAUSES, TOOTH_LOSS_CAUSE_LABELS, causeAfterCodeChange, codeForCause, getLossCause, isLossCode, setLossCause } from "../model/tooth-loss";
 import { ToothLossCause } from "../model/types";
@@ -26,7 +29,7 @@ import {
   PROBING_ALL_SITES,
 } from "../model/constants";
 import { Dentition, ToothSlot, STORED_TEETH, chartJaws } from "../model/dentition";
-import { sessionDentition } from "../model/session";
+import { sessionDentition, sessionTeeth } from "../model/session";
 import {
   createICDASToothSvg,
   getICDASSurfaceForPosition,
@@ -47,6 +50,9 @@ export class ICDASTabController implements TabController {
   private selectedTooth: FdiToothNumber | null = null;
   /** Dentition the chart was built for; rebuilt when it changes. */
   private builtFor: Dentition | null = null;
+  /** KEP / DMFT chart (P6), hosted here so it follows every ICDAS change */
+  private kep: DmftChartPart | null = null;
+  private kepQueued = false;
 
   constructor(session: SessionState) {
     this.session = session;
@@ -61,7 +67,12 @@ export class ICDASTabController implements TabController {
         <div class="tab-toolbar">
           <button class="btn btn-danger-outline btn-sm" id="icdas-reset-btn">Ponastavi ICDAS</button>
         </div>
+        <div class="kep-mode" role="group" aria-label="Način vnosa kariesa">
+          ${(["full", "simple"] as CariesMode[]).map((m) => `<button type="button" class="fdi-option-btn" data-cmode="${m}">${CARIES_MODE_LABELS[m]}</button>`).join("")}
+        </div>
         <div data-comp="icdas">
+        <p class="form-hint" id="icdas-simple-note" hidden></p>
+        <div id="icdas-full-body">
         <p class="icdas-help-text">
           Kliknite na zob za vnos kod restavracij in kariesa.
           Vsak zob ima 5 površin (M, D, V, O, Ok) z dvema kodama.
@@ -70,6 +81,8 @@ export class ICDASTabController implements TabController {
         <div id="icdas-chart"></div>
         <div id="icdas-detail"></div>
         </div>
+        </div>
+        <section data-comp="dmft" id="icdas-dmft-host"></section>
         <div id="icdas-root-caries-section" data-comp="rootCaries" style="margin-top:24px;">
           <h2>Koreninski karies</h2>
           <p class="icdas-help-text">
@@ -91,6 +104,26 @@ export class ICDASTabController implements TabController {
     this.buildChart("permanent");
     this.buildICDASRootCariesUI("permanent");
     this.wireRootCaries();
+
+    // KEP chart: a tooth it marks missing or present changes the ICDAS chart and root caries too
+    this.kep = new DmftChartPart(this.session, (t) => {
+      this.refreshToothVisual(t);
+      this.refreshICDASRootCariesUI();
+      if (this.selectedTooth === t) this.showDetailForTooth(t);
+    });
+    this.kep.init(panel.querySelector("#icdas-dmft-host") as HTMLElement);
+    panel.querySelector(".kep-mode")!.addEventListener("click", (e) => {
+      const b = (e.target as HTMLElement).closest("[data-cmode]") as HTMLElement | null;
+      if (!b || !this.session.hasSession()) return;
+      const c = this.session.getCaries();
+      const m = b.dataset.cmode as CariesMode;
+      if (c.mode === m) return;
+      c.mode = m;
+      this.session.touch();
+      if (m === "simple") this.closeDetail();
+      this.applyMode();
+      this.kep?.refresh();
+    });
 
     // Event delegation for tooth clicks
     this.chartContainer.addEventListener("click", (e) => this.handleChartClick(e));
@@ -131,6 +164,43 @@ export class ICDASTabController implements TabController {
     }
     this.refreshICDASRootCariesUI();
     this.showFillingsNote();
+    this.applyMode();
+    this.kep?.onActivate();
+  }
+
+  /**
+   * Full ICDAS or simplified (KEP) entry, kept per exam. Simplified folds the
+   * ICDAS chart away (its data stay and still feed the KEP chart). The inner
+   * body is hidden, not the component, so a profile's hiding stays separate.
+   */
+  private applyMode(): void {
+    if (!this.panel || !this.session.hasSession()) return;
+    const s = this.session.getSession();
+    const simple = s.caries?.mode === "simple";
+    this.panel.querySelectorAll<HTMLButtonElement>("[data-cmode]").forEach((b) => {
+      const on = (b.dataset.cmode === "simple") === simple;
+      b.classList.toggle("selected", on);
+      b.setAttribute("aria-pressed", String(on));
+    });
+    (this.panel.querySelector("#icdas-full-body") as HTMLElement).hidden = simple;
+    const note = this.panel.querySelector("#icdas-simple-note") as HTMLElement;
+    const coded = sessionTeeth(s).filter((t) => {
+      const td = s.icdas[t];
+      return td.status === "special" ? !!td.specialCode : Object.values(td.surfaces).some((x) => x.restoration !== null || x.caries !== null);
+    }).length;
+    note.hidden = !simple;
+    note.textContent = `Poenostavljen vnos: polni ICDAS je skrit${coded ? ` (vneseni podatki za ${coded} zob ostanejo in se upoštevajo v KEP)` : ""}. Za kode po ploskvah izberite »${CARIES_MODE_LABELS.full}«.`;
+  }
+
+  /** Refresh the KEP chart once after a burst of ICDAS changes. */
+  private queueKep(): void {
+    if (this.kepQueued) return;
+    this.kepQueued = true;
+    // A resolved promise rather than queueMicrotask, which older Office webviews lack
+    void Promise.resolve().then(() => {
+      this.kepQueued = false;
+      this.kep?.refresh();
+    });
   }
 
   /** Restoration codes entered on Zalivke are the same data: say so, so they are not re-entered. */
@@ -506,6 +576,10 @@ export class ICDASTabController implements TabController {
 
     // Causes of tooth loss belong to the special codes
     this.session.getSession().toothLossCause = {};
+    // KEP entries and caries activity on this tab go too; the mode stays
+    const caries = this.session.getCaries();
+    caries.teeth = {};
+    caries.activity = {};
 
     // Reset ICDAS root caries
     const icRC = this.session.getICDASRootCaries();
@@ -672,6 +746,8 @@ export class ICDASTabController implements TabController {
     setLossCause(s, tooth, causeAfterCodeChange(td.specialCode, getLossCause(s, tooth)));
     // Klinični izvid: a pontic keeps only "inadequate prosthetics"
     syncToothFindings(s, tooth);
+    syncToothCaries(s, tooth);
+    syncToothBewe(s, tooth);
     syncOncologyTooth(s, tooth);
 
     this.refreshToothVisual(tooth);
@@ -693,6 +769,7 @@ export class ICDASTabController implements TabController {
     const toothData = this.session.getIcdas()[tooth];
     const implant = isImplantTooth(toothData);
     const greyedOut = toothData.status === "special" && !implant;
+    this.queueKep();
 
     // Toggle special / implant state on cell
     cell.classList.toggle("icdas-special", greyedOut);

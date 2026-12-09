@@ -86,6 +86,8 @@ import { computePerioWound } from "../model/perio-wound";
 import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summary";
 import { computeCpitn, CpitnResult, CPITN_SEXTANTS } from "../model/cpitn";
 import { SHOW_ALL, ShowComp } from "../model/components";
+import { DMFT_D_THRESHOLD, KEP_ACTIVITY_LABELS, KepTotals, kepActivityTeeth, kepChartOrder, kepTooth, kepTotals } from "../model/dmft";
+import { BEWE_RISK_LABELS, BEWE_SEXTANT_LABELS, BEWE_SURFACES, BEWE_SURFACE_SHORT, BeweTooth, beweResult, normalizeBewe } from "../model/bewe";
 import {
   SCAN_KINDS,
   SCAN_KIND_LABELS,
@@ -537,6 +539,67 @@ export function buildPreservationSection(s: ExaminationSession, show: ShowComp =
     ${toothLines}
     ${rows.length ? `<table><tbody>${rows.join("")}</tbody></table>` : ""}
   </section>`;
+}
+
+/** KEP / DMFT (P6): totals for permanent and primary teeth, the K / E / P teeth, activity, and where the values came from. */
+export function buildDmftSection(s: ExaminationSession, _show: ShowComp = SHOW_ALL): string {
+  const perm = kepTotals(s, false), prim = kepTotals(s, true);
+  if (!perm && !prim) return "";
+  const act = kepActivityTeeth(s);
+  const actOf = new Map<number, string>();
+  for (const a of ["active", "inactive"] as const) for (const t of act[a]) actOf.set(t, KEP_ACTIVITY_LABELS[a]);
+  const withAct = (ts: number[]) => (ts.length ? `<strong>${ts.length}</strong> (${ts.map((t) => (actOf.has(t) ? `${t} ${actOf.get(t)}` : String(t))).join(", ")})` : "0");
+  const rows: string[] = [];
+  const block = (name: string, x: KepTotals, l: [string, string, string]) => {
+    rows.push(row2(name, `<strong>${x.dmft}</strong> (${l[0]} ${x.d}, ${l[1]} ${x.m}, ${l[2]} ${x.f}); ocenjenih zob ${x.assessed}`));
+    if (x.d) rows.push(row2(`${l[0]} — kariozni`, withAct(x.teeth.D)));
+    if (x.m) rows.push(row2(`${l[1]} — manjkajoči zaradi kariesa`, teethList(x.teeth.M)));
+    if (x.f) rows.push(row2(`${l[2]} — zaliti`, teethList(x.teeth.F)));
+  };
+  if (perm) block("KEP (stalni zobje)", perm, ["K", "E", "P"]);
+  if (prim) block("kep (mlečni zobje)", prim, ["k", "e", "p"]);
+  const order = kepChartOrder(s);
+  const fromIcdas = order.filter((t) => kepTooth(s, t).from === "icdas").length;
+  const fromSimple = order.filter((t) => kepTooth(s, t).from === "simple").length;
+  const src = [fromIcdas ? `iz ICDAS ${fromIcdas} zob (K = koda kariesa ${DMFT_D_THRESHOLD} ali več)` : "", fromSimple ? `poenostavljen vnos ${fromSimple} zob` : ""].filter(Boolean).join("; ");
+  if (src) rows.push(row2("Vir", src));
+  return `
+  <section class="section">
+    <h2>KEP (DMFT)</h2>
+    <table><tbody>${rows.join("")}</tbody></table>
+  </section>`;
+}
+
+/** BEWE (P6): sextant scores, the sum with its risk level, and the scored teeth. */
+export function buildBeweSection(s: ExaminationSession, _show: ShowComp = SHOW_ALL): string {
+  const d = normalizeBewe(s.bewe);
+  const r = beweResult({ ...s, bewe: d });
+  if (!r) return "";
+  const sx = BEWE_SEXTANT_LABELS.map((l, i) => `${l}: ${r.sextants[i] ?? (r.withTeeth[i] ? "ni ocene" : "brez zob")}`).join(" · ");
+  const teeth = Object.keys(d.teeth).map(Number).filter((t) => {
+    const x = d.teeth[t as keyof typeof d.teeth] as BeweTooth;
+    return BEWE_SURFACES.some((sf) => (x[sf] ?? 0) > 0);
+  });
+  const toothText = (t: number) => {
+    const x = d.teeth[t as keyof typeof d.teeth] as BeweTooth;
+    return `${t} ${BEWE_SURFACES.filter((sf) => x[sf] !== undefined).map((sf) => `${BEWE_SURFACE_SHORT[sf]} ${x[sf]}`).join(", ")}`;
+  };
+  const rows = [
+    row2("Sekstanti", sx),
+    row2("Vsota", r.sum !== null ? `<strong>${r.sum}</strong> (0–18) — ${BEWE_RISK_LABELS[r.risk!]}` : "ni ocenjen vsak sekstant z zobmi"),
+    row2("Zobje z obrabo", teeth.length ? kepOrder(s, teeth).map(toothText).join("; ") : "ni zob z oceno nad 0"),
+  ];
+  return `
+  <section class="section">
+    <h2>Erozivna obraba (BEWE)</h2>
+    <table><tbody>${rows.join("")}</tbody></table>
+  </section>`;
+}
+
+/** Teeth in the chart's reading order. */
+function kepOrder(s: ExaminationSession, ts: number[]): number[] {
+  const set = new Set(ts);
+  return kepChartOrder(s).filter((t) => set.has(t));
 }
 
 /** Okluzija (P5): rows in the tab's order; the single Angle class and bite of slice 10 print while the new entries are empty. */
