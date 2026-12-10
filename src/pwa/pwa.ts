@@ -12,6 +12,7 @@ import { ICDASTabController } from "../tabs/tab-icdas";
 import { FillingsTabController } from "../tabs/tab-fillings";
 import { ProbingTabController } from "../tabs/tab-probing";
 import { makePerioDxTab } from "../tabs/tab-perio-dx";
+import { makeProsthoTab } from "../tabs/tab-prostho";
 import { CompositeTabController } from "../tabs/tab-composite";
 import { DentalHistoryTabController } from "../tabs/tab-dental-history";
 import { ExtraoralTabController } from "../tabs/tab-extraoral";
@@ -80,7 +81,7 @@ function initApp(): void {
   tabManager.registerController("endo", new EndoTabController(session));
   tabManager.registerController("probing", new ProbingTabController(session));
   tabManager.registerController("perio-dx", makePerioDxTab(session));
-  tabManager.registerController("prostho", new FindingsTabController(session, "prostho"));
+  tabManager.registerController("prostho", makeProsthoTab(session));
   tabManager.registerController("occlusion", new OcclusionTabController(session));
   tabManager.registerController("oncology", new OncologyTabController(session));
   wireOncologyTab(tabManager, session);

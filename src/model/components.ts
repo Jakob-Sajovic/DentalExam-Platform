@@ -25,7 +25,7 @@ export type CompId =
   | "vitality" | "endoKep"
   | "probing" | "perioWound" | "perioSummary" | "furcation"
   | "boneLoss" | "staging" | "cpitn" | "prognosis"
-  | "prosthetics"
+  | "kennedy" | "prosthetics" | "dentures" | "ridge" | "freeway"
   | "occlusion" | "occlusionSpace" | "occlusionTeeth" | "hb" | "dentalAge" | "orthoDiagnosis"
   | "oncology"
   | "radiographs" | "ceph" | "photos" | "scans3d"
@@ -88,7 +88,11 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "staging", tab: "perio-dx", label: "Stadij in stopnja parodontitisa" },
   { id: "cpitn", tab: "perio-dx", label: "CPITN" },
   { id: "prognosis", tab: "perio-dx", label: "Prognoza po zobeh" },
+  { id: "kennedy", tab: "prostho", label: "Kennedyjev razred" },
   { id: "prosthetics", tab: "prostho", label: "Neustrezna protetika po zobeh" },
+  { id: "dentures", tab: "prostho", label: "Obstoječe proteze" },
+  { id: "ridge", tab: "prostho", label: "Brezzobi greben" },
+  { id: "freeway", tab: "prostho", label: "Interokluzalni prostor" },
   { id: "occlusion", tab: "occlusion", label: "Medčeljustni odnosi (Angle, stopnica, previs, središčnica, vodenje)" },
   { id: "occlusionSpace", tab: "occlusion", label: "Prostor, menjava zob in oblika lokov" },
   { id: "occlusionTeeth", tab: "occlusion", label: "Odnosi po zobeh (križni griz, sagitalno, transverzalno, odprt griz)" },

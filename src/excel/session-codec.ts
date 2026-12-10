@@ -37,6 +37,7 @@ import { OCCLUSION_COLUMNS, occlusionRow, occlusionFromRow } from "../model/occl
 import { DMFT_COLUMNS, dmftRow, dmftFromRow } from "../model/dmft";
 import { BEWE_COLUMNS, beweRow, beweFromRow } from "../model/bewe";
 import { ENDO_COLUMNS, endoRow, endoFromRow } from "../model/endo";
+import { PROSTHO_COLUMNS, prosthoRow, prosthoFromRow } from "../model/prostho";
 import { PERIO_DX_COLUMNS, perioDxRow, perioDxFromRow } from "../model/perio-dx";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
@@ -145,6 +146,8 @@ export function getColumnHeaders(): string[] {
   // BEWE erosive wear (P6): scores per surface as "16:b1o0l2" (read back), then sextants, sum, risk (never read back)
   h.push(...BEWE_COLUMNS);
   h.push(...ENDO_COLUMNS);
+  // Protetika (P9): Kennedy override, dentures, ridge, freeway space (read back), then the Kennedy class (never read back)
+  h.push(...PROSTHO_COLUMNS);
   // Onkologija (head and neck): entered (read back), then computed (never read back)
   h.push(...ONCOLOGY_COLUMNS);
   h.push(...ONC_PLAN_COLUMNS);
@@ -292,6 +295,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...dmftRow(s));
   row.push(...beweRow(s));
   row.push(...endoRow(s));
+  row.push(...prosthoRow(s));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
@@ -818,6 +822,7 @@ export function rowToSession(
     caries: dmftFromRow(str),
     bewe: beweFromRow(str),
     endo: endoFromRow(str),
+    prostho: prosthoFromRow(str, num),
     oncology: oncologyFromRow(col, STORED_TEETH),
     ceph: cephFromRow(col),
     photos: photosFromRow(col),

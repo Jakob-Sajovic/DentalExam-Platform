@@ -273,6 +273,8 @@ export interface ExaminationSession {
   endo?: import("./endo").EndoData;
   /** Absent in sessions saved before suppuration, per-tooth bone loss and prognosis (P8) */
   perioDx?: import("./perio-dx").PerioDxData;
+  /** Absent in sessions saved before Kennedy, dentures, ridge and freeway space were recorded (P9) */
+  prostho?: import("./prostho").ProsthoData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */

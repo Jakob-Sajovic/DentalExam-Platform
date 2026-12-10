@@ -543,6 +543,27 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>Protetika: Kennedyjev razred, proteze, brezzobi greben (od 10. 12. 2026)</h3>
+<p>Zavihek <em>Protetika</em> ima zdaj pet delov, po vrsti:</p>
+<ol>
+<li><strong>Kennedyjev razred</strong> za zgornjo in spodnjo čeljust se izračuna iz zobne karte: upošteva zobe, ki so označeni kot
+manjkajoči na zavihkih ICDAS, Plak in krvavitev ali Parodontalni status. Manjkajoči tretji molarji se ne upoštevajo, prisotni se
+(lahko so nosilci). Vsadki in mostovni členi štejejo kot zobje. Pod razredom so vrzeli (npr. »vrzeli 44, 35–37«). Če se izračun ne
+ujema s kliničnim stanjem, izberite <em>popravek</em> (I, II, III, IV, Brezzoba ali Ni vrzeli, pri I–III še število modifikacij);
+ponovni dotik izbranega popravka ga izbriše. Izračun je samo pri stalnem zobovju.</li>
+<li><strong>Neustrezna protetika</strong> po zobeh kot doslej.</li>
+<li><strong>Obstoječe proteze</strong> za vsako čeljust: vrsta (brez proteze, totalna, totalna na vsadkih, delna z ulito kovinsko
+bazo, delna akrilatna, drugo), starost v letih, retencija in higiena proteze. Če se vrsta proteze ne ujema z zobno karto (npr.
+totalna proteza, na karti pa so zobje), se pokaže opozorilo; vnosa ne prepreči.</li>
+<li><strong>Brezzobi greben</strong> za čeljust z vrzeljo ali s protezo: sluznica, oblika, podvisi (kje) in resorpcija.</li>
+<li><strong>Interokluzalni prostor</strong> v mirovnem položaju spodnje čeljusti, v mm.</li>
+</ol>
+<p>V poročilu so vsi deli v enem razdelku <em>Protetika</em>; vrstici s Kennedyjevim razredom se izpišeta, če ima vsaj ena čeljust
+vrzel ali popravek. Izvoz: stolpci <code>prost_…</code>, npr. <code>prost_kennedy_lower_override</code> = <code>II/1</code>,
+izračun v <code>prost_kennedy_lower_computed</code>, veljavni razred in število modifikacij v <code>prost_kennedy_lower_class</code>
+in <code>prost_kennedy_lower_mod</code>, vir (<code>computed</code> ali <code>override</code>) v
+<code>prost_kennedy_lower_source</code>.</p>
+
 <h3>Parodont: supuracija, izguba kosti po zobeh in prognoza (od 10. 12. 2026)</h3>
 <p><strong>Supuracija ob sondiranju</strong> na zavihku <em>Parodontalni status</em>: v okencu zoba je pri vsakem od šestih mest
 poleg <em>Krvavitev</em> še <em>Supuracija</em> (na zaslonu je strokovni izraz, ker zaslon lahko vidi tudi pacient). Številka zoba s supuracijo dobi oranžno piko, pod karto je vrstica s številom mest in zobmi

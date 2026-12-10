@@ -266,7 +266,7 @@ export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
     part("cpitn", buildCpitnSection),
     part("prognosis", buildPrognosisSection),
   ],
-  prostho: [part("prosthetics", buildProsthoSection)],
+  prostho: [part(["kennedy", "prosthetics", "dentures", "ridge", "freeway"], buildProsthoSection)],
   occlusion: [part(["occlusion", "occlusionSpace", "occlusionTeeth", "hb", "dentalAge", "orthoDiagnosis"], buildOcclusionSection)],
   oncology: [part("oncology", buildOncologySection)],
   radiographs: [part("radiographs", buildRadiographSection)],

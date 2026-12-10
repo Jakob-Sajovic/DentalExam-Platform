@@ -37,7 +37,8 @@ const dec = (v: number) => String(v).replace(".", ",").replace(/^-/, "−");
  * three tabs on 2026-12-02 and regrouped in P2 (plan §2):
  * - "preservation" (Ohranjenost/anomalije): tooth chart for fracture and wear,
  *   and the per-patient findings;
- * - "prostho" (Protetika): tooth chart for inadequate prosthetic work;
+ * - "prostho" (Protetika): tooth chart for inadequate prosthetic work, between
+ *   the Kennedy class and the dentures of tab-prostho.ts (P9);
  * - "extraoral" (Ekstraoralni pregled): trismus;
  * - "mucosa" (Ustna sluznica): soft-tissue pathology and xerostomia.
  * Endodontija has its own record and controller since P7 (tab-endo.ts).
@@ -102,10 +103,9 @@ export class FindingsTabController implements TabController {
         ${PART_FLAGS.preservation!.filter((f) => f !== "inadequateFillings").map(yn).join("")}
         </section>`,
       prostho: `
-        <h2>Protetika</h2>
         <section data-comp="prosthetics">
-        <h3 class="anam-heading find-first-heading">Neustrezna protetika</h3>
-        <p class="icdas-help-text">Tapnite zob in označite neustrezno protetiko (oznaka P). Velja tudi za vsadek in mostovni člen (manjkajoči zob). Kennedyjev razred in proteze pridejo v naslednji različici.</p>
+        <h3 class="anam-heading">Neustrezna protetika</h3>
+        <p class="icdas-help-text">Tapnite zob in označite neustrezno protetiko (oznaka P). Velja tudi za vsadek in mostovni člen (manjkajoči zob).</p>
         <div id="${pfx}-chart"></div>
         <div id="${pfx}-detail"></div>
         <div id="${pfx}-summary" class="perio-summary-box"></div>

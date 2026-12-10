@@ -2263,3 +2263,16 @@ tr.furc-disabled {
 .prog-criteria summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: #0078d4; }
 .prog-criteria ol { margin: 4px 0; padding-left: 20px; }
 .prog-criteria li { margin-bottom: 4px; }
+
+/* ── Protetika: Kennedy, dentures, ridge, freeway space (P9) ── */
+.pr-jaw { padding: 6px 0 8px; border-bottom: 1px solid #f3f2f1; }
+.pr-jaw:last-of-type { border-bottom: none; }
+.pr-jaw-name { font-weight: 600; font-size: 13px; }
+.pr-k-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+.pr-k-value { font-size: 18px; color: #0078d4; }
+.pr-k-info { margin: 2px 0 4px; }
+.anam-chips.pr-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.anam-chips.pr-grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.anam-chips.pr-grid6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.pr-grid2 .fdi-option-btn, .pr-grid3 .fdi-option-btn { line-height: 1.2; padding: 2px 4px; }
+.pr-grid6 .fdi-option-btn { padding: 0; }

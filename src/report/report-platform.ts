@@ -14,6 +14,7 @@ import {
 import { CODS_BAND_LABELS, CODS_SIGNS, TRISMUS_BAND_LABELS, codsBand, codsScore, trismusResult, xiAnswered, xiTotal } from "../model/oral-function";
 import { RIDGE_LABELS, STAGING_FLAGS, STAGING_FLAG_LABELS, boneLossForStaging, normalizeStaging, stagingText, suggestStaging } from "../model/staging";
 import { PROGNOSES, PROGNOSIS_LABELS, boneToothText, getBoneTooth, sitesText, summarizePerioDx, suppText } from "../model/perio-dx";
+import { JAWS, JAW_SHORT, dentureText, effectiveKennedy, kennedyText, normalizeProstho, ridgeText } from "../model/prostho";
 import {
   MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
@@ -762,13 +763,45 @@ export function buildEndoKepSection(s: ExaminationSession, show: ShowComp = SHOW
 }
 
 /** Protetika: inadequate prosthetic work per tooth (moved from Ohranjenost in P2). */
-export function buildProsthoSection(s: ExaminationSession): string {
-  const x = summarizeFindings(s);
-  if (!x.inadequateProsthetic.length) return "";
+/** Protetika: Kennedy class, inadequate prosthetics, dentures, ridge, freeway space (P9). */
+export function buildProsthoSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+  const d = normalizeProstho(s.prostho);
+  const rows: string[] = [];
+  const notes: string[] = [];
+  if (show("kennedy")) {
+    const eff = JAWS.map((j) => effectiveKennedy(s, j));
+    // Two jaws without a gap (computed) say nothing worth printing
+    if (eff.some((e) => e.kennedy && (e.source === "override" || e.kennedy.cls !== "none"))) {
+      JAWS.forEach((j) => {
+        const t = kennedyText(s, j);
+        if (t) rows.push(row2(`Kennedyjev razred, ${JAW_SHORT[j]}`, esc(t)));
+      });
+      if (eff.some((e) => e.computed)) notes.push("Kennedyjev razred je izračunan iz zobne karte po Applegatovih pravilih: manjkajoči tretji molarji se ne upoštevajo, vsadki in mostovni členi štejejo kot zobje.");
+    }
+  }
+  if (show("prosthetics")) {
+    const x = summarizeFindings(s);
+    if (x.inadequateProsthetic.length) rows.push(row2("Neustrezna protetika", teethList(x.inadequateProsthetic)));
+  }
+  if (show("dentures")) {
+    for (const j of JAWS) {
+      const t = dentureText(d.denture[j]);
+      if (t) rows.push(row2(`Proteza, ${JAW_SHORT[j]}`, esc(t)));
+    }
+  }
+  if (show("ridge")) {
+    for (const j of JAWS) {
+      const t = ridgeText(d.ridge[j]);
+      if (t) rows.push(row2(`Brezzobi greben, ${JAW_SHORT[j]}`, esc(t)));
+    }
+  }
+  if (show("freeway") && d.freewayMm !== null) rows.push(row2("Interokluzalni prostor v mirovnem položaju", `${String(d.freewayMm).replace(".", ",")} mm`));
+  if (!rows.length) return "";
   return `
   <section class="section">
     <h2>Protetika</h2>
-    <p class="score">Neustrezna protetika: ${teethList(x.inadequateProsthetic)}</p>
+    <table><tbody>${rows.join("")}</tbody></table>
+    ${notes.map((n) => `<p class="report-note">${n}</p>`).join("")}
   </section>`;
 }
 
