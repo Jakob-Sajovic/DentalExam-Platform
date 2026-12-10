@@ -24,6 +24,7 @@ import { MobilityGrade } from "../model/types";
 import { REC_MIN, REC_MAX, calAt, cleanRecession, getRecession, setRecession } from "../model/recession";
 import { Dentition, ToothSlot, ChartJaw, chartJaws } from "../model/dentition";
 import { sessionDentition } from "../model/session";
+import { clearSuppuration, getSuppuration, setSuppuration, sitesText, summarizePerioDx, suppText } from "../model/perio-dx";
 
 function getDepthColor(avg: number): string {
   for (const tier of PROBING_DEPTH_COLORS) {
@@ -64,6 +65,7 @@ export class ProbingTabController implements TabController {
           Barvne vrednosti: zelena &#8804;3, rumena 4, oranžna 5, rdeča &#8805;6 mm.
           Pod globino vpišite recesijo (od CEJ do roba dlesni: pozitivna = rob dlesni apikalno od CEJ,
           negativna = rob koronarno od CEJ, od &minus;5 do +15 mm); CAL = globina + recesija se izračuna sam.
+          Pri vsakem mestu označite krvavitev in supuracijo (izcedek ob sondiranju).
         </p>
         <div id="probing-chart"></div>
         <div id="probing-detail"></div>
@@ -322,6 +324,7 @@ export class ProbingTabController implements TabController {
     if (!this.panel || !this.session.hasSession()) return;
     const data = this.session.getProbing();
     const icdas = this.session.getIcdas();
+    const s = this.session.getSession();
 
     const nums = this.panel.querySelectorAll(".probing-tooth-num") as NodeListOf<HTMLElement>;
     nums.forEach(el => {
@@ -332,6 +335,7 @@ export class ProbingTabController implements TabController {
         el.classList.toggle("missing", !td.present && !implant);
         el.classList.toggle("implant", implant);
         el.classList.toggle("selected", t === this.selectedTooth);
+        el.classList.toggle("supp", getSuppuration(s, t).length > 0);
       }
     });
   }
@@ -390,6 +394,7 @@ export class ProbingTabController implements TabController {
         const val = td[site];
         const displayVal = val !== null ? String(val) : "";
         const bopChecked = bopTooth[site] ? "checked" : "";
+        const suppChecked = getSuppuration(s, tooth).includes(site) ? "checked" : "";
         const rec = getRecession(s, tooth, site);
         // No inputmode: the decimal keypad on iOS has no minus sign
         html += `
@@ -408,6 +413,10 @@ export class ProbingTabController implements TabController {
             <label class="bop-check-label">
               <input type="checkbox" class="bop-checkbox" data-site="${site}" ${bopChecked} ${!td.present ? "disabled" : ""}>
               <span class="bop-check-text">Krvavitev</span>
+            </label>
+            <label class="bop-check-label supp-check-label">
+              <input type="checkbox" class="supp-checkbox" data-site="${site}" ${suppChecked} ${!td.present ? "disabled" : ""}>
+              <span class="bop-check-text">Supuracija</span>
             </label>
           </div>`;
       }
@@ -516,6 +525,16 @@ export class ProbingTabController implements TabController {
       });
     });
 
+    // Suppuration checkboxes (perio-dx.ts)
+    this.detailContainer.querySelectorAll<HTMLInputElement>(".supp-checkbox").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        setSuppuration(s, tooth, cb.dataset.site as ProbingSite, cb.checked);
+        this.session.touch();
+        this.refreshToothNumStyles();
+        this.refreshBOPSummary();
+      });
+    });
+
     // Mobility buttons
     this.detailContainer.querySelectorAll(".mobility-btn").forEach((b) => {
       b.addEventListener("click", () => {
@@ -557,6 +576,7 @@ export class ProbingTabController implements TabController {
     session.calculus = makeDefaultCalculus();
     session.recession = {};
     session.mobility = {};
+    clearSuppuration(session);
     this.session.touch();
     this.closeDetail();
     this.refreshAllCharts();
@@ -573,8 +593,10 @@ export class ProbingTabController implements TabController {
     if (!s.bop || !s.probing) return;
 
     const bop = computeBopStats(s);
+    const px = summarizePerioDx(s);
     this.bopSummaryEl.innerHTML = `
       <strong>Krvavitev ob sondiranju (BOP, FMBS):</strong> ${bop.pct.toFixed(1).replace(".", ",")} % (${bop.bleedingSites} od ${bop.totalSites} mest)
+      ${px.suppSites ? `<div class="supp-summary"><strong>Supuracija:</strong> ${sitesText(px.suppSites)} na ${px.suppTeeth.length} zob${px.suppTeeth.length === 1 ? "u" : "eh"} · ${suppText(s, px.suppTeeth)}</div>` : ""}
     `;
     this.refreshWound();
     this.refreshPerioSummary();

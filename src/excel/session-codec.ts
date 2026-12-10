@@ -37,6 +37,7 @@ import { OCCLUSION_COLUMNS, occlusionRow, occlusionFromRow } from "../model/occl
 import { DMFT_COLUMNS, dmftRow, dmftFromRow } from "../model/dmft";
 import { BEWE_COLUMNS, beweRow, beweFromRow } from "../model/bewe";
 import { ENDO_COLUMNS, endoRow, endoFromRow } from "../model/endo";
+import { PERIO_DX_COLUMNS, perioDxRow, perioDxFromRow } from "../model/perio-dx";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
 import { ONC_PLAN_COLUMNS, oncPlanRow, oncToothColumns, oncToothCells } from "../model/oncology-plan";
@@ -133,6 +134,8 @@ export function getColumnHeaders(): string[] {
   h.push(...TOOTH_LOSS_COLUMNS);
   // Staging: clinician inputs and final choice (read back), then the suggestion (never read back)
   h.push(...STAGING_COLUMNS);
+  // P8: suppuration per site, bone loss per tooth (M / D), prognosis 1–4 (read back), then counts (never read back)
+  h.push(...PERIO_DX_COLUMNS);
   // Klinični izvid, per patient: entered (read back), then computed (never read back)
   h.push(...FINDINGS_COLUMNS);
   // Okluzija (P5): entered (read back; grids as "position:value"), then computed (never read back)
@@ -283,6 +286,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...perioSummaryRow(s));
   row.push(...toothLossRow(s));
   row.push(...stagingRow(s));
+  row.push(...perioDxRow(s));
   row.push(...findingsRow(s));
   row.push(...occlusionRow(s));
   row.push(...dmftRow(s));
@@ -808,6 +812,7 @@ export function rowToSession(
     dentalHistory: dentalHistoryFromRow(str, num),
     extraoral: extraoralFromRow(str, num),
     staging: stagingFromRow(str, num),
+    perioDx: perioDxFromRow(str),
     findings: findingsFromRow(str, num, STORED_TEETH),
     occlusion: occlusionFromRow(str, num),
     caries: dmftFromRow(str),

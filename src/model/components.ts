@@ -24,7 +24,7 @@ export type CompId =
   | "toothFindings" | "patientFindings" | "bewe"
   | "vitality" | "endoKep"
   | "probing" | "perioWound" | "perioSummary" | "furcation"
-  | "staging" | "cpitn"
+  | "boneLoss" | "staging" | "cpitn" | "prognosis"
   | "prosthetics"
   | "occlusion" | "occlusionSpace" | "occlusionTeeth" | "hb" | "dentalAge" | "orthoDiagnosis"
   | "oncology"
@@ -80,12 +80,14 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "bewe", tab: "preservation", label: "Erozivna obraba (BEWE)" },
   { id: "vitality", tab: "endo", label: "Endodontski izvid po zobeh (vitalnost, testi, PAI, diagnoza)" },
   { id: "endoKep", tab: "endo", label: "KEP (povzetek z zavihka ICDAS)" },
-  { id: "probing", tab: "probing", label: "Globine, recesija, BOP, majavost", presence: true, hiddenEffect: "Stadij, CPITN, parodontalni povzetek in vprašanji 7 in 8 FDI nimajo podatkov." },
+  { id: "probing", tab: "probing", label: "Globine, recesija, BOP, supuracija, majavost", presence: true, hiddenEffect: "Stadij, CPITN, parodontalni povzetek in vprašanji 7 in 8 FDI nimajo podatkov." },
   { id: "perioWound", tab: "probing", label: "Parodontalna rana" },
   { id: "perioSummary", tab: "probing", label: "Parodontalni povzetek" },
   { id: "furcation", tab: "probing", label: "Prizadetost razcepišč", hiddenEffect: "Predlog stadija ne upošteva razcepišč." },
+  { id: "boneLoss", tab: "perio-dx", label: "RTG izguba kosti po zobeh", hiddenEffect: "Stadij in stopnja dobita izgubo kosti le iz prejšnjega enotnega vnosa (če obstaja)." },
   { id: "staging", tab: "perio-dx", label: "Stadij in stopnja parodontitisa" },
   { id: "cpitn", tab: "perio-dx", label: "CPITN" },
+  { id: "prognosis", tab: "perio-dx", label: "Prognoza po zobeh" },
   { id: "prosthetics", tab: "prostho", label: "Neustrezna protetika po zobeh" },
   { id: "occlusion", tab: "occlusion", label: "Medčeljustni odnosi (Angle, stopnica, previs, središčnica, vodenje)" },
   { id: "occlusionSpace", tab: "occlusion", label: "Prostor, menjava zob in oblika lokov" },

@@ -416,7 +416,7 @@ ko izberete drugače; poročilo izpiše oboje.</p>
 <ul>
 <li><strong>Stadij</strong> določa največji <strong>interdentalni CAL</strong> (mezialna in distalna mesta, globina + recesija):
 1–2 mm I, 3–4 mm II, &#8805; 5 mm III. Če recesij ni, se uporabi <strong>RTG izguba kosti</strong> na najslabšem mestu
-(&lt; 15 % I, 15–33 % II, &gt; 33 % III). Stadij se zviša: zaradi parodontitisa izgubljeni zobje (vzrok na zavihku ICDAS)
+(&lt; 15 % I, 15–33 % II, &gt; 33 % III; od 10. 12. 2026 najslabši zob s karte izgube kosti po zobeh). Stadij se zviša: zaradi parodontitisa izgubljeni zobje (vzrok na zavihku ICDAS)
 1–4 &rarr; vsaj III, 5 ali več &rarr; IV; največja globina 5 mm &rarr; vsaj II, 6 mm ali več, vertikalna izguba kosti &#8805; 3 mm,
 razcepišče razreda II/III ali zmeren defekt grebena &rarr; vsaj III; pri stadiju III ga na IV dvignejo majavost &#8805; 2,
 kolaps griza, migracija zob, manj kot 10 nasprotnih parov zob (izračuna se iz kartona), hud defekt grebena ali žvečna disfunkcija.</li>
@@ -542,6 +542,33 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 </ol>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
+
+<h3>Parodont: supuracija, izguba kosti po zobeh in prognoza (od 10. 12. 2026)</h3>
+<p><strong>Supuracija ob sondiranju</strong> na zavihku <em>Parodontalni status</em>: v okencu zoba je pri vsakem od šestih mest
+poleg <em>Krvavitev</em> še <em>Supuracija</em> (na zaslonu je strokovni izraz, ker zaslon lahko vidi tudi pacient). Številka zoba s supuracijo dobi oranžno piko, pod karto je vrstica s številom mest in zobmi
+(npr. »16 (MB, DL)«). Gumb <em>Ponastavi globine</em> izbriše tudi supuracijo.</p>
+<p>Zavihek <em>Parodontalna diagnoza</em> ima zdaj štiri dele, po vrsti:</p>
+<ol>
+<li><strong>RTG izguba kosti po zobeh.</strong> Tapnite zob in za <em>mezialno</em> in <em>distalno</em> izberite delež dolžine korenine
+(0, ¼, ⅓, ½, ⅔, ¾) ali vpišite odstotek, ter vrsto: <em>H</em> horizontalna, <em>V</em> vertikalna. Ponovni dotik izbriše. Na zobu je
+največja izguba (barva: do 15 %, 15–33 %, nad 33 %) in V. Vpisujejo se prisotni stalni zobje.</li>
+<li><strong>Stadij in stopnja.</strong> Polji »RTG izguba kosti (%)« in »Zob z največjo izgubo kosti« sta odstranjeni: stadij in stopnja
+vzameta <strong>najslabši zob</strong> iz karte zgoraj. Pregled, v katerem je bila izguba kosti vpisana prej kot ena vrednost, jo
+pokaže kot <em>prejšnji vnos</em> in jo uporablja, dokler ne vpišete izgube kosti po zobeh. CAL ima še vedno prednost pred RTG izgubo
+kosti. Če je na RTG označena vertikalna izguba, je pri »Vertikalna izguba kosti ≥ 3 mm« gumb <em>Da</em> črtkan: odgovorite sami,
+ali je izguba 3 mm ali več.</li>
+<li><strong>CPITN</strong> kot doslej.</li>
+<li><strong>Prognoza po zobeh.</strong> Tapnite zob in izberite 1 dobra, 2 ugodna, 3 slaba ali 4 brezupna (merila protokola
+Parodontologija so pod <em>Merila</em>). Nad karto so splošni dejavniki (starost, kajenje, sladkorna bolezen, bruksizem), v okencu
+zoba lokalni: globina, CAL, krvavitev, supuracija, majavost, razcepišče, izguba kosti, neustrezna zalivka (ICDAS 7), karies, previsni rob,
+neustrezna protetika, koreninsko polnjen zob, PAI. Oranžni dejavniki govorijo za slabšo prognozo. <strong>Prognoze program ne
+nastavi sam.</strong> Tu označite tudi <em>Previsni rob zalivke ali prevleke</em>.</li>
+</ol>
+<p>Manjkajoči zobje, vsadki in mostovni členi se ne vpisujejo; zob, ki postane manjkajoč, izgubi vnose. V poročilu so izguba kosti
+pred stadijem, prognoza po CPITN in supuracija za BOP. Izvoz: stolpci <code>pdx_…</code>, ena celica na podatek, npr.
+<code>pdx_supp</code> = <code>16:mb+dl</code>, <code>pdx_bone_m</code> = <code>16:50V, 21:33</code>, <code>pdx_prognosis</code> =
+<code>16:3</code>; uporabljena izguba kosti in njen vir sta v <code>staging_bone_loss_used_pct</code>, <code>…_tooth</code> in
+<code>staging_bone_loss_source</code> (<code>per_tooth</code> ali <code>manual</code>).</p>
 
 <h3>Endodontija: testi, PAI in diagnoza (od 9. 12. 2026)</h3>
 <p>Zavihek <em>Endodontija</em> ima namesto karte »avitalen zob« endodontski izvid po zobeh. Tapnite zob in vpišite:</p>

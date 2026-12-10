@@ -1,16 +1,34 @@
 import { TabController } from "./tab-manager";
 import { SessionState, sessionDentition } from "../model/session";
-import { FdiToothNumber } from "../model/types";
 import { CPITN_SEXTANTS, CpitnCode, CpitnResult, computeCpitn } from "../model/cpitn";
 import {
   EXTENTS, EXTENT_LABELS, GRADES, RIDGE_DEFECTS, RIDGE_LABELS, STAGES, STAGING_FLAGS, STAGING_FLAG_LABELS,
-  PerioExtent, PerioGrade, PerioStage, RidgeDefect, StagingFlag, cleanBoneLoss, stagingText, suggestStaging,
+  PerioExtent, PerioGrade, PerioStage, RidgeDefect, StagingFlag, boneLossForStaging, stagingText, suggestStaging,
 } from "../model/staging";
+import { boneVerticalTeeth } from "../model/perio-dx";
+import { CompositeTabController } from "./tab-composite";
+import { BoneLossPart, PrognosisPart } from "./tab-perio-teeth";
 
 /**
- * Parodontalna diagnoza (plan P2): staging and grade (AAP/EFP 2018) and CPITN,
- * split from the probing tab (now Parodontalni status). Both read the probing
- * chart; they are recomputed each time the tab opens. Write-through.
+ * The Parodontalna diagnoza tab (plan P2, P8): the per-tooth bone loss, then
+ * staging and CPITN, then the per-tooth prognosis. A change of the bone loss
+ * refreshes the staging suggestion and the prognosis factors.
+ */
+export function makePerioDxTab(session: SessionState): TabController {
+  const dx = new PerioDxTabController(session);
+  const prognosis = new PrognosisPart(session);
+  const bone = new BoneLossPart(session, () => {
+    dx.onActivate();
+    prognosis.onActivate();
+  });
+  return new CompositeTabController([bone, dx, prognosis]);
+}
+
+/**
+ * Staging and grade (AAP/EFP 2018) and CPITN, split from the probing tab (now
+ * Parodontalni status) in P2. Both read the probing chart; they are recomputed
+ * each time the tab opens. Write-through. Since P8 the bone loss comes from
+ * the per-tooth chart above (the old single value only while it is empty).
  */
 export class PerioDxTabController implements TabController {
   private panel: HTMLElement | null = null;
@@ -27,21 +45,17 @@ export class PerioDxTabController implements TabController {
         <div id="staging-section" data-comp="staging">
           <h2>Stadij in stopnja parodontitisa</h2>
           <p class="icdas-help-text">
-            Predlog po klasifikaciji AAP/EFP 2018 iz interdentalnega CAL, globin, razcepišč in majavosti (zavihek Parodontalni status), zob,
-            izgubljenih zaradi parodontitisa (vzrok na zavihku ICDAS), ter kajenja in sladkorne bolezni (zavihek Anamneza).
-            Predlog preverite in izberite končno oceno spodaj.
+            Predlog po klasifikaciji AAP/EFP 2018 iz interdentalnega CAL, globin, razcepišč in majavosti (zavihek Parodontalni status),
+            RTG izgube kosti po zobeh (zgoraj), zob, izgubljenih zaradi parodontitisa (vzrok na zavihku ICDAS), ter kajenja in
+            sladkorne bolezni (zavihek Anamneza). Predlog preverite in izberite končno oceno spodaj.
           </p>
-          <div class="demo-grid">
-            <div class="form-group"><label class="form-label" for="staging-bl-pct">RTG izguba kosti (%) <span class="form-hint">najslabše mesto, % dolžine korenine</span></label>
-              <input type="number" id="staging-bl-pct" class="form-input" min="0" max="100" step="1" inputmode="numeric" /></div>
-            <div class="form-group"><label class="form-label" for="staging-bl-tooth">Zob z največjo izgubo kosti</label>
-              <input type="number" id="staging-bl-tooth" class="form-input" min="11" max="48" step="1" inputmode="numeric" /></div>
-          </div>
+          <div id="staging-bone-used" class="perio-wound-note staging-bone-used"></div>
           <div class="anam-yn-row staging-ridge-row"><span class="anam-yn-label">Defekt alveolarnega grebena</span>
             ${RIDGE_DEFECTS.map((r) => `<button type="button" class="fdi-option-btn" data-ridge="${r}">${RIDGE_LABELS[r]}</button>`).join("")}</div>
           ${STAGING_FLAGS.map((f) => `<div class="anam-yn-row" data-row="${f}"><span class="anam-yn-label">${STAGING_FLAG_LABELS[f]}</span>
             <button type="button" class="fdi-option-btn" data-sflag="${f}" data-val="1">Da</button>
-            <button type="button" class="fdi-option-btn" data-sflag="${f}" data-val="0">Ne</button></div>`).join("")}
+            <button type="button" class="fdi-option-btn" data-sflag="${f}" data-val="0">Ne</button></div>${
+            f === "verticalDefect" ? `<div id="staging-vertical-hint" class="form-hint endo-hint" hidden></div>` : ""}`).join("")}
           <div id="staging-suggestion" class="perio-summary-box staging-suggestion"></div>
           <h3 class="anam-heading">Končna ocena</h3>
           <div class="staging-final">
@@ -160,24 +174,6 @@ export class PerioDxTabController implements TabController {
   private bindStaging(): void {
     const sec = this.panel?.querySelector("#staging-section") as HTMLElement | null;
     if (!sec) return;
-    const pct = sec.querySelector("#staging-bl-pct") as HTMLInputElement;
-    const tooth = sec.querySelector("#staging-bl-tooth") as HTMLInputElement;
-    pct.addEventListener("input", () => {
-      if (!this.session.hasSession()) return;
-      this.session.getStaging().boneLossPct = cleanBoneLoss(pct.value);
-      this.session.touch();
-      this.refreshStaging(false);
-    });
-    pct.addEventListener("blur", () => this.refreshStaging());
-    tooth.addEventListener("input", () => {
-      if (!this.session.hasSession()) return;
-      const n = parseInt(tooth.value, 10);
-      const q = Math.floor(n / 10), p = n % 10;
-      this.session.getStaging().boneLossTooth = q >= 1 && q <= 4 && p >= 1 && p <= 8 ? (n as FdiToothNumber) : null;
-      this.session.touch();
-      this.refreshStaging(false);
-    });
-    tooth.addEventListener("blur", () => this.refreshStaging());
     sec.addEventListener("click", (e: Event) => {
       if (!this.session.hasSession()) return;
       const b = (e.target as HTMLElement).closest("button") as HTMLButtonElement | null;
@@ -206,16 +202,24 @@ export class PerioDxTabController implements TabController {
     });
   }
 
-  /** Suggestion and button states; the number inputs are rewritten only when `syncInputs`. */
-  private refreshStaging(syncInputs = true): void {
+  /** Bone loss used, suggestion and button states. */
+  private refreshStaging(): void {
     const sec = this.panel?.querySelector("#staging-section") as HTMLElement | null;
     if (!sec || !this.session.hasSession()) return;
     const s = this.session.getSession();
     const st = this.session.getStaging();
-    if (syncInputs) {
-      (sec.querySelector("#staging-bl-pct") as HTMLInputElement).value = st.boneLossPct === null ? "" : String(st.boneLossPct);
-      (sec.querySelector("#staging-bl-tooth") as HTMLInputElement).value = st.boneLossTooth === null ? "" : String(st.boneLossTooth);
-    }
+    const used = boneLossForStaging(s);
+    const tooth = used.tooth !== null ? `zob ${used.tooth}` : "zob ni vpisan";
+    (sec.querySelector("#staging-bone-used") as HTMLElement).innerHTML =
+      used.from === "teeth" ? `<strong>RTG izguba kosti za stadij:</strong> ${used.pct} % (${tooth}, najslabši zob iz vnosa po zobeh zgoraj).`
+      : used.from === "manual" ? `<strong>Prejšnji vnos RTG izgube kosti:</strong> ${used.pct} % (${tooth}). Velja, dokler ne vpišete izgube kosti po zobeh zgoraj.`
+      : "RTG izguba kosti ni vpisana; vpišete jo po zobeh zgoraj.";
+    const vertical = boneVerticalTeeth(s);
+    const suggestV = st.verticalDefect === null && vertical.length > 0;
+    sec.querySelector<HTMLButtonElement>('[data-sflag="verticalDefect"][data-val="1"]')?.classList.toggle("suggested", suggestV);
+    const vHint = sec.querySelector("#staging-vertical-hint") as HTMLElement;
+    vHint.hidden = !suggestV;
+    vHint.textContent = suggestV ? `Na RTG vertikalna izguba kosti (${vertical.join(", ")}): ali je 3 mm ali več?` : "";
     sec.querySelectorAll<HTMLButtonElement>("[data-ridge]").forEach((b) => b.classList.toggle("selected", st.ridgeDefect === b.dataset.ridge));
     sec.querySelectorAll<HTMLButtonElement>("[data-sflag]").forEach((b) => {
       const v = st[b.dataset.sflag as StagingFlag];

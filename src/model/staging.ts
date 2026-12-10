@@ -11,6 +11,10 @@
  *     root, Q-S2) is used when no interdental CAL is entered:
  *     < 15 % I, 15–33 % II, > 33 % III. When both exist and the bone loss
  *     points higher, a note says so (the stage itself follows CAL).
+ *     Since P8 the bone loss is the worst tooth of the per-tooth entries on
+ *     Parodontalna diagnoza (perio-dx.ts); the old manual value is used only
+ *     while there are none (boneLossForStaging). A vertical defect on the
+ *     radiograph only prompts the "≥ 3 mm" question; it is not ticked.
  *  2. Periodontitis case (only when CAL is entered): interdental CAL ≥ 1 mm at
  *     ≥ 2 non-adjacent teeth, or buccal/oral CAL ≥ 3 mm with PPD > 3 mm at
  *     ≥ 2 teeth. Without it no stage is suggested.
@@ -48,6 +52,7 @@ import { INTERDENTAL_SITES, calAt } from "./recession";
 import { computeMobility, computeToothLoss } from "./tooth-loss";
 import { fdiDiabetesFromAnamnesis, fdiSmokingFromAnamnesis, normalizeAnamnesis } from "./anamnesis";
 import { effectiveAge, normalizeDemographics } from "./demographics";
+import { boneVerticalTeeth, boneWorst } from "./perio-dx";
 
 export type PerioStage = "I" | "II" | "III" | "IV";
 export type PerioExtent = "localised" | "generalised" | "molar_incisor";
@@ -127,6 +132,23 @@ export function normalizeStaging(d: unknown): StagingData {
   out.extent = pick(x.extent, EXTENTS);
   out.grade = pick(x.grade, GRADES);
   return out;
+}
+
+// ── Bone loss used ────────────────────────────────────────────────
+
+export interface BoneLossUsed {
+  pct: number | null;
+  tooth: FdiToothNumber | null;
+  /** "teeth" = worst per-tooth entry (P8), "manual" = the old single value */
+  from: "teeth" | "manual" | null;
+}
+
+/** The radiographic bone loss staging uses: the worst tooth of the per-tooth entries, else the old manual value. */
+export function boneLossForStaging(s: ExaminationSession): BoneLossUsed {
+  const w = boneWorst(s);
+  if (w) return { pct: w.pct, tooth: w.tooth, from: "teeth" };
+  const d = normalizeStaging(s.staging);
+  return d.boneLossPct !== null ? { pct: d.boneLossPct, tooth: d.boneLossTooth, from: "manual" } : { pct: null, tooth: null, from: null };
 }
 
 // ── Inputs taken from the chart ───────────────────────────────────
@@ -267,8 +289,9 @@ export function suggestStaging(s: ExaminationSession): StagingSuggestion {
 
   // 1. Severity
   const hasCal = x.calInterdentalMax !== null;
-  const rbl = d.boneLossPct;
-  const rblTooth = d.boneLossTooth !== null ? ` (zob ${d.boneLossTooth})` : "";
+  const used = boneLossForStaging(s);
+  const rbl = used.pct;
+  const rblTooth = used.tooth !== null ? ` (zob ${used.tooth})` : "";
   let severity: PerioStage | null = null;
   if (hasCal) {
     severity = calSeverity(x.calInterdentalMax as number);
@@ -321,6 +344,8 @@ export function suggestStaging(s: ExaminationSession): StagingSuggestion {
   else if (x.ppdMax !== null && x.ppdMax >= 5) raise("II", `Največja globina ${mm(x.ppdMax)}`);
   if (x.furcationTeeth.length) raise("III", `Razcepišče razreda II/III (${list(x.furcationTeeth)})`);
   if (d.verticalDefect) raise("III", "Vertikalna izguba kosti ≥ 3 mm");
+  else if (d.verticalDefect === null && stageRank(stage) < 3 && boneVerticalTeeth(s).length)
+    notes.push(`Na RTG vertikalna izguba kosti (${list(boneVerticalTeeth(s))}): označite, ali je 3 mm ali več (lahko dvigne stadij na III).`);
   if (d.ridgeDefect === "moderate" || d.ridgeDefect === "severe") raise("III", `Defekt grebena (${RIDGE_LABELS[d.ridgeDefect]})`);
 
   // 5. Stage IV complexity
@@ -394,6 +419,7 @@ export const STAGING_INPUT_COLUMNS = [
 export const STAGING_COMPUTED_COLUMNS = [
   "staging_suggested_stage", "staging_suggested_extent", "staging_suggested_grade",
   "staging_involved_teeth_pct", "staging_bone_loss_per_age", "staging_opposing_pairs",
+  "staging_bone_loss_used_pct", "staging_bone_loss_used_tooth", "staging_bone_loss_source",
 ];
 export const STAGING_COLUMNS = [...STAGING_INPUT_COLUMNS, ...STAGING_COMPUTED_COLUMNS];
 
@@ -402,12 +428,14 @@ const flag = (v: boolean | null) => (v === true ? 1 : v === false ? 0 : null);
 export function stagingRow(s: ExaminationSession): (number | string | null)[] {
   const d = normalizeStaging(s.staging);
   const g = suggestStaging(s);
+  const used = boneLossForStaging(s);
   return [
     d.boneLossPct, d.boneLossTooth, flag(d.verticalDefect), d.ridgeDefect || "",
     flag(d.biteCollapse), flag(d.drifting), flag(d.masticatoryDysfunction),
     d.stage || "", d.extent || "", d.grade || "",
     g.stage || "", g.extent || "", g.grade || "",
     g.involvedPct, g.boneLossPerAge, g.inputs.opposingPairs,
+    used.pct, used.tooth, used.from === "teeth" ? "per_tooth" : used.from || "",
   ];
 }
 

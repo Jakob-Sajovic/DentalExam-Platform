@@ -2230,3 +2230,36 @@ tr.furc-disabled {
 .find-flag-row.endo-dx, .find-flag-row.endo-ticks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .find-flag-row.endo-dx .fdi-option-btn, .find-flag-row.endo-ticks .fdi-option-btn { line-height: 1.2; padding: 2px 6px; min-height: 44px; }
 .find-flag-row.endo-tools { grid-template-columns: minmax(0, 1fr); }
+
+/* ── Parodont split (P8): suppuration, bone loss per tooth, prognosis ── */
+.bop-check-label { min-height: 44px; margin-top: 0; }
+.supp-check-label input[type="checkbox"] { accent-color: #ca5010; }
+.probing-tooth-num.supp::after { content: ""; position: absolute; right: -1px; top: 1px; width: 6px; height: 6px; border-radius: 50%; background: #ca5010; }
+.supp-summary { margin-top: 4px; }
+.staging-bone-used { margin: 4px 0 8px; }
+.endo-chart .find-tooth.bone-s1 { background: #fff4ce; }
+.endo-chart .find-tooth.bone-s2 { background: #fde7d9; border-color: #ca5010; }
+.endo-chart .find-tooth.bone-s3 { background: #fde7e9; border-color: #a4262c; }
+.endo-chart .find-tooth.prog-1 { background: #dff6dd; border-color: #107c10; }
+.endo-chart .find-tooth.prog-2 { background: #f3f9e9; border-color: #8cbd18; }
+.endo-chart .find-tooth.prog-3 { background: #fde7d9; border-color: #ca5010; }
+.endo-chart .find-tooth.prog-4 { background: #fde7e9; border-color: #a4262c; }
+.endo-chart .find-tooth.prog-1 .find-marks, .endo-chart .find-tooth.prog-2 .find-marks,
+.endo-chart .find-tooth.prog-3 .find-marks, .endo-chart .find-tooth.prog-4 .find-marks { font-weight: 700; font-size: 13px; }
+/* Fixed grid rows, as on Endodontija: a selected (bold) button must not wrap at phone width */
+.staging-final-row.bone-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.bone-row .fdi-option-btn { min-width: 0; min-height: 44px; margin: 0; font-size: 16px; padding: 0; }
+.staging-final-row.bone-row2 { display: grid; grid-template-columns: 24px minmax(0, 1fr) 52px 52px; align-items: center; gap: 4px; }
+.bone-row2 .anam-yn-label { flex: none; text-align: center; }
+.bone-row2 .bone-pct { width: 100%; min-height: 44px; margin: 0; }
+.bone-row2 .fdi-option-btn { min-width: 0; min-height: 44px; margin: 0; }
+.staging-final-row.prog-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.prog-row .fdi-option-btn { min-width: 0; min-height: 44px; margin: 0; }
+.find-flag-row.prog-ticks { grid-template-columns: minmax(0, 1fr); }
+.prog-factors { margin: 2px 0 6px; font-size: 12px; line-height: 1.8; }
+.prog-factor { display: inline-block; padding: 0 6px; margin: 0 2px 2px 0; border-radius: 10px; background: #f3f2f1; color: #323130; line-height: 1.6; }
+.prog-factor.adverse { background: #fde7d9; color: #8e3a06; }
+.prog-criteria { margin: 4px 0 8px; font-size: 12px; }
+.prog-criteria summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: #0078d4; }
+.prog-criteria ol { margin: 4px 0; padding-left: 20px; }
+.prog-criteria li { margin-bottom: 4px; }

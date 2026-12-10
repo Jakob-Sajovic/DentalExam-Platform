@@ -12,7 +12,8 @@ import {
   inadequateFillingsEffective, normalizeFindings, summarizeFindings,
 } from "../model/findings";
 import { CODS_BAND_LABELS, CODS_SIGNS, TRISMUS_BAND_LABELS, codsBand, codsScore, trismusResult, xiAnswered, xiTotal } from "../model/oral-function";
-import { RIDGE_LABELS, STAGING_FLAGS, STAGING_FLAG_LABELS, normalizeStaging, stagingText, suggestStaging } from "../model/staging";
+import { RIDGE_LABELS, STAGING_FLAGS, STAGING_FLAG_LABELS, boneLossForStaging, normalizeStaging, stagingText, suggestStaging } from "../model/staging";
+import { PROGNOSES, PROGNOSIS_LABELS, boneToothText, getBoneTooth, sitesText, summarizePerioDx, suppText } from "../model/perio-dx";
 import {
   MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
@@ -1060,14 +1061,16 @@ export function buildCephSection(s: ExaminationSession): string {
 export function buildStagingSection(s: ExaminationSession): string {
   const d = normalizeStaging(s.staging);
   const g = suggestStaging(s);
-  const entered = d.boneLossPct !== null || d.ridgeDefect !== null || STAGING_FLAGS.some((f) => d[f] !== null);
+  const used = boneLossForStaging(s);
+  const entered = used.pct !== null || d.ridgeDefect !== null || STAGING_FLAGS.some((f) => d[f] !== null);
   const finalText = stagingText(d.stage, d.extent, d.grade);
   if (!finalText && !g.stage && !entered) return "";
   const suggested = stagingText(g.stage, g.extent, g.grade);
   const differs = !!finalText && finalText !== suggested;
   const li = (xs: string[]) => xs.map((x) => `<li>${esc(x)}</li>`).join("");
   const inputs: string[] = [];
-  if (d.boneLossPct !== null) inputs.push(`RTG izguba kosti ${d.boneLossPct} %${d.boneLossTooth !== null ? ` (zob ${d.boneLossTooth})` : ""}`);
+  if (used.from === "teeth") inputs.push(`RTG izguba kosti po zobeh: največ ${used.pct} % (zob ${used.tooth})`);
+  else if (used.from === "manual") inputs.push(`RTG izguba kosti ${used.pct} %${used.tooth !== null ? ` (zob ${used.tooth})` : ""}, prejšnji enotni vnos`);
   if (d.ridgeDefect !== null) inputs.push(`defekt grebena: ${RIDGE_LABELS[d.ridgeDefect]}`);
   for (const f of STAGING_FLAGS) if (d[f] !== null) inputs.push(`${STAGING_FLAG_LABELS[f].toLowerCase()}: ${d[f] ? "da" : "ne"}`);
   inputs.push(`${g.inputs.naturalTeeth} naravnih stalnih zob, ${g.inputs.opposingPairs} nasprotnih parov`);
@@ -1079,6 +1082,50 @@ export function buildStagingSection(s: ExaminationSession): string {
     <ul class="report-list">${li(g.stageReasons)}${g.stage ? li(g.extentReasons) + li(g.gradeReasons) : ""}</ul>
     ${g.notes.length ? `<p class="report-note">Opombe: ${g.notes.map(esc).join(" ")}</p>` : ""}
     <p class="report-note">Podatki: ${inputs.map(esc).join(" · ")}.</p>
+  </section>`;
+}
+
+/** RTG bone loss per tooth (P8), before staging; teeth in chart order. */
+export function buildBoneLossSection(s: ExaminationSession): string {
+  const x = summarizePerioDx(s);
+  if (!x.boneTeeth.length) return "";
+  const rows: string[] = [];
+  if (x.boneWorst) rows.push(row2("Največja izguba kosti", `<strong>${x.boneWorst.pct} %</strong> (zob ${x.boneWorst.tooth}, ${x.boneWorst.side === "m" ? "mezialno" : "distalno"})`));
+  if (x.boneVertical.length) rows.push(row2("Vertikalna izguba kosti", teethList(x.boneVertical)));
+  const set = new Set<number>(x.boneTeeth);
+  for (const t of kepChartOrder(s).filter((t) => set.has(t))) rows.push(row2(`Zob ${t}`, esc(boneToothText(getBoneTooth(s, t)))));
+  return `
+  <section class="section">
+    <h2>RTG izguba kosti po zobeh</h2>
+    <table><tbody>${rows.join("")}</tbody></table>
+    <p class="report-note">M mezialno, D distalno; resorpcija v % dolžine korenine; H horizontalna, V vertikalna.</p>
+  </section>`;
+}
+
+/** Prognosis per tooth (P8), after CPITN: teeth by level, then overhangs. */
+export function buildPrognosisSection(s: ExaminationSession): string {
+  const x = summarizePerioDx(s);
+  if (!x.prognosisTeeth && !x.overhang.length) return "";
+  const rows = PROGNOSES.filter((p) => x.prognosis[p].length).map((p) => row2(`${p} ${PROGNOSIS_LABELS[p]}`, teethList(x.prognosis[p])));
+  if (x.overhang.length) rows.push(row2("Previsni rob zalivke ali prevleke", teethList(x.overhang)));
+  return `
+  <section class="section">
+    <h2>Prognoza po zobeh</h2>
+    <table><tbody>${rows.join("")}</tbody></table>
+    ${x.prognosisTeeth ? `<p class="report-note">Prognozo je določil klinik (1 dobra, 2 ugodna, 3 slaba, 4 brezupna; merila protokola Parodontologija).</p>` : ""}
+  </section>`;
+}
+
+/** Suppuration per site (P8), on Parodontalni status after BOP. */
+export function buildSuppurationSection(s: ExaminationSession): string {
+  const x = summarizePerioDx(s);
+  if (!x.suppSites) return "";
+  return `
+  <section class="section">
+    <h2>Supuracija ob sondiranju</h2>
+    <p class="score"><strong>${String(x.suppPct).replace(".", ",")} %</strong> (${sitesText(x.suppSites)} od ${x.suppBase} mest) na ${x.suppTeeth.length} zob${x.suppTeeth.length === 1 ? "u" : "eh"}</p>
+    <p>${esc(suppText(s, x.suppTeeth))}</p>
+    <p class="report-note">DB disto-bukalno, B bukalno, MB mezio-bukalno, DL disto-lingvalno (palatinalno), L lingvalno (palatinalno), ML mezio-lingvalno (palatinalno).</p>
   </section>`;
 }
 
