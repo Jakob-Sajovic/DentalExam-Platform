@@ -243,7 +243,7 @@ export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
     part(["complaint", "pain", "previousTreatment", "hygiene", "diet", "habits", "familyHistory", "development"], buildDentalHistorySection),
   ],
   extraoral: [part(["vitalSigns", "face", "nodesGlands", "tmj", "trismus", "orofacial"], buildExtraoralSection)],
-  mucosa: [part(["softTissue", "xerostomia"], buildMucosaSection)],
+  mucosa: [part(["softTissue", "oralStructures", "gingiva", "xerostomia"], buildMucosaSection)],
   "plaque-bleeding": [
     part("vpi", (s) => buildPBSection(s, "Indeks zobnih oblog — VPI", s.plaque, "#ffd335")),
     part("gbi", (s) => buildPBSection(s, "Indeks krvavitve dlesni — GBI", s.bleeding, "#ff6b6b")),

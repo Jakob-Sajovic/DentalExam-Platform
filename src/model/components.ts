@@ -17,7 +17,7 @@ export type CompId =
   | "bodyMeasures" | "social" | "smoking" | "diabetes" | "systemic" | "systemicExtra" | "allergies" | "safety" | "medication"
   | "complaint" | "pain" | "previousTreatment" | "hygiene" | "diet" | "habits" | "familyHistory" | "development"
   | "vitalSigns" | "face" | "nodesGlands" | "tmj" | "trismus" | "orofacial"
-  | "softTissue" | "xerostomia"
+  | "softTissue" | "oralStructures" | "gingiva" | "xerostomia"
   | "vpi" | "gbi"
   | "fillings"
   | "icdas" | "dmft" | "rootCaries"
@@ -67,7 +67,9 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "tmj", tab: "extraoral", label: "Čeljustni sklep in žvečne mišice" },
   { id: "trismus", tab: "extraoral", label: "Gibi čeljusti in trizmus" },
   { id: "orofacial", tab: "extraoral", label: "Orofacialne funkcije" },
-  { id: "softTissue", tab: "mucosa", label: "Patologija mehkih tkiv" },
+  { id: "softTissue", tab: "mucosa", label: "Sluznica po predelih in spremembe" },
+  { id: "oralStructures", tab: "mucosa", label: "Posebnosti po predelih (frenulumi, nebo, nebnici, jezik, ustno dno)" },
+  { id: "gingiva", tab: "mucosa", label: "Dlesen (fenotip, površina, obloge)" },
   { id: "xerostomia", tab: "mucosa", label: "Kserostomija" },
   { id: "vpi", tab: "plaque-bleeding", label: "Plak (VPI)", presence: true, hiddenEffect: "Vprašanje 6 vprašalnika FDI in prirejeni CPITN se ne izračunata sama." },
   { id: "gbi", tab: "plaque-bleeding", label: "Krvavitev (GBI)", presence: true },

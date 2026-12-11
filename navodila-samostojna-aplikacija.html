@@ -543,6 +543,28 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>Ustna sluznica: pregled po predelih in spremembe (od 11. 12. 2026)</h3>
+<p>Zavihek <em>Ustna sluznica</em> ima zdaj štiri dele, po vrsti:</p>
+<ol>
+<li><strong>Sluznica po predelih</strong>: ustnice, lična sluznica, dlesen in alveolarna sluznica, trdo nebo, mehko nebo, žrelo in
+goltna ožina, jezik, ustno dno. Za vsak predel izberite <em>Normalna</em> ali <em>Spremenjena</em>. Pri spremenjenem predelu
+dodajte spremembo (vrsta, npr. ulceracija ali plak; barva; stran; velikost v mm; opis); predelov je lahko več, sprememb do 30.
+Predel s spremembo ostane spremenjen; <em>Normalna</em> je zaklenjena, dokler sprememb ne odstranite (»Odstrani« zahteva drugi dotik).
+Gumb <em>Preostali predeli: normalna</em> izpolni vse neocenjene predele razen tistih s predlogom. Pod predeli je polje
+<em>Opis in opombe</em>.</li>
+<li><strong>Posebnosti po predelih</strong>: ustnična frenuluma, normalne različice lične sluznice (Fordyceova zrnca, levkedem,
+linea alba), torus palatinus, papila inciziva, podajnost mehkega neba, refleks draženja, nebnici, velikost, površina in papile
+jezika, frenulum jezika, torus mandibularis in palpacija ustnega dna. Vneta papila, povečani ali vneti nebnici, rdeč jezik,
+lingua geographica, atrofične papile in najdba ob palpaciji predlagajo »Spremenjena« (črtkan gumb), dokler predela ne ocenite.</li>
+<li><strong>Dlesen</strong>: fenotip (tanka ali debela), površina in obloge.</li>
+<li><strong>Kserostomija</strong> kot doslej.</li>
+</ol>
+<p>Vprašanje »Patologija mehkih tkiv« ni več posebej: ko ocenite predele, je odgovor »da«, če je kateri predel spremenjen, in »ne«,
+če je vseh osem normalnih. Pri pregledih, shranjenih prej, se prejšnji odgovor pokaže nad predeli, besedilo pa ostane v polju
+<em>Opis in opombe</em>. Vse se izpiše v poročilu pod <em>Ustna sluznica</em> in izvozi v stolpcih <code>muc_…</code>; spremembe so
+v stolpcu <code>muc_changes</code> kot <code>predel:stran:vrsta:barva:velikost</code> (npr. <code>tongue:left:ulceration:red:5</code>),
+opisi v <code>muc_change_notes</code>, ločeni z navpičnico.</p>
+
 <h3>Protetika: Kennedyjev razred, proteze, brezzobi greben (od 10. 12. 2026)</h3>
 <p>Zavihek <em>Protetika</em> ima zdaj pet delov, po vrsti:</p>
 <ol>

@@ -41,6 +41,7 @@ import { BeweData, makeDefaultBewe, normalizeBewe, syncToothBewe } from "./bewe"
 import { EndoData, makeDefaultEndo, normalizeEndo, syncToothEndo } from "./endo";
 import { PerioDxData, makeDefaultPerioDx, normalizePerioDx, syncToothPerioDx } from "./perio-dx";
 import { ProsthoData, makeDefaultProstho, normalizeProstho } from "./prostho";
+import { MucosaData, makeDefaultMucosa, normalizeMucosa } from "./mucosa";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
 import { syncOncologyTooth } from "./oncology-plan";
@@ -234,6 +235,7 @@ function createBlankSession(): ExaminationSession {
     endo: makeDefaultEndo(),
     perioDx: makeDefaultPerioDx(),
     prostho: makeDefaultProstho(),
+    mucosa: makeDefaultMucosa(),
     staging: makeDefaultStaging(),
     findings: makeDefaultFindings(),
     oncology: makeDefaultOncology(),
@@ -308,6 +310,7 @@ export class SessionState {
     if (data.endo !== undefined) data.endo = normalizeEndo(data.endo);
     if (data.perioDx !== undefined) data.perioDx = normalizePerioDx(data.perioDx);
     if (data.prostho !== undefined) data.prostho = normalizeProstho(data.prostho);
+    if (data.mucosa !== undefined) data.mucosa = normalizeMucosa(data.mucosa);
     if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
     if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
@@ -447,6 +450,13 @@ export class SessionState {
     // Sessions saved before Kennedy, dentures, ridge and freeway space (P9)
     if (!s.prostho) s.prostho = makeDefaultProstho();
     return s.prostho;
+  }
+
+  getMucosa(): MucosaData {
+    const s = this.getSession();
+    // Sessions saved before the mucosa grid, changes and site items (P10)
+    if (!s.mucosa) s.mucosa = makeDefaultMucosa();
+    return s.mucosa;
   }
 
   getFindings(): FindingsData {

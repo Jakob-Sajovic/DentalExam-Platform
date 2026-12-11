@@ -275,6 +275,8 @@ export interface ExaminationSession {
   perioDx?: import("./perio-dx").PerioDxData;
   /** Absent in sessions saved before Kennedy, dentures, ridge and freeway space were recorded (P9) */
   prostho?: import("./prostho").ProsthoData;
+  /** Absent in sessions saved before the mucosa grid, changes and site items were recorded (P10) */
+  mucosa?: import("./mucosa").MucosaData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */

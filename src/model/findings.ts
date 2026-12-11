@@ -23,6 +23,7 @@ import { sessionTeeth } from "./dentition";
 import { isToothMissing, isImplantTooth } from "./tooth-status";
 import { computeMeasurements, Vec3 } from "./scans3d";
 import { summarizeEndo, vitalAnswer } from "./endo";
+import { mucosaSoftTissueFlag } from "./mucosa";
 import {
   ORAL_FUNCTION_COLUMNS, TrismusData, XerostomiaData, makeDefaultTrismus, makeDefaultXerostomia,
   normalizeTrismus, normalizeXerostomia, oralFunctionFromRow, oralFunctionRow,
@@ -361,7 +362,8 @@ export function findingsRow(s: ExaminationSession): (number | string | null)[] {
   const f = normalizeFindings(s.findings);
   const x = summarizeFindings(s);
   return [
-    ...PATIENT_FLAGS.map((k) => flag(f.flags[k])),
+    // The soft-tissue answer follows the mucosa grid once a site is answered (P10)
+    ...PATIENT_FLAGS.map((k) => flag(k === "softTissue" ? mucosaSoftTissueFlag(s.mucosa) ?? f.flags.softTissue : f.flags[k])),
     f.angleClass || "", f.openBiteMm, f.deepBiteMm, f.softTissueText, f.functionalDiagnosis,
     flag(inadequateFillingsEffective(s)), code7Teeth(s).join(", "),
     x.fracture.length, x.nonVital.length, x.inadequateProsthetic.length,

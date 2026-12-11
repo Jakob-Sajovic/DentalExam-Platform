@@ -38,6 +38,7 @@ import { DMFT_COLUMNS, dmftRow, dmftFromRow } from "../model/dmft";
 import { BEWE_COLUMNS, beweRow, beweFromRow } from "../model/bewe";
 import { ENDO_COLUMNS, endoRow, endoFromRow } from "../model/endo";
 import { PROSTHO_COLUMNS, prosthoRow, prosthoFromRow } from "../model/prostho";
+import { MUCOSA_COLUMNS, mucosaRow, mucosaFromRow } from "../model/mucosa";
 import { PERIO_DX_COLUMNS, perioDxRow, perioDxFromRow } from "../model/perio-dx";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
@@ -148,6 +149,8 @@ export function getColumnHeaders(): string[] {
   h.push(...ENDO_COLUMNS);
   // Protetika (P9): Kennedy override, dentures, ridge, freeway space (read back), then the Kennedy class (never read back)
   h.push(...PROSTHO_COLUMNS);
+  // Ustna sluznica (P10): sites, changes ("site:side:type:colour:size" + notes), site items, gingiva (read back), then counts (never read back)
+  h.push(...MUCOSA_COLUMNS);
   // Onkologija (head and neck): entered (read back), then computed (never read back)
   h.push(...ONCOLOGY_COLUMNS);
   h.push(...ONC_PLAN_COLUMNS);
@@ -296,6 +299,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...beweRow(s));
   row.push(...endoRow(s));
   row.push(...prosthoRow(s));
+  row.push(...mucosaRow(s.mucosa));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
@@ -823,6 +827,7 @@ export function rowToSession(
     bewe: beweFromRow(str),
     endo: endoFromRow(str),
     prostho: prosthoFromRow(str, num),
+    mucosa: mucosaFromRow(str, num),
     oncology: oncologyFromRow(col, STORED_TEETH),
     ceph: cephFromRow(col),
     photos: photosFromRow(col),

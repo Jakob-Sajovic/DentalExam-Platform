@@ -40,7 +40,8 @@ const dec = (v: number) => String(v).replace(".", ",").replace(/^-/, "−");
  * - "prostho" (Protetika): tooth chart for inadequate prosthetic work, between
  *   the Kennedy class and the dentures of tab-prostho.ts (P9);
  * - "extraoral" (Ekstraoralni pregled): trismus;
- * - "mucosa" (Ustna sluznica): soft-tissue pathology and xerostomia.
+ * - "mucosa" (Ustna sluznica): xerostomia, below the mucosa grid of
+ *   tab-mucosa.ts (P10), which also edits the old soft-tissue text.
  * Endodontija has its own record and controller since P7 (tab-endo.ts).
  * The bruxism flag is edited on Stomatološka anamneza (tab-dental-history.ts);
  * the Angle class, open / deep bite and functional diagnosis on Okluzija
@@ -62,7 +63,6 @@ const CHARTS: Partial<Record<FindingsPart, ChartDef>> = {
 /** Per-patient flags each part edits. */
 const PART_FLAGS: Partial<Record<FindingsPart, PatientFlag[]>> = {
   preservation: PATIENT_FLAGS.filter((f) => f !== "bruxism" && f !== "softTissue"),
-  mucosa: ["softTissue"],
 };
 
 /** Clinical findings (slice 10), one part per tab. Write-through. */
@@ -128,14 +128,6 @@ export class FindingsTabController implements TabController {
         <div id="tr-result" class="perio-wound-bar"></div>
         </section>`,
       mucosa: `
-        <h2>Ustna sluznica</h2>
-        <section data-comp="softTissue">
-        <h3 class="anam-heading find-first-heading">Mehka tkiva</h3>
-        ${yn("softTissue")}
-        <div class="form-group"><label class="form-label" for="find-soft-text">Opis patologije mehkih tkiv</label>
-          <textarea id="find-soft-text" class="form-input" rows="2"></textarea></div>
-        </section>
-
         <section data-comp="xerostomia">
         <h3 class="anam-heading">Kserostomija</h3>
         <div class="anam-yn-row"><span class="anam-yn-label">Občutek suhih ust <span class="anam-src" title="Navede preiskovanec">P</span></span>
@@ -239,16 +231,6 @@ export class FindingsTabController implements TabController {
       this.session.touch();
       this.refresh(false);
     });
-    const text = (id: string, key: "softTissueText") => {
-      const el = panel.querySelector(`#${id}`) as HTMLTextAreaElement | null;
-      if (!el) return;
-      el.addEventListener("input", () => {
-        if (!this.session.hasSession()) return;
-        this.session.getFindings()[key] = el.value;
-        this.session.touch();
-      });
-    };
-    text("find-soft-text", "softTissueText");
   }
 
   onActivate(): void {
@@ -325,7 +307,7 @@ export class FindingsTabController implements TabController {
     }
     const ch = CHARTS[this.part];
     if (ch) this.refreshChart(ch);
-    this.refreshPatientFlags(syncInputs);
+    this.refreshPatientFlags();
   }
 
   /** The per-tooth chart, the selected tooth's buttons and the summary line. */
@@ -385,8 +367,8 @@ export class FindingsTabController implements TabController {
     sum.innerHTML = lines.length ? lines.join("") : `<div class="form-hint">Ni označenih zob.</div>`;
   }
 
-  /** Per-patient yes/no buttons of this part, the ICDAS code-7 hint and the soft-tissue text. */
-  private refreshPatientFlags(syncInputs: boolean): void {
+  /** Per-patient yes/no buttons of this part and the ICDAS code-7 hint. */
+  private refreshPatientFlags(): void {
     const panel = this.panel!;
     const s = this.session.getSession();
     const f = this.session.getFindings();
@@ -404,7 +386,5 @@ export class FindingsTabController implements TabController {
         ? `ICDAS koda 7 (izgubljena ali neustrezna zalivka): ${c7.join(", ")}${f.flags.inadequateFillings === null ? " — šteje kot »da«, dokler ne odgovorite." : ""}`
         : "Nobena ploskev nima ICDAS kode 7.";
     }
-    const soft = panel.querySelector("#find-soft-text") as HTMLTextAreaElement | null;
-    if (syncInputs && soft) soft.value = f.softTissueText;
   }
 }

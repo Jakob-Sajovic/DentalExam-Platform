@@ -2276,3 +2276,22 @@ tr.furc-disabled {
 .anam-chips.pr-grid6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .pr-grid2 .fdi-option-btn, .pr-grid3 .fdi-option-btn { line-height: 1.2; padding: 2px 4px; }
 .pr-grid6 .fdi-option-btn { padding: 0; }
+
+/* ── Ustna sluznica: sites, changes, site items, gingiva (P10) ── */
+.mu-site { padding: 2px 0 4px; border-bottom: 1px solid #f3f2f1; }
+/* Fixed columns: a selected (bold) button must not wrap at phone width */
+.mu-site-row { display: grid; grid-template-columns: minmax(0, 1fr) 86px 106px; align-items: center; gap: 4px; }
+.mu-site-row .fdi-option-btn { min-width: 0; min-height: 44px; margin: 0; padding: 0 4px; }
+.mu-site-row .fdi-option-btn:disabled { opacity: 0.45; }
+.mu-hint:empty { display: none; }
+.mu-changes:empty { display: none; }
+.mu-changes { margin: 4px 0 2px 8px; padding-left: 8px; border-left: 3px solid #c7e0f4; }
+.mu-change { padding: 4px 0 6px; border-bottom: 1px dashed #e1dfdd; }
+.mu-change-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 600; font-size: 13px; }
+.mu-change-head .mu-del { min-height: 44px; margin: 0; }
+.mu-del.mu-armed { background: #fde7e9; border-color: #a4262c; color: #a4262c; }
+.mu-change-fields { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px; align-items: end; }
+.mu-change-fields .form-input { min-height: 44px; width: 100%; box-sizing: border-box; }
+.mu-add, .mu-rest { min-height: 44px; margin: 6px 0; }
+.mu-group { padding: 4px 0 6px; border-bottom: 1px solid #f3f2f1; }
+.mu-group:last-of-type { border-bottom: none; }

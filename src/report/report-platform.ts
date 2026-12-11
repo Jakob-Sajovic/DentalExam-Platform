@@ -15,6 +15,7 @@ import { CODS_BAND_LABELS, CODS_SIGNS, TRISMUS_BAND_LABELS, codsBand, codsScore,
 import { RIDGE_LABELS, STAGING_FLAGS, STAGING_FLAG_LABELS, boneLossForStaging, normalizeStaging, stagingText, suggestStaging } from "../model/staging";
 import { PROGNOSES, PROGNOSIS_LABELS, boneToothText, getBoneTooth, sitesText, summarizePerioDx, suppText } from "../model/perio-dx";
 import { JAWS, JAW_SHORT, dentureText, effectiveKennedy, kennedyText, normalizeProstho, ridgeText } from "../model/prostho";
+import { hasMucosaGrid, mucosaSiteRows, normalizeMucosa } from "../model/mucosa";
 import {
   MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
@@ -893,15 +894,23 @@ export function buildExtraoralSection(s: ExaminationSession, show: ShowComp = SH
   </section>`;
 }
 
-/** Ustna sluznica: soft-tissue pathology and xerostomia (P2). */
+/**
+ * Ustna sluznica: mucosa by site with its changes, the site items and the
+ * gingiva (P10), then xerostomia. An exam without the grid prints the old
+ * soft-tissue answer and text as before.
+ */
 export function buildMucosaSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   const f = normalizeFindings(s.findings);
+  const m = normalizeMucosa(s.mucosa);
   const xe = f.xerostomia;
   const rows: string[] = [];
-  if (show("softTissue")) {
-    const text = f.softTissueText.trim();
-    if (f.flags.softTissue !== null) rows.push(row2(PATIENT_FLAG_LABELS.softTissue, `${f.flags.softTissue ? "da" : "ne"}${text ? ` — ${esc(text)}` : ""}`));
-    else if (text) rows.push(row2(PATIENT_FLAG_LABELS.softTissue, esc(text)));
+  const grid = show("softTissue");
+  const text = f.softTissueText.trim();
+  for (const [k, v] of mucosaSiteRows(m, { grid, items: show("oralStructures"), gingiva: show("gingiva") })) rows.push(row2(k, esc(v)));
+  if (grid) {
+    // Exams saved before the grid print the old answer and text as before
+    if (!hasMucosaGrid(m) && f.flags.softTissue !== null) rows.push(row2(PATIENT_FLAG_LABELS.softTissue, `${f.flags.softTissue ? "da" : "ne"}${text ? ` — ${esc(text)}` : ""}`));
+    else if (text) rows.push(row2(hasMucosaGrid(m) ? "Opis in opombe" : PATIENT_FLAG_LABELS.softTissue, esc(text)));
   }
   if (show("xerostomia")) {
   if (xe.dryMouth !== null || xe.severity !== null)
