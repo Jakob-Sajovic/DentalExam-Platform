@@ -23,7 +23,8 @@ export class PlaqueBleedingTabController implements TabController {
   /** Dentition the charts were built for; rebuilt when it changes. */
   private builtFor: Dentition | null = null;
 
-  constructor(session: SessionState) {
+  /** `onPresence` runs after the ✕ row or the reset changed which teeth are present (the P11 part below listens). */
+  constructor(session: SessionState, private onPresence?: () => void) {
     this.session = session;
   }
 
@@ -48,9 +49,6 @@ export class PlaqueBleedingTabController implements TabController {
           </div>
           <div id="bleeding-chart"></div>
         </div>
-        <p class="tab-help-footer">
-          Kliknite na površino zoba za označitev plaka ali krvavitve. Z gumbom ✕ nad/pod karto označite zob kot manjkajoč.
-        </p>
       </div>
     `;
 
@@ -269,6 +267,7 @@ export class PlaqueBleedingTabController implements TabController {
 
     this.refreshAllSurfaces();
     this.updateScores();
+    this.onPresence?.();
   }
 
   private clearToothSurfaces(toothData: PBToothData): void {
@@ -344,6 +343,7 @@ export class PlaqueBleedingTabController implements TabController {
     this.session.touch();
     this.refreshAllSurfaces();
     this.updateScores();
+    this.onPresence?.();
   }
 
   private updateScore(

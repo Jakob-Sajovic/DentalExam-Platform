@@ -68,6 +68,8 @@ import {
   buildOcclusionSection,
   buildExtraoralSection,
   buildMucosaSection,
+  buildSilnessLoeSection,
+  buildInterdentalSection,
   buildEndoSection,
   buildEndoKepSection,
   buildProsthoSection,
@@ -247,6 +249,8 @@ export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
   "plaque-bleeding": [
     part("vpi", (s) => buildPBSection(s, "Indeks zobnih oblog — VPI", s.plaque, "#ffd335")),
     part("gbi", (s) => buildPBSection(s, "Indeks krvavitve dlesni — GBI", s.bleeding, "#ff6b6b")),
+    part("silnessLoe", buildSilnessLoeSection),
+    part(["ipmp", "isk"], buildInterdentalSection),
   ],
   fillings: [part("fillings", buildFillingsSection)],
   icdas: [part("icdas", buildICDASSection), part("dmft", buildDmftSection), part("rootCaries", buildICDASRootCariesSection)],

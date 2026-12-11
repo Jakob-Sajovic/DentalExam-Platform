@@ -18,7 +18,7 @@ export type CompId =
   | "complaint" | "pain" | "previousTreatment" | "hygiene" | "diet" | "habits" | "familyHistory" | "development"
   | "vitalSigns" | "face" | "nodesGlands" | "tmj" | "trismus" | "orofacial"
   | "softTissue" | "oralStructures" | "gingiva" | "xerostomia"
-  | "vpi" | "gbi"
+  | "vpi" | "gbi" | "silnessLoe" | "ipmp" | "isk"
   | "fillings"
   | "icdas" | "dmft" | "rootCaries"
   | "toothFindings" | "patientFindings" | "bewe"
@@ -73,6 +73,9 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "xerostomia", tab: "mucosa", label: "Kserostomija" },
   { id: "vpi", tab: "plaque-bleeding", label: "Plak (VPI)", presence: true, hiddenEffect: "Vprašanje 6 vprašalnika FDI in prirejeni CPITN se ne izračunata sama." },
   { id: "gbi", tab: "plaque-bleeding", label: "Krvavitev (GBI)", presence: true },
+  { id: "silnessLoe", tab: "plaque-bleeding", label: "Plakovni indeks (Silness–Löe)" },
+  { id: "ipmp", tab: "plaque-bleeding", label: "IPMP (plak v medzobnih prostorih)" },
+  { id: "isk", tab: "plaque-bleeding", label: "ISK (sulkusna krvavitev)" },
   { id: "fillings", tab: "fillings", label: "Zalivke" },
   { id: "icdas", tab: "icdas", label: "ICDAS ocena", presence: true, hiddenEffect: "Vzrok izgube zob (vprašanje 5 FDI, stadij) in predlog »neustrezne zalivke« iz kode 7 se ne vnašata." },
   { id: "dmft", tab: "icdas", label: "KEP (DMFT) in poenostavljen karies", presence: true },

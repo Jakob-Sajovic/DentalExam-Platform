@@ -2295,3 +2295,32 @@ tr.furc-disabled {
 .mu-add, .mu-rest { min-height: 44px; margin: 6px 0; }
 .mu-group { padding: 4px 0 6px; border-bottom: 1px solid #f3f2f1; }
 .mu-group:last-of-type { border-bottom: none; }
+
+/* ===== Plaque indices on VPI/GBI: Silness–Löe, IPMP, ISK (P11) ===== */
+.ix-section { border: 1px solid #e0e0e0; border-radius: 6px; padding: 0 10px; margin-bottom: 12px; }
+.ix-section[open] { padding-bottom: 10px; }
+.ix-summary { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; cursor: pointer; padding: 6px 0; }
+.ix-summary::-webkit-details-marker { display: none; }
+.ix-summary .chart-title::before { content: "▸ "; color: #605e5c; }
+.ix-section[open] > .ix-summary .chart-title::before { content: "▾ "; }
+.ix-brush { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 4px 0; }
+.ix-b { min-height: 44px; border: 1px solid #8a8886; border-radius: 4px; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; color: #201f1e; }
+.ix-b.selected { outline: 3px solid #0078d4; outline-offset: 1px; }
+.ix-s0 { background: #dff6dd; }
+.ix-s1 { background: #fff4b3; }
+.ix-s2 { background: #ffd335; }
+.ix-s3 { background: #b36b00; color: #fff; }
+.tooth-surface.pi-0 { fill: #dff6dd; }
+.tooth-surface.pi-1 { fill: #fff4b3; }
+.tooth-surface.pi-2 { fill: #ffd335; }
+.tooth-surface.pi-3 { fill: #b36b00; }
+.ix-entry { margin: 4px 0 8px; }
+.ix-actions { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 6px; margin-top: 8px; }
+.ix-actions .btn { min-height: 44px; }
+.ix-jaw { margin-bottom: 8px; }
+.ix-space { gap: 0; line-height: 1.1; }
+.ix-space .ix-pair { font-size: 11px; font-variant-numeric: tabular-nums; }
+.ix-space .ix-mark { font-size: 14px; font-weight: 700; min-height: 15px; }
+.ix-space.ix-neg { background: #dff6dd; }
+#ix-ipmp-chart .ix-space.ix-pos { background: #ffd335; }
+#ix-isk-chart .ix-space.ix-pos { background: #d13438; color: #fff; }

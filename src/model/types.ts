@@ -277,6 +277,8 @@ export interface ExaminationSession {
   prostho?: import("./prostho").ProsthoData;
   /** Absent in sessions saved before the mucosa grid, changes and site items were recorded (P10) */
   mucosa?: import("./mucosa").MucosaData;
+  /** Absent in sessions saved before the Silness–Löe, IPMP and ISK indices were recorded (P11) */
+  plaqueIndices?: import("./plaque-indices").PlaqueIndicesData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */

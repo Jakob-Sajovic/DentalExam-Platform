@@ -39,6 +39,7 @@ import { BEWE_COLUMNS, beweRow, beweFromRow } from "../model/bewe";
 import { ENDO_COLUMNS, endoRow, endoFromRow } from "../model/endo";
 import { PROSTHO_COLUMNS, prosthoRow, prosthoFromRow } from "../model/prostho";
 import { MUCOSA_COLUMNS, mucosaRow, mucosaFromRow } from "../model/mucosa";
+import { PLAQUE_INDICES_COLUMNS, plaqueIndicesRow, plaqueIndicesFromRow } from "../model/plaque-indices";
 import { PERIO_DX_COLUMNS, perioDxRow, perioDxFromRow } from "../model/perio-dx";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
@@ -151,6 +152,8 @@ export function getColumnHeaders(): string[] {
   h.push(...PROSTHO_COLUMNS);
   // Ustna sluznica (P10): sites, changes ("site:side:type:colour:size" + notes), site items, gingiva (read back), then counts (never read back)
   h.push(...MUCOSA_COLUMNS);
+  // Plaque indices (P11): Silness–Löe "16:m0d1b0o2", IPMP / ISK "17/16:1, 16/15:0" (read back), then index values (never read back)
+  h.push(...PLAQUE_INDICES_COLUMNS);
   // Onkologija (head and neck): entered (read back), then computed (never read back)
   h.push(...ONCOLOGY_COLUMNS);
   h.push(...ONC_PLAN_COLUMNS);
@@ -300,6 +303,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...endoRow(s));
   row.push(...prosthoRow(s));
   row.push(...mucosaRow(s.mucosa));
+  row.push(...plaqueIndicesRow(s));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
@@ -828,6 +832,7 @@ export function rowToSession(
     endo: endoFromRow(str),
     prostho: prosthoFromRow(str, num),
     mucosa: mucosaFromRow(str, num),
+    plaqueIndices: plaqueIndicesFromRow(str),
     oncology: oncologyFromRow(col, STORED_TEETH),
     ceph: cephFromRow(col),
     photos: photosFromRow(col),

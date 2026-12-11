@@ -7,7 +7,7 @@ import { TabManager } from "../tabs/tab-manager";
 import { PwaLandingTabController } from "./tab-pwa-landing";
 import { PatientTabController } from "../tabs/tab-patient";
 import { AnamnesisTabController } from "../tabs/tab-anamnesis";
-import { PlaqueBleedingTabController } from "../tabs/tab-plaque-bleeding";
+import { makePlaqueBleedingTab } from "../tabs/tab-plaque-indices";
 import { ICDASTabController } from "../tabs/tab-icdas";
 import { FillingsTabController } from "../tabs/tab-fillings";
 import { ProbingTabController } from "../tabs/tab-probing";
@@ -75,7 +75,7 @@ function initApp(): void {
     new ExtraoralTabController(session, "top"), new FindingsTabController(session, "extraoral"), new ExtraoralTabController(session, "bottom"),
   ]));
   tabManager.registerController("mucosa", makeMucosaTab(session));
-  tabManager.registerController("plaque-bleeding", new PlaqueBleedingTabController(session));
+  tabManager.registerController("plaque-bleeding", makePlaqueBleedingTab(session));
   tabManager.registerController("fillings", new FillingsTabController(session));
   tabManager.registerController("icdas", new ICDASTabController(session));
   tabManager.registerController("preservation", new CompositeTabController([new FindingsTabController(session, "preservation"), new BeweTabController(session)]));

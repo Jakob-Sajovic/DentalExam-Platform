@@ -42,6 +42,7 @@ import { EndoData, makeDefaultEndo, normalizeEndo, syncToothEndo } from "./endo"
 import { PerioDxData, makeDefaultPerioDx, normalizePerioDx, syncToothPerioDx } from "./perio-dx";
 import { ProsthoData, makeDefaultProstho, normalizeProstho } from "./prostho";
 import { MucosaData, makeDefaultMucosa, normalizeMucosa } from "./mucosa";
+import { PlaqueIndicesData, makeDefaultPlaqueIndices, normalizePlaqueIndices, syncToothIndices } from "./plaque-indices";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
 import { syncOncologyTooth } from "./oncology-plan";
@@ -236,6 +237,7 @@ function createBlankSession(): ExaminationSession {
     perioDx: makeDefaultPerioDx(),
     prostho: makeDefaultProstho(),
     mucosa: makeDefaultMucosa(),
+    plaqueIndices: makeDefaultPlaqueIndices(),
     staging: makeDefaultStaging(),
     findings: makeDefaultFindings(),
     oncology: makeDefaultOncology(),
@@ -311,6 +313,7 @@ export class SessionState {
     if (data.perioDx !== undefined) data.perioDx = normalizePerioDx(data.perioDx);
     if (data.prostho !== undefined) data.prostho = normalizeProstho(data.prostho);
     if (data.mucosa !== undefined) data.mucosa = normalizeMucosa(data.mucosa);
+    if (data.plaqueIndices !== undefined) data.plaqueIndices = normalizePlaqueIndices(data.plaqueIndices);
     if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
     if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
@@ -457,6 +460,13 @@ export class SessionState {
     // Sessions saved before the mucosa grid, changes and site items (P10)
     if (!s.mucosa) s.mucosa = makeDefaultMucosa();
     return s.mucosa;
+  }
+
+  getPlaqueIndices(): PlaqueIndicesData {
+    const s = this.getSession();
+    // Sessions saved before the Silness–Löe, IPMP and ISK indices (P11)
+    if (!s.plaqueIndices) s.plaqueIndices = makeDefaultPlaqueIndices();
+    return s.plaqueIndices;
   }
 
   getFindings(): FindingsData {
@@ -640,6 +650,7 @@ export class SessionState {
     syncToothCaries(s, tooth);
     syncToothBewe(s, tooth);
     syncToothEndo(s, tooth);
+    syncToothIndices(s, tooth);
     syncToothPerioDx(s, tooth);
     syncOncologyTooth(s, tooth);
 
@@ -700,6 +711,7 @@ export class SessionState {
     syncToothCaries(s, tooth);
     syncToothBewe(s, tooth);
     syncToothEndo(s, tooth);
+    syncToothIndices(s, tooth);
     syncToothPerioDx(s, tooth);
     syncOncologyTooth(s, tooth);
 

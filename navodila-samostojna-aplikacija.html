@@ -543,6 +543,23 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>Plakovni indeks po Silness–Löeju, IPMP in ISK (od 11. 12. 2026)</h3>
+<p>Na zavihku <em>VPI/GBI</em> so pod kartama VPI in GBI trije zloženi razdelki. Odprete jih z dotikom naslova; razdelek s podatki
+se odpre sam.</p>
+<ol>
+<li><strong>Plakovni indeks (Silness–Löe)</strong>: izberite oceno 0–3 (pomen ocene je izpisan pod gumbi) in tapnite ploskev zoba
+na karti. Ponoven dotik z isto oceno jo izbriše. Pri <em>Cel zob</em> en dotik oceni vse štiri ploskve zoba. Ocena zoba je
+povprečje njegovih ploskev, indeks pa povprečje zob (dve decimalki). Gumb <em>Neocenjene ploskve: 0</em> oceni vse preostale
+ploskve z 0.</li>
+<li><strong>IPMP</strong> (plak v medzobnih prostorih) in <strong>ISK</strong> (sulkusna krvavitev): vsak gumb je medzobni prostor
+med zoboma, ki sta izpisana na njem. Prvi dotik pomeni +, drugi −, tretji izbriše oceno. Gumb <em>Neocenjeni prostori: −</em>
+oceni preostale z −. Delež je število pozitivnih med ocenjenimi prostori.</li>
+</ol>
+<p>Neocenjena ploskev ali prostor se ne šteje kot 0. Manjkajoče zobe še vedno označite z gumbom ✕ pri karti VPI (ali na ICDAS):
+manjkajoči zob nima ocene po Silness–Löeju, ob njem pa ni medzobnih prostorov. Gumb <em>Počisti</em> (drugi dotik potrdi)
+izbriše en indeks. V poročilu sta indeksa za GBI, v Excelu pa stolpci <code>ix_…</code>: ocene po ploskvah v <code>ix_pi</code>
+(npr. <code>16:m0d1b2o3</code>), prostori v <code>ix_ipmp</code> in <code>ix_isk</code> (npr. <code>17/16:1, 16/15:0</code>).</p>
+
 <h3>Ustna sluznica: pregled po predelih in spremembe (od 11. 12. 2026)</h3>
 <p>Zavihek <em>Ustna sluznica</em> ima zdaj štiri dele, po vrsti:</p>
 <ol>

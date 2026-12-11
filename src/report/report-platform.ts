@@ -17,13 +17,18 @@ import { PROGNOSES, PROGNOSIS_LABELS, boneToothText, getBoneTooth, sitesText, su
 import { JAWS, JAW_SHORT, dentureText, effectiveKennedy, kennedyText, normalizeProstho, ridgeText } from "../model/prostho";
 import { hasMucosaGrid, mucosaSiteRows, normalizeMucosa } from "../model/mucosa";
 import {
+  PI_SCORES, PI_SCORE_LABELS, PI_SURFACES, SPACE_INDICES, SPACE_INDEX_SHORT, decimal, normalizePlaqueIndices, piSummary, piText,
+  piToothScore, spaceShare, spaceText,
+} from "../model/plaque-indices";
+import { PB_SURFACE_TOOLTIPS } from "../model/constants";
+import {
   MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
 import { mronjRiskFromAnamnesis, oncCareWarnings, radiationCariesHint } from "../model/oncology-care";
 import { PHOTO_3D_PLANE_NOTE, PHOTO_SLOTS, hasPhotoData, normalizePhotos, photoScale, photoTitle, photoValue, ref3dInfo, syncPhotos3D } from "../model/photos";
 import { CEPH_ANALYSIS_LABELS, activeLandmarks, anbClass, cephValues, cephWarnings, growthPattern, hasCephData, measuresIn, mmPerPixel, normalizeCeph, placedCount } from "../model/ceph";
 import { AFTER_LABELS, EXTRACT_REASONS, EXTRACT_REASON_LABELS, ExtractReason, oncPlanWarnings, summarizeOncPlan } from "../model/oncology-plan";
-import { ExaminationSession } from "../model/types";
+import { ExaminationSession, FdiToothNumber } from "../model/types";
 import { filledMedications, medicationLine } from "../model/drugs";
 import { RESTORATION_LABELS } from "../model/constants";
 import {
@@ -83,7 +88,7 @@ import {
   TOOTH_EXCHANGE_LABELS, TRANSVERSE_ROWS, TRIAGE_LABELS, UPPER_ARCH_LABELS, dentalAgeGap, hbResult, hbUnits, midlineDiscrepancyEffective,
   normalizeOcclusion, overbiteCatEffective, overjetCatEffective, positionLabel, worseMolarClass,
 } from "../model/occlusion";
-import { sessionDentition } from "../model/dentition";
+import { chartJaws, sessionDentition } from "../model/dentition";
 import { RESTORATION_BRUSHES, SURFACE_ABBR, summarizeRestorations } from "../model/restorations";
 import { computePerioWound } from "../model/perio-wound";
 import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summary";
@@ -891,6 +896,61 @@ export function buildExtraoralSection(s: ExaminationSession, show: ShowComp = SH
   <section class="section">
     <h2>Ekstraoralni pregled</h2>
     <table><tbody>${rows.join("")}</tbody></table>
+  </section>`;
+}
+
+/**
+ * Silness–Löe Plaque Index (P11): the index, then per jaw row with a scored
+ * tooth the scores per surface and the tooth score. "" when nothing is scored.
+ */
+export function buildSilnessLoeSection(s: ExaminationSession): string {
+  const p = piSummary(s);
+  if (p.mean === null) return "";
+  const d = normalizePlaqueIndices(s.plaqueIndices);
+  const tables = chartJaws(sessionDentition(s)).map((j) => {
+    const teeth = j.slots.filter((t): t is FdiToothNumber => t !== null);
+    if (!teeth.some((t) => d.pi[t])) return "";
+    const cell = (t: FdiToothNumber, v: string) => (s.plaque[t]?.present ? `<td>${v}</td>` : `<td class="missing-cell">—</td>`);
+    const rows = PI_SURFACES.map((sf, i) =>
+      `<tr><td class="surface-label-cell">${PB_SURFACE_TOOLTIPS[sf]}</td>${teeth.map((t) => cell(t, d.pi[t]?.[i] == null ? "" : String(d.pi[t][i]))).join("")}</tr>`);
+    const mean = `<tr><td class="surface-label-cell"><strong>Zob</strong></td>${teeth.map((t) => {
+      const sc = piToothScore(d.pi[t]);
+      return cell(t, sc === null ? "" : `<strong>${decimal(sc, 2)}</strong>`);
+    }).join("")}</tr>`;
+    return `<table class="pb-table"><thead><tr class="jaw-label-row"><td colspan="${teeth.length + 1}">${j.label}</td></tr>
+      <tr><th class="surface-label-cell"></th>${teeth.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${rows.join("")}${mean}</tbody></table>`;
+  });
+  const unscored = p.total * 4 - p.surfaces;
+  return `
+  <section class="section">
+    <h2>Plakovni indeks (Silness–Löe)</h2>
+    <p class="score"><strong>PI ${piText(p)}</strong>${unscored > 0 ? ` · neocenjenih ploskev: ${unscored}` : ""}</p>
+    ${tables.join("")}
+    <p class="report-note">Lestvica: ${PI_SCORES.map((sc) => `${sc} ${PI_SCORE_LABELS[sc].toLowerCase()}`).join("; ")}. Ocena zoba je povprečje njegovih ploskev, indeks je povprečje zob.</p>
+  </section>`;
+}
+
+/**
+ * IPMP and ISK (P11): % of the interdental spaces assessed, with the positive
+ * spaces. "" when neither shown index has a scored space.
+ */
+export function buildInterdentalSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+  const labels = { ipmp: "IPMP (plak v medzobnih prostorih)", isk: "ISK (sulkusna krvavitev)" };
+  const rows: string[] = [];
+  for (const which of SPACE_INDICES) {
+    if (!show(which)) continue;
+    const x = spaceShare(s, which);
+    if (x.pct === null) continue;
+    const rest = x.total - x.scored;
+    const parts = [spaceText(x), x.positive.length ? `pozitivni: ${x.positive.join(", ")}` : "", rest > 0 ? `neocenjenih: ${rest}` : ""].filter(Boolean);
+    rows.push(row2(labels[which], esc(parts.join(" · "))));
+  }
+  if (!rows.length) return "";
+  return `
+  <section class="section">
+    <h2>Medzobni indeksi ${SPACE_INDICES.filter((w) => show(w)).map((w) => SPACE_INDEX_SHORT[w]).join(" in ")}</h2>
+    <table><tbody>${rows.join("")}</tbody></table>
+    <p class="report-note">Delež pozitivnih med ocenjenimi medzobnimi prostori (medzobni prostor je med sosednjima zoboma iste čeljusti).</p>
   </section>`;
 }
 
