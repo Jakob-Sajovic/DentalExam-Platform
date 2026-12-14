@@ -3,6 +3,8 @@ import { TabController } from "./tab-manager";
 import { syncToothFindings } from "../model/findings";
 import { CARIES_MODE_LABELS, CariesMode, syncToothCaries } from "../model/dmft";
 import { DmftChartPart } from "./tab-dmft";
+import { CariesRiskPart } from "./tab-caries-risk";
+import { makeDefaultCariesRisk } from "../model/caries-risk";
 import { syncToothBewe } from "../model/bewe";
 import { syncToothEndo } from "../model/endo";
 import { syncToothIndices } from "../model/plaque-indices";
@@ -56,6 +58,8 @@ export class ICDASTabController implements TabController {
   /** KEP / DMFT chart (P6), hosted here so it follows every ICDAS change */
   private kep: DmftChartPart | null = null;
   private kepQueued = false;
+  /** Caries risk (P12), hosted here so its suggestion follows the charts above it */
+  private risk: CariesRiskPart | null = null;
 
   constructor(session: SessionState) {
     this.session = session;
@@ -94,6 +98,7 @@ export class ICDASTabController implements TabController {
           </p>
           <div id="icdas-root-caries-content"></div>
         </div>
+        <section data-comp="cariesRisk" id="icdas-risk-host" class="cr-host"></section>
         <p class="tab-help-footer">
           Kliknite na zob v karti za prikaz podrobnosti. Za vsako površino izberite kodo zobne površine in kariozne spremembe. Za posebne primere (manjkajoč, neizrasel ipd.) izberite "Poseben primer" v spustnem seznamu.
         </p>
@@ -113,8 +118,10 @@ export class ICDASTabController implements TabController {
       this.refreshToothVisual(t);
       this.refreshICDASRootCariesUI();
       if (this.selectedTooth === t) this.showDetailForTooth(t);
-    });
+    }, () => this.risk?.refresh());
     this.kep.init(panel.querySelector("#icdas-dmft-host") as HTMLElement);
+    this.risk = new CariesRiskPart(this.session);
+    this.risk.init(panel.querySelector("#icdas-risk-host") as HTMLElement);
     panel.querySelector(".kep-mode")!.addEventListener("click", (e) => {
       const b = (e.target as HTMLElement).closest("[data-cmode]") as HTMLElement | null;
       if (!b || !this.session.hasSession()) return;
@@ -169,6 +176,7 @@ export class ICDASTabController implements TabController {
     this.showFillingsNote();
     this.applyMode();
     this.kep?.onActivate();
+    this.risk?.onActivate();
   }
 
   /**
@@ -195,7 +203,7 @@ export class ICDASTabController implements TabController {
     note.textContent = `Poenostavljen vnos: polni ICDAS je skrit${coded ? ` (vneseni podatki za ${coded} zob ostanejo in se upoštevajo v KEP)` : ""}. Za kode po ploskvah izberite »${CARIES_MODE_LABELS.full}«.`;
   }
 
-  /** Refresh the KEP chart once after a burst of ICDAS changes. */
+  /** Refresh the KEP chart and the caries-risk suggestion once after a burst of ICDAS changes. */
   private queueKep(): void {
     if (this.kepQueued) return;
     this.kepQueued = true;
@@ -203,6 +211,7 @@ export class ICDASTabController implements TabController {
     void Promise.resolve().then(() => {
       this.kepQueued = false;
       this.kep?.refresh();
+      this.risk?.refresh();
     });
   }
 
@@ -583,6 +592,8 @@ export class ICDASTabController implements TabController {
     const caries = this.session.getCaries();
     caries.teeth = {};
     caries.activity = {};
+    // So does the caries-risk assessment at the bottom of the tab
+    Object.assign(this.session.getCariesRisk(), makeDefaultCariesRisk());
 
     // Reset ICDAS root caries
     const icRC = this.session.getICDASRootCaries();
@@ -597,6 +608,7 @@ export class ICDASTabController implements TabController {
     this.closeDetail();
     this.refreshAllTeeth();
     this.refreshICDASRootCariesUI();
+    this.risk?.refresh();
   }
 
   private handleToothBulkSet(tooth: FdiToothNumber, codeType: "restoration" | "caries"): void {
@@ -895,6 +907,8 @@ export class ICDASTabController implements TabController {
       // Update selected state
       group.querySelectorAll(".rc-radio-btn").forEach(btn => btn.classList.remove("selected"));
       target.classList.add("selected");
+      // A cavitated root lesion counts in the caries-risk suggestion
+      this.risk?.refresh();
     });
   }
 

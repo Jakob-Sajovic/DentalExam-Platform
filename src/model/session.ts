@@ -43,6 +43,7 @@ import { PerioDxData, makeDefaultPerioDx, normalizePerioDx, syncToothPerioDx } f
 import { ProsthoData, makeDefaultProstho, normalizeProstho } from "./prostho";
 import { MucosaData, makeDefaultMucosa, normalizeMucosa } from "./mucosa";
 import { PlaqueIndicesData, makeDefaultPlaqueIndices, normalizePlaqueIndices, syncToothIndices } from "./plaque-indices";
+import { CariesRiskData, makeDefaultCariesRisk, normalizeCariesRisk } from "./caries-risk";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
 import { syncOncologyTooth } from "./oncology-plan";
@@ -238,6 +239,7 @@ function createBlankSession(): ExaminationSession {
     prostho: makeDefaultProstho(),
     mucosa: makeDefaultMucosa(),
     plaqueIndices: makeDefaultPlaqueIndices(),
+    cariesRisk: makeDefaultCariesRisk(),
     staging: makeDefaultStaging(),
     findings: makeDefaultFindings(),
     oncology: makeDefaultOncology(),
@@ -314,6 +316,7 @@ export class SessionState {
     if (data.prostho !== undefined) data.prostho = normalizeProstho(data.prostho);
     if (data.mucosa !== undefined) data.mucosa = normalizeMucosa(data.mucosa);
     if (data.plaqueIndices !== undefined) data.plaqueIndices = normalizePlaqueIndices(data.plaqueIndices);
+    if (data.cariesRisk !== undefined) data.cariesRisk = normalizeCariesRisk(data.cariesRisk);
     if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
     if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
@@ -467,6 +470,13 @@ export class SessionState {
     // Sessions saved before the Silness–Löe, IPMP and ISK indices (P11)
     if (!s.plaqueIndices) s.plaqueIndices = makeDefaultPlaqueIndices();
     return s.plaqueIndices;
+  }
+
+  getCariesRisk(): CariesRiskData {
+    const s = this.getSession();
+    // Sessions saved before caries risk (P12)
+    if (!s.cariesRisk) s.cariesRisk = makeDefaultCariesRisk();
+    return s.cariesRisk;
   }
 
   getFindings(): FindingsData {

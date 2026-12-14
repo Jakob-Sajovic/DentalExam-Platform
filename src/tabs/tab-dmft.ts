@@ -19,14 +19,19 @@ const ACT_SIGN: Record<KepActivity, string> = { active: "+", inactive: "−" };
  * KEP / DMFT chart and simplified caries (plan P6), a part of the ICDAS tab.
  * The ICDAS controller hosts it (between the ICDAS chart and root caries) so
  * that it follows every ICDAS change at once; `onPresence` tells the host
- * which tooth's presence this chart changed. Write-through.
+ * which tooth's presence this chart changed, `onChange` that any value on
+ * this chart changed (the caries-risk suggestion reads it). Write-through.
  */
 export class DmftChartPart implements TabController {
   private panel: HTMLElement | null = null;
   private selected: FdiToothNumber | null = null;
   private builtFor: Dentition | null = null;
 
-  constructor(private session: SessionState, private onPresence: (t: FdiToothNumber) => void = () => undefined) {}
+  constructor(
+    private session: SessionState,
+    private onPresence: (t: FdiToothNumber) => void = () => undefined,
+    private onChange: () => void = () => undefined
+  ) {}
 
   init(panel: HTMLElement): void {
     this.panel = panel;
@@ -76,11 +81,13 @@ export class DmftChartPart implements TabController {
       this.session.touch();
       if (advance) this.advance();
       this.refresh();
+      this.onChange();
     });
     panel.querySelector("#kep-fill-sound")!.addEventListener("click", () => {
       if (!this.session.hasSession()) return;
       if (fillRemainingSound(this.session.getSession())) this.session.touch();
       this.refresh();
+      this.onChange();
     });
   }
 

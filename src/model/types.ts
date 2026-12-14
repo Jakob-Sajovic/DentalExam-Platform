@@ -279,6 +279,8 @@ export interface ExaminationSession {
   mucosa?: import("./mucosa").MucosaData;
   /** Absent in sessions saved before the Silness–Löe, IPMP and ISK indices were recorded (P11) */
   plaqueIndices?: import("./plaque-indices").PlaqueIndicesData;
+  /** Absent in sessions saved before caries risk was recorded (P12) */
+  cariesRisk?: import("./caries-risk").CariesRiskData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */

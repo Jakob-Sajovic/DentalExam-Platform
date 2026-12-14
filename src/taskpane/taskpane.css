@@ -2324,3 +2324,8 @@ tr.furc-disabled {
 .ix-space.ix-neg { background: #dff6dd; }
 #ix-ipmp-chart .ix-space.ix-pos { background: #ffd335; }
 #ix-isk-chart .ix-space.ix-pos { background: #d13438; color: #fff; }
+
+/* Caries risk on ICDAS (P12) */
+.cr-host { margin-top: 24px; }
+.cr-host .staging-suggestion { margin: 4px 0 8px; }
+.cr-host #cr-final-note { margin: 2px 0 12px; }

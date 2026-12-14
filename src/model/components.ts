@@ -20,7 +20,7 @@ export type CompId =
   | "softTissue" | "oralStructures" | "gingiva" | "xerostomia"
   | "vpi" | "gbi" | "silnessLoe" | "ipmp" | "isk"
   | "fillings"
-  | "icdas" | "dmft" | "rootCaries"
+  | "icdas" | "dmft" | "rootCaries" | "cariesRisk"
   | "toothFindings" | "patientFindings" | "bewe"
   | "vitality" | "endoKep"
   | "probing" | "perioWound" | "perioSummary" | "furcation"
@@ -80,6 +80,7 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "icdas", tab: "icdas", label: "ICDAS ocena", presence: true, hiddenEffect: "Vzrok izgube zob (vprašanje 5 FDI, stadij) in predlog »neustrezne zalivke« iz kode 7 se ne vnašata." },
   { id: "dmft", tab: "icdas", label: "KEP (DMFT) in poenostavljen karies", presence: true },
   { id: "rootCaries", tab: "icdas", label: "Koreninski karies" },
+  { id: "cariesRisk", tab: "icdas", label: "Tveganje za karies" },
   { id: "toothFindings", tab: "preservation", label: "Zobje (fraktura, obraba)" },
   { id: "patientFindings", tab: "preservation", label: "Ugotovitve" },
   { id: "bewe", tab: "preservation", label: "Erozivna obraba (BEWE)" },

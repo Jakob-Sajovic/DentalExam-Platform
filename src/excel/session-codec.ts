@@ -40,6 +40,7 @@ import { ENDO_COLUMNS, endoRow, endoFromRow } from "../model/endo";
 import { PROSTHO_COLUMNS, prosthoRow, prosthoFromRow } from "../model/prostho";
 import { MUCOSA_COLUMNS, mucosaRow, mucosaFromRow } from "../model/mucosa";
 import { PLAQUE_INDICES_COLUMNS, plaqueIndicesRow, plaqueIndicesFromRow } from "../model/plaque-indices";
+import { CARIES_RISK_COLUMNS, cariesRiskRow, cariesRiskFromRow } from "../model/caries-risk";
 import { PERIO_DX_COLUMNS, perioDxRow, perioDxFromRow } from "../model/perio-dx";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
@@ -154,6 +155,8 @@ export function getColumnHeaders(): string[] {
   h.push(...MUCOSA_COLUMNS);
   // Plaque indices (P11): Silness–Löe "16:m0d1b0o2", IPMP / ISK "17/16:1, 16/15:0" (read back), then index values (never read back)
   h.push(...PLAQUE_INDICES_COLUMNS);
+  // Caries risk (P12): new lesions in the last year, the examiner's level, note (read back), then the suggestion and what it read (never read back)
+  h.push(...CARIES_RISK_COLUMNS);
   // Onkologija (head and neck): entered (read back), then computed (never read back)
   h.push(...ONCOLOGY_COLUMNS);
   h.push(...ONC_PLAN_COLUMNS);
@@ -304,6 +307,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...prosthoRow(s));
   row.push(...mucosaRow(s.mucosa));
   row.push(...plaqueIndicesRow(s));
+  row.push(...cariesRiskRow(s));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
@@ -833,6 +837,7 @@ export function rowToSession(
     prostho: prosthoFromRow(str, num),
     mucosa: mucosaFromRow(str, num),
     plaqueIndices: plaqueIndicesFromRow(str),
+    cariesRisk: cariesRiskFromRow(str, num),
     oncology: oncologyFromRow(col, STORED_TEETH),
     ceph: cephFromRow(col),
     photos: photosFromRow(col),

@@ -543,6 +543,27 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>Tveganje za karies (od 14. 12. 2026)</h3>
+<p>Na dnu zavihka <em>ICDAS</em>, pod koreninskim kariesom, je razdelek <em>Tveganje za karies</em>. Vpišete
+<strong>število novih karioznih lezij v zadnjem letu</strong>, izberete <strong>oceno</strong> (nizko, srednje, visoko) in po
+želji dodate utemeljitev. Ponoven dotik izbrane ocene jo izbriše.</p>
+<p>Program oceno le predlaga (gumb s črtkanim robom); izbere jo izvajalec. Predlog upošteva tri podatke:</p>
+<ol>
+<li>število novih lezij v zadnjem letu;</li>
+<li>zobe s kariesom zdaj: K na karti KEP (iz kod ICDAS 3 ali več ali iz poenostavljenega vnosa), razen zob z oznako
+<em>neaktiven</em>, in zobe s koreninskim kariesom z defektom (koda 2);</li>
+<li>sladke vnose med obroki (prigrizki in pijače) z zavihka <em>Stomatološka anamneza</em>; pogosti so več kot 3 na dan.</li>
+</ol>
+<p>Predlog je <strong>visoko</strong> pri treh ali več lezijah (šteje večje od obeh števil: novih lezij ali zob s kariesom) ali
+pri vsaj eni leziji ob pogostih sladkih vnosih; <strong>srednje</strong> pri eni ali dveh lezijah ali le pri pogostih sladkih
+vnosih; <strong>nizko</strong> brez lezij in brez pogostih sladkih vnosov, vendar le, če so vneseni vsi trije podatki. Kadar
+kateri podatek manjka, ga razdelek našteje pod <em>Manjka</em>. Plak, slina, fluoridi in drugi dejavniki v predlog niso
+vključeni: upoštevajte jih pri svoji oceni in jih zapišite v opombo.</p>
+<p>V poročilu je razdelek le, če ste kaj vpisali (oceno, število lezij ali opombo); izpišeta se ocena izvajalca in predlog
+programa. Gumb <em>Ponastavi ICDAS</em> izbriše tudi te vnose. V Excelu so stolpci <code>cr_…</code>:
+<code>cr_new_lesions</code>, <code>cr_level</code> (low / medium / high) in <code>cr_note</code> ter izračunani
+<code>cr_suggested</code>, <code>cr_lesion_teeth</code>, <code>cr_sugar_frequent</code> in <code>cr_missing_inputs</code>.</p>
+
 <h3>Plakovni indeks po Silness–Löeju, IPMP in ISK (od 11. 12. 2026)</h3>
 <p>Na zavihku <em>VPI/GBI</em> so pod kartama VPI in GBI trije zloženi razdelki. Odprete jih z dotikom naslova; razdelek s podatki
 se odpre sam.</p>

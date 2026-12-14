@@ -95,6 +95,7 @@ import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summa
 import { computeCpitn, CpitnResult, CPITN_SEXTANTS } from "../model/cpitn";
 import { SHOW_ALL, ShowComp } from "../model/components";
 import { DMFT_D_THRESHOLD, KEP_ACTIVITY_LABELS, KepTotals, kepActivityTeeth, kepChartOrder, kepTooth, kepTotals } from "../model/dmft";
+import { RISK_HIGH_LESIONS, SUGAR_FREQUENT_ABOVE, hasCariesRisk, normalizeCariesRisk, riskLevelText, riskMissingText, suggestCariesRisk } from "../model/caries-risk";
 import { BEWE_RISK_LABELS, BEWE_SEXTANT_LABELS, BEWE_SURFACES, BEWE_SURFACE_SHORT, BeweTooth, beweResult, normalizeBewe } from "../model/bewe";
 import { endoAllowed, endoDxText, getEndoTooth, summarizeEndo, vitalAnswer, vitality } from "../model/endo";
 import {
@@ -576,6 +577,29 @@ export function buildDmftSection(s: ExaminationSession, _show: ShowComp = SHOW_A
   <section class="section">
     <h2>KEP (DMFT)</h2>
     <table><tbody>${rows.join("")}</tbody></table>
+  </section>`;
+}
+
+/**
+ * Caries risk (P12): the examiner's level beside the program's suggestion and
+ * what it read. Printed only when the examiner entered something, so an
+ * unreviewed suggestion never reaches a report on its own.
+ */
+export function buildCariesRiskSection(s: ExaminationSession, _show: ShowComp = SHOW_ALL): string {
+  const d = normalizeCariesRisk(s.cariesRisk);
+  if (!hasCariesRisk(d)) return "";
+  const g = suggestCariesRisk(s);
+  const differs = d.level !== null && g.level !== null && d.level !== g.level;
+  const missing = riskMissingText(g.missing);
+  return `
+  <section class="section">
+    <h2>Tveganje za karies</h2>
+    <p class="score">Ocena izvajalca: <strong>${d.level ? `${riskLevelText(d.level)} tveganje` : "ni izbrana"}</strong>${differs ? " (razlikuje se od predloga)" : ""}</p>
+    <p class="score">Predlog programa: ${g.level ? `<strong>${riskLevelText(g.level)} tveganje</strong>` : "ni predloga"}. ${esc(g.rule)}</p>
+    ${g.facts.length ? `<ul class="report-list">${g.facts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+    ${missing ? `<p class="report-note">${esc(missing)}</p>` : ""}
+    ${d.note.trim() ? `<p class="report-note">Opomba: ${esc(d.note.trim())}</p>` : ""}
+    <p class="report-note">Predlog: visoko pri ${RISK_HIGH_LESIONS} ali več lezijah (novih v zadnjem letu ali zob s kariesom zdaj) ali pri lezijah ob pogostih sladkih vnosih (več kot ${SUGAR_FREQUENT_ABOVE} na dan); srednje pri eni ali dveh lezijah ali le pri pogostih sladkih vnosih; nizko brez obojega.</p>
   </section>`;
 }
 
