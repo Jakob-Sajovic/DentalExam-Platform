@@ -246,7 +246,7 @@ Each slice: model + Node test → tab → report section → workbook columns �
 | P12 | **Caries risk** on ICDAS. | Uses P3 diet and P6 lesions. |
 | P13 | **Vprašalniki** tab: OHIP and FDI moved in; CHASQ (three variants, scoring and proration as in the team's workbook, V-03); RS-14 (V-04). | |
 | P14 | **Načrt zdravljenja**: per-tooth treatment plan grid. | Also needed by the student protocols. |
-| P15 | **3D face measurements** from Žan's study on the 3D tab. | |
+| P15 | **3D face measurements** from Žan's study on the 3D tab. | Then Jakob tests P2–P15 by hand; **P16 starts after those tests pass** (Jakob, 2026-12-15). |
 | P16 | **Profiles UI**: profile list, tab order (↑↓), component checkboxes with dependency warnings, presets, export/import, profile stamp in sessions; **identity fields** prefilling the examiner; **password protection** as settled in §4.5. | After all the clinical tabs (Jakob, Q-9). |
 | P17 | **Report structures** (the phase Jakob named): per-profile report layouts, built on the per-component map; **institutional logo** (§4.6) and the **optional PDF password** on Shrani (§4.5). | After the content exists. The logo and the PDF lock are small and independent, so they can move earlier if Jakob wants them sooner. |
 | P18 | **Student protocols + tutorial** (+ work log, supervisor confirmation). | Last, as agreed. |

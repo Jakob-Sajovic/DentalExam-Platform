@@ -84,6 +84,14 @@ models.
 Landmarks placed on Artec 3D face scans by one examiner; 34 raw measurements in three blocks.
 "S" is a facial midline point used as reference for bilateral distances.
 
+Checked again 2026-12-15 (study code and methods text only), for plan step P15:
+- **S is not defined anywhere**; the methods text itself says its definition and the side convention
+  (patient's or observer's right) still have to be verified.
+- The mentolabial angle is li–**sup**–pog in the study's own labels. The gonial angle ar–go–gn is one value; the side is not stated.
+- The study's facial index is gl–me / zy–zy × 100, and lower / middle face ratio is sn–me / gl–sn (no × 100).
+- Repeatability: the |R − L| asymmetries were poor (ICC 0.22–0.70, error 0.5–1.0 mm), so a difference of about 1 mm is
+  within landmark error. Bizygomatic width had the largest error (4.8 mm).
+
 | Variable | Definition | Platform status (`scans3d.ts` HEAD_SET, draft) | Suggested home |
 |---|---|---|---|
 | Face height gl–me | mm | **partial**: `n_gn` exists (n–gn), not gl–me; no menton | 3D tab |
