@@ -30,7 +30,8 @@ export type CompId =
   | "oncology"
   | "radiographs" | "ceph" | "photos" | "scans3d"
   | "notes" | "materials"
-  | "ohip" | "fdi" | "chasq" | "rs14";
+  | "ohip" | "fdi" | "chasq" | "rs14"
+  | "treatmentPlan" | "planGeneral";
 
 export interface ComponentDef {
   id: CompId;
@@ -114,6 +115,8 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "fdi", tab: "questionnaires", label: "FDI vprašalnik" },
   { id: "chasq", tab: "questionnaires", label: "CHASQ (sluh, izgled, govor)" },
   { id: "rs14", tab: "questionnaires", label: "RS-14 (žilavost)" },
+  { id: "treatmentPlan", tab: "treatment-plan", label: "Načrt po zobeh in snemna protetika" },
+  { id: "planGeneral", tab: "treatment-plan", label: "Sistemska faza, opis načrta in kontrola" },
   { id: "notes", tab: "notes", label: "Opombe" },
   { id: "materials", tab: "notes", label: "Gradiva za pacienta" },
 ];

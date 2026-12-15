@@ -44,6 +44,7 @@ import { CARIES_RISK_COLUMNS, cariesRiskRow, cariesRiskFromRow } from "../model/
 import { CHASQ_COLUMNS, chasqRow, chasqFromRow } from "../model/chasq";
 import { RS14_COLUMNS, rs14Row, rs14FromRow } from "../model/rs14";
 import { PARENTS_COLUMNS, parentsRow, parentsFromRow } from "../model/parents";
+import { TREATMENT_PLAN_COLUMNS, treatmentPlanRow, treatmentPlanFromRow } from "../model/treatment-plan";
 import { PERIO_DX_COLUMNS, perioDxRow, perioDxFromRow } from "../model/perio-dx";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
@@ -166,6 +167,9 @@ export function getColumnHeaders(): string[] {
   h.push(...PARENTS_COLUMNS);
   h.push(...CHASQ_COLUMNS);
   h.push(...RS14_COLUMNS);
+  // Treatment plan (P14): one cell per column of the grid "16:scaling+overhang, 17:scaling", notes, prosthesis per jaw, general part (read back),
+  // then counts and the Kennedy class beside a partial prosthesis (never read back)
+  h.push(...TREATMENT_PLAN_COLUMNS);
   // Onkologija (head and neck): entered (read back), then computed (never read back)
   h.push(...ONCOLOGY_COLUMNS);
   h.push(...ONC_PLAN_COLUMNS);
@@ -320,6 +324,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...parentsRow(s.parents));
   row.push(...chasqRow(s.chasq));
   row.push(...rs14Row(s.rs14));
+  row.push(...treatmentPlanRow(s));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
@@ -853,6 +858,7 @@ export function rowToSession(
     chasq: chasqFromRow(str, num),
     rs14: rs14FromRow(num),
     parents: parentsFromRow(str),
+    treatmentPlan: treatmentPlanFromRow(str, num),
     oncology: oncologyFromRow(col, STORED_TEETH),
     ceph: cephFromRow(col),
     photos: photosFromRow(col),

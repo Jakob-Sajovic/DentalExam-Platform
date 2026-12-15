@@ -68,6 +68,7 @@ import {
   buildCariesRiskSection,
   buildChasqSection,
   buildRs14Section,
+  buildTreatmentPlanSection,
   buildOcclusionSection,
   buildExtraoralSection,
   buildMucosaSection,
@@ -281,6 +282,7 @@ export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
   photos: [part("photos", buildPhotoSection)],
   scans3d: [part("scans3d", buildScans3DSection)],
   questionnaires: [part("ohip", buildOhipSection), part("fdi", buildFdiSection), part("chasq", buildChasqSection), part("rs14", buildRs14Section)],
+  "treatment-plan": [part(["treatmentPlan", "planGeneral"], buildTreatmentPlanSection)],
   notes: [part(["notes", "materials"], buildNotesSection)],
   "save-report": [],
 };

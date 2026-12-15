@@ -105,6 +105,9 @@ import {
   normalizeRs14, rs14Answered, rs14Score,
 } from "../model/rs14";
 import { normalizeParents, parentLine } from "../model/parents";
+import {
+  PLAN_CODES, PLAN_GROUPS, PLAN_GROUP_LABELS, getPlanTooth, hasPlanGeneral, normalizeTreatmentPlan, planGroupText, planRemovableText, planWarnings, recallText, summarizePlan,
+} from "../model/treatment-plan";
 import { BEWE_RISK_LABELS, BEWE_SEXTANT_LABELS, BEWE_SURFACES, BEWE_SURFACE_SHORT, BeweTooth, beweResult, normalizeBewe } from "../model/bewe";
 import { endoAllowed, endoDxText, getEndoTooth, summarizeEndo, vitalAnswer, vitality } from "../model/endo";
 import {
@@ -705,6 +708,55 @@ export function buildBeweSection(s: ExaminationSession, _show: ShowComp = SHOW_A
   <section class="section">
     <h2>Erozivna obraba (BEWE)</h2>
     <table><tbody>${rows.join("")}</tbody></table>
+  </section>`;
+}
+
+/**
+ * Načrt zdravljenja (P14): the paper grid with the planned teeth only and the
+ * columns in use, the meaning of the codes used, the prosthesis per jaw, and
+ * the general part.
+ */
+export function buildTreatmentPlanSection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+  const d = normalizeTreatmentPlan(s.treatmentPlan);
+  const s2 = { ...s, treatmentPlan: d };
+  const x = summarizePlan(s2);
+  let body = "";
+  if (show("treatmentPlan") && x.teeth.length) {
+    const teeth = kepOrder(s2, x.teeth) as FdiToothNumber[];
+    const groups = PLAN_GROUPS.filter((g) => x.byGroup[g].length);
+    const notes = teeth.some((t) => getPlanTooth(s2, t).note);
+    const used = new Set(teeth.map((t) => getPlanTooth(s2, t).codes || []).reduce((a, b) => a.concat(b), []));
+    const legend = groups
+      .map((g) => `${PLAN_GROUP_LABELS[g]}: ${PLAN_CODES.filter((c) => c.group === g && used.has(c.code)).map((c) => `${c.short} ${c.label}`).join(", ")}`)
+      .join(". ");
+    body += `<table><thead><tr><th>Zob</th>${groups.map((g) => `<th>${PLAN_GROUP_LABELS[g]}</th>`).join("")}${notes ? "<th>Opombe</th>" : ""}</tr></thead><tbody>${teeth
+      .map((t) => {
+        const e = getPlanTooth(s2, t);
+        return `<tr><td>${t}</td>${groups.map((g) => `<td>${planGroupText(e, g)}</td>`).join("")}${notes ? `<td>${esc(e.note || "")}</td>` : ""}</tr>`;
+      })
+      .join("")}</tbody></table>`;
+    if (legend) body += `<p class="report-note">${legend}.</p>`;
+  }
+  const rows: string[] = [];
+  if (show("treatmentPlan")) {
+    for (const j of JAWS) {
+      const r = planRemovableText(s2, j);
+      if (r) rows.push(row2(`Snemna protetika, ${JAW_SHORT[j]}`, r));
+    }
+  }
+  if (show("planGeneral") && hasPlanGeneral(d)) {
+    if (d.systemic.trim()) rows.push(row2("Sistemska faza", esc(d.systemic.trim()).replace(/\n/g, " <br>")));
+    if (d.text.trim()) rows.push(row2("Opis načrta", esc(d.text.trim()).replace(/\n/g, " <br>")));
+    if (d.recall !== null) rows.push(row2("Kontrola", recallText(d.recall)));
+  }
+  if (rows.length) body += `<table><tbody>${rows.join("")}</tbody></table>`;
+  if (!body) return "";
+  const warnings = show("treatmentPlan") ? planWarnings(s2) : [];
+  return `
+  <section class="section">
+    <h2>Načrt zdravljenja</h2>
+    ${body}
+    ${warnings.map((w) => `<p class="report-note">Opozorilo: ${w}</p>`).join("")}
   </section>`;
 }
 

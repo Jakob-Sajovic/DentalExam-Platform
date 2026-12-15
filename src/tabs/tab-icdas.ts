@@ -10,6 +10,7 @@ import { syncToothEndo } from "../model/endo";
 import { syncToothIndices } from "../model/plaque-indices";
 import { syncToothPerioDx } from "../model/perio-dx";
 import { syncOncologyTooth } from "../model/oncology-plan";
+import { syncToothTreatmentPlan } from "../model/treatment-plan";
 import { TOOTH_LOSS_CAUSES, TOOTH_LOSS_CAUSE_LABELS, causeAfterCodeChange, codeForCause, getLossCause, isLossCode, setLossCause } from "../model/tooth-loss";
 import { ToothLossCause } from "../model/types";
 import { SessionState } from "../model/session";
@@ -767,6 +768,7 @@ export class ICDASTabController implements TabController {
     syncToothIndices(s, tooth);
     syncToothPerioDx(s, tooth);
     syncOncologyTooth(s, tooth);
+    syncToothTreatmentPlan(s, tooth);
 
     this.refreshToothVisual(tooth);
     // The detail panel gains or loses the surface grid (implant) or the cause buttons

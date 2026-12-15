@@ -28,6 +28,7 @@ import { RadiographsTabController } from "../tabs/tab-radiographs";
 import { Scans3DTabController } from "../tabs/tab-scans3d";
 import { NotesTabController } from "../tabs/tab-notes";
 import { makeQuestionnairesTab } from "../tabs/tab-questionnaires";
+import { TreatmentPlanTabController } from "../tabs/tab-treatment-plan";
 import { SaveReportTabController } from "../tabs/tab-save-report";
 import { PwaStore } from "./pwa-store";
 import { isIOS } from "../report/report-layer";
@@ -90,6 +91,7 @@ function initApp(): void {
   tabManager.registerController("photos", new PhotosTabController(session, store.scanFiles));
   tabManager.registerController("scans3d", new Scans3DTabController(session, store.scanFiles));
   tabManager.registerController("questionnaires", makeQuestionnairesTab(session));
+  tabManager.registerController("treatment-plan", new TreatmentPlanTabController(session));
   tabManager.registerController("notes", new NotesTabController(session, store.scanFiles));
   tabManager.registerController("save-report", new SaveReportTabController(session, store));
 

@@ -287,6 +287,8 @@ export interface ExaminationSession {
   rs14?: import("./rs14").Rs14Data;
   /** The parents who answer questionnaires; absent in sessions saved before P13 */
   parents?: import("./parents").ParentsData;
+  /** Absent in sessions saved before the treatment plan was recorded (P14) */
+  treatmentPlan?: import("./treatment-plan").TreatmentPlanData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */

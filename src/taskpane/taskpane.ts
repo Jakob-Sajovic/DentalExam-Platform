@@ -24,6 +24,7 @@ import { OncologyTabController, wireOncologyTab } from "../tabs/tab-oncology";
 import { RadiographsTabController } from "../tabs/tab-radiographs";
 import { NotesTabController } from "../tabs/tab-notes";
 import { makeQuestionnairesTab } from "../tabs/tab-questionnaires";
+import { TreatmentPlanTabController } from "../tabs/tab-treatment-plan";
 import { SaveReportTabController } from "../tabs/tab-save-report";
 
 let initialized = false;
@@ -72,6 +73,7 @@ function initApp() {
   wireOncologyTab(tabManager, session);
   tabManager.registerController("radiographs", radiographsCtrl);
   tabManager.registerController("questionnaires", makeQuestionnairesTab(session));
+  tabManager.registerController("treatment-plan", new TreatmentPlanTabController(session));
   tabManager.registerController("notes", notesCtrl);
   tabManager.registerController("save-report", saveReportCtrl);
 

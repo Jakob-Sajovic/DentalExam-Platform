@@ -156,7 +156,7 @@ export type TabId =
   | "landing" | "patient" | "anamnesis" | "dental-history" | "extraoral" | "mucosa"
   | "plaque-bleeding" | "fillings" | "icdas" | "preservation" | "endo" | "probing" | "perio-dx"
   | "prostho" | "occlusion" | "oncology" | "radiographs" | "ceph" | "photos"
-  | "scans3d" | "questionnaires" | "notes" | "save-report";
+  | "scans3d" | "questionnaires" | "treatment-plan" | "notes" | "save-report";
 
 export interface TabDefinition {
   id: TabId;
@@ -168,7 +168,7 @@ export interface TabDefinition {
 /**
  * Order follows the examination (plan P2, docs/PLAN_profiles_and_tabs.md §2):
  * history, extraoral, soft tissues, teeth, periodontium, prosthetics,
- * occlusion, imaging, questionnaires, close. Since P2 several tabs edit parts
+ * occlusion, imaging, questionnaires, treatment plan, close. Since P2 several tabs edit parts
  * of one data record (FindingsData, AnamnesisData); only the panels moved.
  */
 export const TABS: TabDefinition[] = [
@@ -195,6 +195,7 @@ export const TABS: TabDefinition[] = [
   { id: "photos", label: "Fotografije", icon: "📷", pwaOnly: true },
   { id: "scans3d", label: "3D", icon: "📐", pwaOnly: true },
   { id: "questionnaires", label: "Vprašalniki", icon: "📋" },
+  { id: "treatment-plan", label: "Načrt zdravljenja", icon: "🗂️" },
   { id: "notes", label: "Opombe", icon: "📝" },
   { id: "save-report", label: "Shrani", icon: "💾" },
 ];

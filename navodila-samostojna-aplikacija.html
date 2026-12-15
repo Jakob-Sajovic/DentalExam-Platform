@@ -450,7 +450,7 @@ raziskavami CPITN. Oba sta v poročilu in v izvozu (stolpci <code>cpitn_…</cod
 <em>Stomatološka anamneza</em>, <em>Ekstraoralni pregled</em>, <em>Ustna sluznica</em>, <em>VPI/GBI</em>, <em>Zalivke</em>, <em>ICDAS</em>,
 <em>Ohranjenost/anomalije</em>, <em>Endodontija</em>, <em>Parodontalni status</em> (prej Globine), <em>Parodontalna diagnoza</em>,
 <em>Protetika</em>, <em>Okluzija</em>, <em>Onkologija</em> (le ob »Da« na Anamnezi), <em>RTG</em>, <em>Telerentgen</em>, <em>Fotografije</em>,
-<em>3D</em>, <em>Vprašalniki</em> (OHIP-49 in FDI), <em>Opombe</em> in <em>Shrani</em>. Premaknili so se le vnosi; podatki in stolpci v
+<em>3D</em>, <em>Vprašalniki</em> (OHIP-49 in FDI), <em>Načrt zdravljenja</em> (od 15. 12. 2026), <em>Opombe</em> in <em>Shrani</em>. Premaknili so se le vnosi; podatki in stolpci v
 izvozu so enaki kot prej, zato se starejši pregledi odprejo brez sprememb. Novi zavihki imajo zdaj le premaknjene vnose; nove
 vsebine (npr. bolečina in prehrana, TMS, testi vitalnosti, Kennedyjev razred, CHASQ) pridejo v naslednjih različicah.</p>
 <ul>
@@ -542,6 +542,31 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 </ol>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
+
+<h3>Načrt zdravljenja (od 15. 12. 2026)</h3>
+<p>Nov zavihek <em>Načrt zdravljenja</em> je med zavihkoma <em>Vprašalniki</em> in <em>Opombe</em>. Ima iste stolpce in kode kot
+tabela »Načrt zdravljenja« v skupnem zobnem protokolu: higienska faza, ekstrakcija, preventivni posegi, plomba, endodontija,
+parodontalno zdravljenje in fiksna protetika.</p>
+<ul>
+<li><strong>Načrt po zobeh.</strong> Tapnite zob in izberite posege; pri enem zobu jih je lahko več, ponoven dotik poseg odstrani.
+Dodate lahko kratko opombo. Na karti so kode v barvi svojega stolpca (pri več kot treh kodah je izpisano +1, +2 …), pod karto je
+seznam z imeni posegov. Kode PP, AP in I pomenijo v različnih stolpcih različne posege, zato je na gumbih vedno tudi ime.</li>
+<li><strong>Več zob hkrati.</strong> Z gumbom <em>Več zob hkrati</em> izberete več zob ali ves kvadrant in jim poseg vpišete z enim
+dotikom, npr. luščenje in glajenje korenin. Oznaka 6/7 na gumbu pomeni, da ima poseg šest od sedmih izbranih zob.</li>
+<li><strong>Manjkajoči zob, implantat, neizrasel zob.</strong> Na mestu manjkajočega zoba lahko načrtujete implantat ali prevleko (člen
+mostička), na implantatu prevleko in kirurške posege ob njem, pri neizraslem zobu tudi ekstrakcijo. Ko zob na katerem koli zavihku
+označite kot manjkajoč, se iz načrta izbrišejo posegi, ki tam niso več mogoči; implantat, prevleka in opomba ostanejo.</li>
+<li><strong>Iz drugih zavihkov.</strong> Ob izbranem zobu so našteti izvidi z drugih zavihkov (npr. karies, vitalnost, globine, prognoza).
+Program načrta ne izpolnjuje sam. S črtkanim robom predlaga le ekstrakcijo, ki je že načrtovana na zavihku Onkologija, in odstranitev
+previsa, označenega ob prognozi.</li>
+<li><strong>Opozorila.</strong> Program opozori na poseg v kosti v polju visoke doze in pri antiresorptivih, na ekstrakcijo skupaj z
+zdravljenjem, ki zob ohranja, in na totalno protezo v čeljusti z zobmi, ki niso načrtovani za ekstrakcijo. Vnosa ne prepreči.</li>
+<li><strong>Snemna protetika</strong> se načrtuje za vsako čeljust: totalna (ZTP, STP) ali parcialna proteza (ZPP, SPP). Kennedyjev
+razred ob parcialni protezi se prebere z zavihka <em>Protetika</em> in velja za današnje stanje zob.</li>
+<li><strong>Splošno:</strong> sistemska faza, opis načrta in čas do kontrole v mesecih (3, 6, 12 ali drugo).</li>
+</ul>
+<p>V poročilu je tabela z načrtovanimi zobmi in stolpci, ki so v uporabi, pod njo pa razlaga uporabljenih kod. V Excelu so podatki v
+stolpcih <code>tp_…</code>. Gumb <em>Ponastavi načrt</em> izbriše ves načrt (z drugim dotikom za potrditev).</p>
 
 <h3>Vprašalnika CHASQ in RS-14 (od 14. 12. 2026)</h3>
 <p>Na zavihku <em>Vprašalniki</em> sta pod OHIP-49 in vprašalnikom FDI dva nova razdelka. Sta zložena: odprete ju z dotikom

@@ -50,6 +50,7 @@ import { ParentsData, makeDefaultParents, normalizeParents } from "./parents";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
 import { syncOncologyTooth } from "./oncology-plan";
+import { TreatmentPlanData, makeDefaultTreatmentPlan, normalizeTreatmentPlan, syncToothTreatmentPlan } from "./treatment-plan";
 import { OncologyData, makeDefaultOncology, normalizeOncology } from "./oncology";
 import { CephData, makeDefaultCeph, normalizeCeph } from "./ceph";
 import { PhotosData, makeDefaultPhotos, normalizePhotos } from "./photos";
@@ -246,6 +247,7 @@ function createBlankSession(): ExaminationSession {
     chasq: makeDefaultChasq(),
     rs14: makeDefaultRs14(),
     parents: makeDefaultParents(),
+    treatmentPlan: makeDefaultTreatmentPlan(),
     staging: makeDefaultStaging(),
     findings: makeDefaultFindings(),
     oncology: makeDefaultOncology(),
@@ -326,6 +328,7 @@ export class SessionState {
     if (data.chasq !== undefined) data.chasq = normalizeChasq(data.chasq);
     if (data.rs14 !== undefined) data.rs14 = normalizeRs14(data.rs14);
     if (data.parents !== undefined) data.parents = normalizeParents(data.parents);
+    if (data.treatmentPlan !== undefined) data.treatmentPlan = normalizeTreatmentPlan(data.treatmentPlan);
     if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
     if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
@@ -507,6 +510,13 @@ export class SessionState {
     // Sessions saved before parents could answer questionnaires (P13)
     if (!s.parents) s.parents = makeDefaultParents();
     return s.parents;
+  }
+
+  getTreatmentPlan(): TreatmentPlanData {
+    const s = this.getSession();
+    // Sessions saved before the treatment plan (P14)
+    if (!s.treatmentPlan) s.treatmentPlan = makeDefaultTreatmentPlan();
+    return s.treatmentPlan;
   }
 
   getFindings(): FindingsData {
@@ -693,6 +703,7 @@ export class SessionState {
     syncToothIndices(s, tooth);
     syncToothPerioDx(s, tooth);
     syncOncologyTooth(s, tooth);
+    syncToothTreatmentPlan(s, tooth);
 
     this.touch();
   }
@@ -754,6 +765,7 @@ export class SessionState {
     syncToothIndices(s, tooth);
     syncToothPerioDx(s, tooth);
     syncOncologyTooth(s, tooth);
+    syncToothTreatmentPlan(s, tooth);
 
     this.touch();
   }
