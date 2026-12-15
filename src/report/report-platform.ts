@@ -96,6 +96,15 @@ import { computeCpitn, CpitnResult, CPITN_SEXTANTS } from "../model/cpitn";
 import { SHOW_ALL, ShowComp } from "../model/components";
 import { DMFT_D_THRESHOLD, KEP_ACTIVITY_LABELS, KepTotals, kepActivityTeeth, kepChartOrder, kepTooth, kepTotals } from "../model/dmft";
 import { RISK_HIGH_LESIONS, SUGAR_FREQUENT_ABOVE, hasCariesRisk, normalizeCariesRisk, riskLevelText, riskMissingText, suggestCariesRisk } from "../model/caries-risk";
+import {
+  CHASQ_GROUP1, CHASQ_GROUP2, CHASQ_GROUP1_LABEL, CHASQ_GROUP2_LABEL, CHASQ_RESPONDENT_LABELS, CHASQ_TITLE,
+  chasqAnswered, chasqConditionText, chasqForm, chasqItem15Note, chasqScoreLines, normalizeChasq,
+} from "../model/chasq";
+import {
+  RS14_CREDIT, RS14_HIGH_ANCHOR, RS14_ITEM_COUNT, RS14_LOW_ANCHOR, RS14_RESPONDENT_LABELS, RS14_TITLE, RS14_TOTAL_MAX, RS14_TOTAL_MIN,
+  normalizeRs14, rs14Answered, rs14Score,
+} from "../model/rs14";
+import { normalizeParents, parentLine } from "../model/parents";
 import { BEWE_RISK_LABELS, BEWE_SEXTANT_LABELS, BEWE_SURFACES, BEWE_SURFACE_SHORT, BeweTooth, beweResult, normalizeBewe } from "../model/bewe";
 import { endoAllowed, endoDxText, getEndoTooth, summarizeEndo, vitalAnswer, vitality } from "../model/endo";
 import {
@@ -600,6 +609,76 @@ export function buildCariesRiskSection(s: ExaminationSession, _show: ShowComp = 
     ${missing ? `<p class="report-note">${esc(missing)}</p>` : ""}
     ${d.note.trim() ? `<p class="report-note">Opomba: ${esc(d.note.trim())}</p>` : ""}
     <p class="report-note">Predlog: visoko pri ${RISK_HIGH_LESIONS} ali več lezijah (novih v zadnjem letu ali zob s kariesom zdaj) ali pri lezijah ob pogostih sladkih vnosih (več kot ${SUGAR_FREQUENT_ABOVE} na dan); srednje pri eni ali dveh lezijah ali le pri pogostih sladkih vnosih; nizko brez obojega.</p>
+  </section>`;
+}
+
+/** Item numbers as a list for a sentence: "1–6, 8, 13, 15". */
+function itemRanges(ns: number[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < ns.length; i++) {
+    let j = i;
+    while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
+    out.push(j - i >= 2 ? `${ns[i]}–${ns[j]}` : ns.slice(i, j + 1).join(", "));
+    i = j;
+  }
+  return out.join(", ");
+}
+
+/** Heading of one respondent's block; a parent's basic data follow on their own line when entered. */
+function respondentHeading(s: ExaminationSession, r: string, label: string): string {
+  const parents = normalizeParents(s.parents);
+  const line = r === "parent1" || r === "parent2" ? parentLine(parents[r]) : "";
+  return `<h3>${esc(label)}</h3>${line ? `<p class="report-note">${esc(line)}</p>` : ""}`;
+}
+
+/** CHASQ-SI (P13): per respondent the two group scores and the total as in the scoring workbook, and the answers. Printed once an item is answered. */
+export function buildChasqSection(s: ExaminationSession, _show: ShowComp = SHOW_ALL): string {
+  const d = normalizeChasq(s.chasq);
+  const who = chasqAnswered(d);
+  if (!who.length) return "";
+  const blocks = who.map((r) => {
+    const form = chasqForm(r, d.condition);
+    const asked = d[r].filter((_, i) => i < d[r].length - 1 || !form || form.item15);
+    return `
+    ${respondentHeading(s, r, CHASQ_RESPONDENT_LABELS[r])}
+    <table><tbody>
+      ${chasqScoreLines(d, r).map((l) => row2(esc(l.label), esc(l.text))).join("")}
+      ${row2("Odgovori (0–10; 10 je najugodnejši odgovor)", asked.map((v, i) => `${i + 1}: ${v === null ? "—" : v}`).join(", "))}
+    </tbody></table>`;
+  });
+  const notes = who.map((r) => chasqItem15Note(r, d.condition)).filter((n, i, all) => n && all.indexOf(n) === i);
+  return `
+  <section class="section">
+    <h2>${esc(CHASQ_TITLE)}</h2>
+    <p class="score">${esc(chasqConditionText(d))}</p>
+    ${blocks.join("")}
+    ${notes.map((n) => `<p class="report-note">${esc(n)}</p>`).join("")}
+    <p class="report-note">${esc(CHASQ_GROUP1_LABEL)}: vprašanja ${itemRanges(CHASQ_GROUP1)}. ${esc(CHASQ_GROUP2_LABEL)}: vprašanja ${itemRanges(CHASQ_GROUP2)}. Pri manjkajočih odgovorih je vsota skupine preračunana na polno število njenih vprašanj.</p>
+  </section>`;
+}
+
+/** RS-14 (P13): per respondent the total once all 14 statements are answered, and the answers. No score bands. */
+export function buildRs14Section(s: ExaminationSession, _show: ShowComp = SHOW_ALL): string {
+  const d = normalizeRs14(s.rs14);
+  const who = rs14Answered(d);
+  if (!who.length) return "";
+  const blocks = who.map((r) => {
+    const sc = rs14Score(d, r);
+    const total = sc.total !== null
+      ? `<strong>${sc.total}</strong> (možno ${RS14_TOTAL_MIN}–${RS14_TOTAL_MAX})`
+      : `ni izračunano: odgovorjenih ${sc.answered} od ${RS14_ITEM_COUNT} trditev; rezultat se izračuna, ko so odgovorjene vse`;
+    return `
+    ${respondentHeading(s, r, RS14_RESPONDENT_LABELS[r])}
+    <table><tbody>
+      ${row2("Skupaj", total)}
+      ${row2(`Odgovori (1 ${esc(RS14_LOW_ANCHOR)}, 7 ${esc(RS14_HIGH_ANCHOR)})`, d[r].map((v, i) => `${i + 1}: ${v === null ? "—" : v}`).join(", "))}
+    </tbody></table>`;
+  });
+  return `
+  <section class="section">
+    <h2>${esc(RS14_TITLE)}</h2>
+    ${blocks.join("")}
+    <p class="report-note">Višji rezultat pomeni večjo žilavost. Rezultat ni razvrščen v razrede. ${esc(RS14_CREDIT)}</p>
   </section>`;
 }
 

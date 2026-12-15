@@ -23,8 +23,7 @@ import { EndoTabController } from "../tabs/tab-endo";
 import { OncologyTabController, wireOncologyTab } from "../tabs/tab-oncology";
 import { RadiographsTabController } from "../tabs/tab-radiographs";
 import { NotesTabController } from "../tabs/tab-notes";
-import { OhipTabController } from "../tabs/tab-ohip";
-import { FdiTabController } from "../tabs/tab-fdi";
+import { makeQuestionnairesTab } from "../tabs/tab-questionnaires";
 import { SaveReportTabController } from "../tabs/tab-save-report";
 
 let initialized = false;
@@ -47,8 +46,6 @@ function initApp() {
   const probingCtrl = new ProbingTabController(session);
   const radiographsCtrl = new RadiographsTabController(session);
   const notesCtrl = new NotesTabController(session);
-  const ohipCtrl = new OhipTabController(session);
-  const fdiCtrl = new FdiTabController(session);
   const saveReportCtrl = new SaveReportTabController(session);
 
   // Register controllers — each receives its panel via init()
@@ -74,7 +71,7 @@ function initApp() {
   tabManager.registerController("oncology", new OncologyTabController(session));
   wireOncologyTab(tabManager, session);
   tabManager.registerController("radiographs", radiographsCtrl);
-  tabManager.registerController("questionnaires", new CompositeTabController([ohipCtrl, fdiCtrl]));
+  tabManager.registerController("questionnaires", makeQuestionnairesTab(session));
   tabManager.registerController("notes", notesCtrl);
   tabManager.registerController("save-report", saveReportCtrl);
 

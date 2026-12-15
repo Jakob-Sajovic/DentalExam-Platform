@@ -41,6 +41,9 @@ import { PROSTHO_COLUMNS, prosthoRow, prosthoFromRow } from "../model/prostho";
 import { MUCOSA_COLUMNS, mucosaRow, mucosaFromRow } from "../model/mucosa";
 import { PLAQUE_INDICES_COLUMNS, plaqueIndicesRow, plaqueIndicesFromRow } from "../model/plaque-indices";
 import { CARIES_RISK_COLUMNS, cariesRiskRow, cariesRiskFromRow } from "../model/caries-risk";
+import { CHASQ_COLUMNS, chasqRow, chasqFromRow } from "../model/chasq";
+import { RS14_COLUMNS, rs14Row, rs14FromRow } from "../model/rs14";
+import { PARENTS_COLUMNS, parentsRow, parentsFromRow } from "../model/parents";
 import { PERIO_DX_COLUMNS, perioDxRow, perioDxFromRow } from "../model/perio-dx";
 import { STAGING_COLUMNS, stagingRow, stagingFromRow } from "../model/staging";
 import { ONCOLOGY_COLUMNS, oncologyRow, oncologyFromRow, makeDefaultOncology } from "../model/oncology";
@@ -157,6 +160,12 @@ export function getColumnHeaders(): string[] {
   h.push(...PLAQUE_INDICES_COLUMNS);
   // Caries risk (P12): new lesions in the last year, the examiner's level, note (read back), then the suggestion and what it read (never read back)
   h.push(...CARIES_RISK_COLUMNS);
+  // Vprašalniki (P13): the two parents' basic data (read back); CHASQ condition and 15 answers of the adolescent and of each parent
+  // (read back), then each one's scores (never read back); RS-14: 14 answers of the person examined and of each parent (read back),
+  // then each one's number answered and total
+  h.push(...PARENTS_COLUMNS);
+  h.push(...CHASQ_COLUMNS);
+  h.push(...RS14_COLUMNS);
   // Onkologija (head and neck): entered (read back), then computed (never read back)
   h.push(...ONCOLOGY_COLUMNS);
   h.push(...ONC_PLAN_COLUMNS);
@@ -308,6 +317,9 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...mucosaRow(s.mucosa));
   row.push(...plaqueIndicesRow(s));
   row.push(...cariesRiskRow(s));
+  row.push(...parentsRow(s.parents));
+  row.push(...chasqRow(s.chasq));
+  row.push(...rs14Row(s.rs14));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
   row.push(...oncPlanRow(s));
   row.push(...cephRow(normalizeCeph(s.ceph)));
@@ -838,6 +850,9 @@ export function rowToSession(
     mucosa: mucosaFromRow(str, num),
     plaqueIndices: plaqueIndicesFromRow(str),
     cariesRisk: cariesRiskFromRow(str, num),
+    chasq: chasqFromRow(str, num),
+    rs14: rs14FromRow(num),
+    parents: parentsFromRow(str),
     oncology: oncologyFromRow(col, STORED_TEETH),
     ceph: cephFromRow(col),
     photos: photosFromRow(col),

@@ -44,6 +44,9 @@ import { ProsthoData, makeDefaultProstho, normalizeProstho } from "./prostho";
 import { MucosaData, makeDefaultMucosa, normalizeMucosa } from "./mucosa";
 import { PlaqueIndicesData, makeDefaultPlaqueIndices, normalizePlaqueIndices, syncToothIndices } from "./plaque-indices";
 import { CariesRiskData, makeDefaultCariesRisk, normalizeCariesRisk } from "./caries-risk";
+import { ChasqData, makeDefaultChasq, normalizeChasq } from "./chasq";
+import { Rs14Data, makeDefaultRs14, normalizeRs14 } from "./rs14";
+import { ParentsData, makeDefaultParents, normalizeParents } from "./parents";
 import { StagingData, makeDefaultStaging, normalizeStaging } from "./staging";
 import { FindingsData, makeDefaultFindings, normalizeFindings, syncToothFindings } from "./findings";
 import { syncOncologyTooth } from "./oncology-plan";
@@ -240,6 +243,9 @@ function createBlankSession(): ExaminationSession {
     mucosa: makeDefaultMucosa(),
     plaqueIndices: makeDefaultPlaqueIndices(),
     cariesRisk: makeDefaultCariesRisk(),
+    chasq: makeDefaultChasq(),
+    rs14: makeDefaultRs14(),
+    parents: makeDefaultParents(),
     staging: makeDefaultStaging(),
     findings: makeDefaultFindings(),
     oncology: makeDefaultOncology(),
@@ -317,6 +323,9 @@ export class SessionState {
     if (data.mucosa !== undefined) data.mucosa = normalizeMucosa(data.mucosa);
     if (data.plaqueIndices !== undefined) data.plaqueIndices = normalizePlaqueIndices(data.plaqueIndices);
     if (data.cariesRisk !== undefined) data.cariesRisk = normalizeCariesRisk(data.cariesRisk);
+    if (data.chasq !== undefined) data.chasq = normalizeChasq(data.chasq);
+    if (data.rs14 !== undefined) data.rs14 = normalizeRs14(data.rs14);
+    if (data.parents !== undefined) data.parents = normalizeParents(data.parents);
     if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
     if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
     if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
@@ -477,6 +486,27 @@ export class SessionState {
     // Sessions saved before caries risk (P12)
     if (!s.cariesRisk) s.cariesRisk = makeDefaultCariesRisk();
     return s.cariesRisk;
+  }
+
+  getChasq(): ChasqData {
+    const s = this.getSession();
+    // Sessions saved before the CHASQ questionnaire (P13)
+    if (!s.chasq) s.chasq = makeDefaultChasq();
+    return s.chasq;
+  }
+
+  getRs14(): Rs14Data {
+    const s = this.getSession();
+    // Sessions saved before the RS-14 scale (P13)
+    if (!s.rs14) s.rs14 = makeDefaultRs14();
+    return s.rs14;
+  }
+
+  getParents(): ParentsData {
+    const s = this.getSession();
+    // Sessions saved before parents could answer questionnaires (P13)
+    if (!s.parents) s.parents = makeDefaultParents();
+    return s.parents;
   }
 
   getFindings(): FindingsData {

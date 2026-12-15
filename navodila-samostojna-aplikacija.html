@@ -543,6 +543,47 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>Vprašalnika CHASQ in RS-14 (od 14. 12. 2026)</h3>
+<p>Na zavihku <em>Vprašalniki</em> sta pod OHIP-49 in vprašalnikom FDI dva nova razdelka. Sta zložena: odprete ju z dotikom
+naslova. Razdelek, ki že ima odgovore, se ob odprtju pregleda odpre sam. Na vprašanja odgovarja preiskovanec ali starš,
+zato je vsako vprašanje izpisano v celoti, z vsemi odgovori in s pomenom obeh koncev lestvice. Ponoven dotik izbranega
+odgovora ga izbriše.</p>
+<p><strong>Kdo odgovarja.</strong> Vsak vprašalnik ima tri obrazce: za preiskovanca (pri CHASQ <em>Mladostnik</em>) ter za
+<em>Starša 1</em> in <em>Starša 2</em>. Vsak ima svoje odgovore, zato lahko ob istem pregledu odgovorijo vsi. Z gumbom pod
+<em>Obrazec na zaslonu</em> izberete, čigav obrazec je prikazan; gumb pokaže, koliko vprašanj je odgovorjenih. Ponoven dotik
+gumba vprašanja skrije (na primer, preden tablico dobi druga oseba).</p>
+<p><strong>Osnovni podatki starša.</strong> Nad obrazcem starša je glava z osnovnimi podatki: razmerje do preiskovanca (mati,
+oče, skrbnik, drugo), ime, priimek, datum rojstva in šifra. Vsa polja so neobvezna; namesto imena lahko vpišete le šifro.
+Podatke vpišete enkrat: ista glava se pokaže pri obeh vprašalnikih. Gumba za ponastavitev vprašalnika podatkov o starših
+ne izbrišeta.</p>
+<p><strong>CHASQ-SI</strong> (zadovoljstvo s sluhom, izgledom in govorom; 15 vprašanj, odgovori od 10 do 0). Izvajalec
+najprej izbere <strong>stanje</strong> (shiza, kraniosinostoza ali brez). Besedilo je dobesedno iz papirnatih predlog:</p>
+<ul>
+<li>mladostnik in shiza: obrazec za mladostnike;</li>
+<li>mladostnik in kraniosinostoza: obrazec za mladostnike z besedilom za kraniosinostozo;</li>
+<li>starš in shiza: obrazec za starše;</li>
+<li>starš in kraniosinostoza: obrazec za starše brez 15. vprašanja, ker predloge s tem besedilom ni;</li>
+<li>brez shize ali kraniosinostoze: obrazec brez 15. vprašanja (vprašanje sprašuje po opaznosti stanja).</li>
+</ul>
+<p>Stanje program le predlaga (gumb s črtkanim robom): <em>Kraniosinostoza</em>, če je označena na zavihku
+<em>Anamneza</em>, in <em>Shiza</em>, če je zabeležena na zavihku <em>3D</em> ali pri oceni Huddart–Bodenham.</p>
+<p>Ocene so izračunane kot v preglednici <code>CHASQ_vrednotenje.xlsx</code>: <em>značilnosti 1. vrste</em> so vprašanja
+1–6, 8, 13 in 15, <em>značilnosti 2. vrste</em> vprašanja 7, 9–12 in 14, <em>skupaj</em> je njuna vsota. Pri manjkajočih
+odgovorih je vsota skupine preračunana na polno število vprašanj (pri 8 odgovorih od 9 je pomnožena z 9/8); ob njej sta
+izpisani surova vrednost in število odgovorov. Vprašanje, ki ni zastavljeno, šteje kot manjkajoč odgovor. Skupna ocena se
+izpiše, ko ima vsaka skupina vsaj en odgovor.</p>
+<p><strong>RS-14</strong> (Lestvica za samooceno žilavosti; 14 trditev, odgovori od 1 <em>sploh se ne strinjam</em> do 7
+<em>popolnoma se strinjam</em>). Vsak ocenjuje sebe. Skupni rezultat (14–98) se izpiše šele, ko je odgovorjenih vseh 14
+trditev; do takrat razdelek pokaže število odgovorjenih. Program rezultata ne razvršča v razrede.</p>
+<p>V poročilu je vsak vprašalnik le, če ima vsaj en odgovor: ocene in vsi posamezni odgovori, ločeno za vsakega, ki je
+odgovarjal, pri starših z njihovimi osnovnimi podatki. V Excelu so odgovori v stolpcih <code>chasq_pt_…</code> in
+<code>rs14_pt_…</code> (preiskovanec), <code>…_p1_…</code> (starš 1) in <code>…_p2_…</code> (starš 2), stanje v
+<code>chasq_condition</code>, podatki o starših v <code>par1_…</code> in <code>par2_…</code>. Gumba <em>Ponastavi CHASQ</em>
+in <em>Ponastavi RS-14</em> izbrišeta vsak svoj vprašalnik za vse tri osebe (z drugim dotikom za potrditev).</p>
+<p><strong>Kraniosinostoza na zavihku Anamneza.</strong> Na dnu <em>razširjenega seznama bolezni</em> je nova skupina
+<em>Prirojena stanja</em> z vprašanjem <em>Kraniosinostoza</em> (da / ne). V Excelu je v stolpcu
+<code>anam_craniosynostosis</code>.</p>
+
 <h3>Tveganje za karies (od 14. 12. 2026)</h3>
 <p>Na dnu zavihka <em>ICDAS</em>, pod koreninskim kariesom, je razdelek <em>Tveganje za karies</em>. Vpišete
 <strong>število novih karioznih lezij v zadnjem letu</strong>, izberete <strong>oceno</strong> (nizko, srednje, visoko) in po

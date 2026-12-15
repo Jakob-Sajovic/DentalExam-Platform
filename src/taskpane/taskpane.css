@@ -2329,3 +2329,36 @@ tr.furc-disabled {
 .cr-host { margin-top: 24px; }
 .cr-host .staging-suggestion { margin: 4px 0 8px; }
 .cr-host #cr-final-note { margin: 2px 0 12px; }
+
+/* ===== Scored questionnaires on Vprašalniki: CHASQ, RS-14 (P13) ===== */
+.q-section .form-hint:empty { display: none; }
+.q-intro { font-size: 14px; line-height: 1.4; color: #201f1e; margin: 6px 0 10px; }
+.q-intro p { margin: 0 0 6px; }
+.q-item { padding: 10px 0 12px; border-top: 1px solid #edebe9; }
+.q-lead { font-size: 13px; color: #605e5c; margin-bottom: 2px; }
+.q-text { font-size: 15px; font-weight: 600; line-height: 1.35; color: #201f1e; margin-bottom: 6px; }
+.q-anchor { font-size: 12px; color: #605e5c; margin: 2px 0; }
+.q-anchor-last { text-align: right; }
+.q-scale { display: grid; gap: 4px; }
+.q-scale .fdi-option-btn { min-height: 48px; padding: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.q-scale7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+/* 10 … 0 in two rows on a narrow pane: 10–5 above, 4–0 below and moved one place right, so 0 ends under its anchor */
+.q-scale11 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.q-scale11 > :nth-child(7) { grid-column-start: 2; }
+@media (min-width: 640px) {
+  .q-scale11 { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+  .q-scale11 > :nth-child(7) { grid-column-start: auto; }
+}
+.q-result { text-align: left; margin: 12px 0 4px; }
+.q-result > div { margin: 2px 0; }
+.q-result-who { font-weight: 600; color: #605e5c; text-transform: uppercase; font-size: 11px; letter-spacing: 0.03em; }
+.q-result-who:not(:first-child) { margin-top: 8px; }
+.q-actions { grid-template-columns: minmax(0, 1fr) auto; }
+.q-source { margin-top: 10px; }
+/* The basic-data header of a parent's form */
+.q-parent { border: 1px solid #c7e0f4; background: #f8fbfe; border-radius: 6px; padding: 8px 10px 0; margin: 8px 0 12px; }
+.q-parent-title { font-weight: 600; font-size: 13px; color: #201f1e; margin-bottom: 2px; }
+.q-parent .form-group { margin-bottom: 10px; }
+.q-parent .form-input { min-height: 44px; }
+.anam-chips.q-grid4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.q-grid4 .fdi-option-btn { padding: 2px; }

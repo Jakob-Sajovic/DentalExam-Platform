@@ -198,13 +198,16 @@ export const MEDICATION_WARNINGS: Partial<Record<MedicationClass, string>> = {
  * The questionnaire's diseases the short list above does not have. Left out
  * on purpose: diabetes and high blood pressure (asked above), "artritis"
  * (covered by rheumatic diseases) and "alergične težave" (the allergy block).
+ * Added to it, and not from the questionnaire: craniosynostosis (2026-12-14),
+ * the diagnosis the CHASQ questionnaire and the craniosynostosis study need.
  */
 export type ExtraCondition =
   | "valveDefect" | "artificialValve" | "pulmonaryShunt" | "endocarditis" | "congenitalHeart" | "pacemaker"
   | "chronicCough" | "bronchiectasis" | "asthma" | "sinusitis"
   | "viralHepatitis" | "tuberculosis" | "jaundice" | "std" | "oralCandidiasis"
   | "leukaemia" | "anaemia" | "enlargedLymphNodes" | "malignancy"
-  | "thyroid" | "epilepsy" | "psychiatric" | "giUlcer" | "glaucoma";
+  | "thyroid" | "epilepsy" | "psychiatric" | "giUlcer" | "glaucoma"
+  | "craniosynostosis";
 
 export const EXTRA_CONDITION_LABELS: Record<ExtraCondition, string> = {
   valveDefect: "Okvara srčnih zaklopk",
@@ -231,6 +234,7 @@ export const EXTRA_CONDITION_LABELS: Record<ExtraCondition, string> = {
   psychiatric: "Psihiatrično zdravljenje",
   giUlcer: "Gastrointestinalna razjeda (ulkus)",
   glaucoma: "Glavkom",
+  craniosynostosis: "Kraniosinostoza",
 };
 
 /** The list in the questionnaire's order, by group, as the tab shows it. */
@@ -240,6 +244,7 @@ export const EXTRA_CONDITION_GROUPS: { label: string; items: ExtraCondition[] }[
   { label: "Okužbe in jetra", items: ["viralHepatitis", "tuberculosis", "jaundice", "std", "oralCandidiasis"] },
   { label: "Kri in novotvorbe", items: ["leukaemia", "anaemia", "enlargedLymphNodes", "malignancy"] },
   { label: "Drugo", items: ["thyroid", "epilepsy", "psychiatric", "giUlcer", "glaucoma"] },
+  { label: "Prirojena stanja", items: ["craniosynostosis"] },
 ];
 export const EXTRA_CONDITIONS = EXTRA_CONDITION_GROUPS.flatMap((g) => g.items);
 

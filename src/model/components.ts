@@ -30,7 +30,7 @@ export type CompId =
   | "oncology"
   | "radiographs" | "ceph" | "photos" | "scans3d"
   | "notes" | "materials"
-  | "ohip" | "fdi";
+  | "ohip" | "fdi" | "chasq" | "rs14";
 
 export interface ComponentDef {
   id: CompId;
@@ -112,6 +112,8 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "scans3d", tab: "scans3d", label: "3D skeni", presence: true, hiddenEffect: "Namigi za griz na zavihku Okluzija in merilo fotografij iz 3D ne delujejo." },
   { id: "ohip", tab: "questionnaires", label: "OHIP-49" },
   { id: "fdi", tab: "questionnaires", label: "FDI vprašalnik" },
+  { id: "chasq", tab: "questionnaires", label: "CHASQ (sluh, izgled, govor)" },
+  { id: "rs14", tab: "questionnaires", label: "RS-14 (žilavost)" },
   { id: "notes", tab: "notes", label: "Opombe" },
   { id: "materials", tab: "notes", label: "Gradiva za pacienta" },
 ];

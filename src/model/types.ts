@@ -281,6 +281,12 @@ export interface ExaminationSession {
   plaqueIndices?: import("./plaque-indices").PlaqueIndicesData;
   /** Absent in sessions saved before caries risk was recorded (P12) */
   cariesRisk?: import("./caries-risk").CariesRiskData;
+  /** Absent in sessions saved before the CHASQ questionnaire was recorded (P13) */
+  chasq?: import("./chasq").ChasqData;
+  /** Absent in sessions saved before the RS-14 scale was recorded (P13) */
+  rs14?: import("./rs14").Rs14Data;
+  /** The parents who answer questionnaires; absent in sessions saved before P13 */
+  parents?: import("./parents").ParentsData;
   /** Absent in sessions saved before the staging panel existed */
   staging?: StagingData;
   /** Absent in sessions saved before the Klinični izvid tab existed */
