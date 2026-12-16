@@ -543,6 +543,35 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>Prirojene nepravilnosti obraza in lobanje (od 16. 12. 2026)</h3>
+<p>Na zavihku <em>Anamneza</em>, pod seznamoma bolezni, je razdelek s štirimi vprašanji (da / ne). Podrobnosti se odprejo ob
+odgovoru <em>Da</em>:</p>
+<ul>
+<li><strong>Shiza:</strong> vrsta (ustnice; ustnice in alveolarnega grebena; ustnice, grebena in neba; neba; submukozna; atipična),
+pacientova stran, po želji koda <strong>LAHSHAL</strong> in opis. Koda je zapisana kot v registru shiz, na primer
+<code>L3A3H3S3H0A0L0</code>: od pacientove desne proti levi, 3 popolna, 2 nepopolna, 1 najblažja oblika, 0 brez. Vsak dotik polja
+zamenja stopnjo; koda sama izbere vrsto in stran. Če vrsto ali stran pozneje izberete drugače, se koda izbriše.</li>
+<li><strong>Kraniosinostoza:</strong> prizadeti šivi; program iz njih določi tip (sagitalna, metopična, koronarna …) in prizadeto stran.</li>
+<li><strong>Sindrom ali sekvenca:</strong> izberite s seznama (tudi več) ali vpišite drugega.</li>
+<li><strong>Druge prirojene nepravilnosti:</strong> po organskih sistemih in opis. <em>Srce</em> hkrati označi <em>Prirojeno srčno
+okvaro</em> na razširjenem seznamu bolezni in prikaže opozorilo o antibiotični zaščiti.</li>
+</ul>
+<p>Ob katerem koli <em>Da</em> se prikaže še <em>Genetsko testiranje</em>. Pri shizi program izpiše skupino iz registra: izolirana,
+s pridruženimi nepravilnostmi ali v sklopu sindroma.</p>
+<p><strong>Diagnozo vpišete samo tukaj; drugi zavihki jo upoštevajo sami:</strong></p>
+<ul>
+<li><em>CHASQ</em> prikaže vprašalnik za shizo, za kraniosinostozo ali brez 15. vprašanja (če sta obe stanji zanikani). Če sta
+zabeleženi obe stanji, vprašalnik izberete na zavihku Vprašalniki.</li>
+<li><em>Huddart–Bodenham</em> (Okluzija) dobi stran razcepa.</li>
+<li><em>3D skeni</em>: pri dojenčku se izbere ustrezen seznam točk; pri enostranski koronarni kraniosinostozi se izpiše razlika širine
+očesnih rež, prizadeta minus zdrava stran.</li>
+<li><em>Telerentgen</em>: vklopi se analiza <em>Razcep / kraniosinostoza</em>. Če so točke na sliki že postavljene, je samo predlagana
+(črtkan gumb).</li>
+</ul>
+<p>Dokler na Anamnezi ni odgovora, stanje oziroma stran izberete na posameznem zavihku, kot prej. V Excelu so stolpci
+<code>anam_cleft…</code>, <code>anam_cranio…</code>, <code>anam_syndrome…</code>, <code>anam_genetics…</code> in
+<code>anam_congenital_other…</code>; kraniosinostoza ostane v <code>anam_craniosynostosis</code>.</p>
+
 <h3>Premikanje po zavihkih z miško (od 16. 12. 2026)</h3>
 <p>Kadar vsi zavihki niso vidni, sta na računalniku ob robovih vrstice gumba <em>‹</em> in <em>›</em>, ki jo premakneta. Premikate jo lahko
 tudi s koleščkom miške, ko je kazalec na njej. Na tablici in telefonu vrstico še vedno povlečete s prstom. Izbrani zavihek se sam
@@ -605,8 +634,8 @@ gumba vprašanja skrije (na primer, preden tablico dobi druga oseba).</p>
 oče, skrbnik, drugo), ime, priimek, datum rojstva in šifra. Vsa polja so neobvezna; namesto imena lahko vpišete le šifro.
 Podatke vpišete enkrat: ista glava se pokaže pri obeh vprašalnikih. Gumba za ponastavitev vprašalnika podatkov o starših
 ne izbrišeta.</p>
-<p><strong>CHASQ-SI</strong> (zadovoljstvo s sluhom, izgledom in govorom; 15 vprašanj, odgovori od 10 do 0). Izvajalec
-najprej izbere <strong>stanje</strong> (shiza, kraniosinostoza ali brez). Besedilo je dobesedno iz papirnatih predlog:</p>
+<p><strong>CHASQ-SI</strong> (zadovoljstvo s sluhom, izgledom in govorom; 15 vprašanj, odgovori od 10 do 0). <strong>Stanje</strong>
+(shiza, kraniosinostoza ali brez) se prebere z zavihka <em>Anamneza</em>; če tam ni odgovora, ga izbere izvajalec. Besedilo je dobesedno iz papirnatih predlog:</p>
 <ul>
 <li>mladostnik in shiza: obrazec za mladostnike;</li>
 <li>mladostnik in kraniosinostoza: obrazec za mladostnike z besedilom za kraniosinostozo;</li>
@@ -614,8 +643,8 @@ najprej izbere <strong>stanje</strong> (shiza, kraniosinostoza ali brez). Besedi
 <li>starš in kraniosinostoza: obrazec za starše brez 15. vprašanja, ker predloge s tem besedilom ni;</li>
 <li>brez shize ali kraniosinostoze: obrazec brez 15. vprašanja (vprašanje sprašuje po opaznosti stanja).</li>
 </ul>
-<p>Stanje program le predlaga (gumb s črtkanim robom): <em>Kraniosinostoza</em>, če je označena na zavihku
-<em>Anamneza</em>, in <em>Shiza</em>, če je zabeležena na zavihku <em>3D</em> ali pri oceni Huddart–Bodenham.</p>
+<p>Kadar na zavihku <em>Anamneza</em> ni odgovora, program <em>Shizo</em> predlaga (gumb s črtkanim robom), če je zabeležena na
+zavihku <em>3D</em> ali pri oceni Huddart–Bodenham.</p>
 <p>Ocene so izračunane kot v preglednici <code>CHASQ_vrednotenje.xlsx</code>: <em>značilnosti 1. vrste</em> so vprašanja
 1–6, 8, 13 in 15, <em>značilnosti 2. vrste</em> vprašanja 7, 9–12 in 14, <em>skupaj</em> je njuna vsota. Pri manjkajočih
 odgovorih je vsota skupine preračunana na polno število vprašanj (pri 8 odgovorih od 9 je pomnožena z 9/8); ob njej sta
@@ -629,9 +658,6 @@ odgovarjal, pri starših z njihovimi osnovnimi podatki. V Excelu so odgovori v s
 <code>rs14_pt_…</code> (preiskovanec), <code>…_p1_…</code> (starš 1) in <code>…_p2_…</code> (starš 2), stanje v
 <code>chasq_condition</code>, podatki o starših v <code>par1_…</code> in <code>par2_…</code>. Gumba <em>Ponastavi CHASQ</em>
 in <em>Ponastavi RS-14</em> izbrišeta vsak svoj vprašalnik za vse tri osebe (z drugim dotikom za potrditev).</p>
-<p><strong>Kraniosinostoza na zavihku Anamneza.</strong> Na dnu <em>razširjenega seznama bolezni</em> je nova skupina
-<em>Prirojena stanja</em> z vprašanjem <em>Kraniosinostoza</em> (da / ne). V Excelu je v stolpcu
-<code>anam_craniosynostosis</code>.</p>
 
 <h3>Tveganje za karies (od 14. 12. 2026)</h3>
 <p>Na dnu zavihka <em>ICDAS</em>, pod koreninskim kariesom, je razdelek <em>Tveganje za karies</em>. Vpišete
@@ -654,11 +680,11 @@ programa. Gumb <em>Ponastavi ICDAS</em> izbriše tudi te vnose. V Excelu so stol
 <code>cr_new_lesions</code>, <code>cr_level</code> (low / medium / high) in <code>cr_note</code> ter izračunani
 <code>cr_suggested</code>, <code>cr_lesion_teeth</code>, <code>cr_sugar_frequent</code> in <code>cr_missing_inputs</code>.</p>
 
-<h3>Plakovni indeks po Silness–Löeju, IPMP in ISK (od 11. 12. 2026)</h3>
+<h3>Indeks plaka po Silness–Löeju, IPMP in ISK (od 11. 12. 2026)</h3>
 <p>Na zavihku <em>VPI/GBI</em> so pod kartama VPI in GBI trije zloženi razdelki. Odprete jih z dotikom naslova; razdelek s podatki
 se odpre sam.</p>
 <ol>
-<li><strong>Plakovni indeks (Silness–Löe)</strong>: izberite oceno 0–3 (pomen ocene je izpisan pod gumbi) in tapnite ploskev zoba
+<li><strong>Indeks plaka (Silness–Löe)</strong>: izberite oceno 0–3 (pomen ocene je izpisan pod gumbi) in tapnite ploskev zoba
 na karti. Ponoven dotik z isto oceno jo izbriše. Pri <em>Cel zob</em> en dotik oceni vse štiri ploskve zoba. Ocena zoba je
 povprečje njegovih ploskev, indeks pa povprečje zob (dve decimalki). Gumb <em>Neocenjene ploskve: 0</em> oceni vse preostale
 ploskve z 0.</li>
@@ -804,7 +830,7 @@ izbriše), sagitalno D / S / M, transverzalno S / K / BN / ON in odprt griz v mm
 vrednost; izbira skoči na naslednji zob. Sivi zobje manjkajo in jih ni mogoče urejati.</li>
 <li><strong>Huddart–Bodenham</strong> (zložen del): različica (prirejeni mHB ali izvirni), stran razcepa in ocena vsakega zgornjega zoba
 od +1 do −3 (sekalci od 0 do −3); kjer zob manjka, ocenite greben. Seštevek in delni seštevki (spredaj, zadaj, na strani razcepa) se
-izpišejo, ko so ocenjeni vsi zobje skupine. Del se odpre sam, ko je razcep vpisan tukaj ali na zavihku 3D.</li>
+izpišejo, ko so ocenjeni vsi zobje skupine. Stran razcepa se prebere z zavihka Anamneza; če tam ni odgovora, jo izberete tukaj. Del se odpre sam, ko je razcep zabeležen.</li>
 <li><strong>Zobna starost:</strong> leta in metoda; program izpiše razliko do kronološke starosti, če je na zavihku Preiskovanec vpisana
 starost ali rojstni datum.</li>
 <li><strong>Diagnoza in nadaljnja obravnava:</strong> druge nepravilnosti na ortopanu, povzetek diagnoze, funkcijska diagnoza in nadaljnja
@@ -1012,8 +1038,8 @@ datoteka, opis, <code>in_report</code>, kalibracija in <code>measures</code> (vr
   <li><strong>Točke:</strong> na seznamu izberite točko in tapnite na model; aplikacija nato sama
       izbere naslednjo. Meritve (razdalje v mm, koti v stopinjah) se izračunajo sproti.
       Seznam točk je zaenkrat <strong>osnutek</strong>.</li>
-  <li><strong>Seznam točk (intraoralno):</strong> nad pogledi izberite <em>Zobovje</em> (dojenček brez zob,
-      mlečno, stalno ali mešano) in <em>Razcep</em> (brez, enostranski desno/levo, obojestranski). Pri dojenčku
+  <li><strong>Seznam točk (intraoralno):</strong> določata ga <em>zobovje</em> (zavihek Preiskovanec) in
+      <em>razcep</em> (zavihek Anamneza; če tam ni odgovora, ga izberete nad pogledi: brez, enostranski desno/levo, obojestranski). Pri dojenčku
       je seznam odvisen od razcepa (brez razcepa, enostranski po študiji Birth to bite, obojestranski s premaksilo);
       pri mlečnem in stalnem zobovju se razcep le zabeleži. Ob zamenjavi seznama skupne točke ostanejo.</li>
   <li><strong>Okluzija:</strong> sagitalna stopnica, incizalni previs, zamik središčnic in molarni odnos so
