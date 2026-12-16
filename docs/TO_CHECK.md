@@ -17,6 +17,24 @@ Choices made while building that a clinician should confirm, and the technical l
 | V-03 | CHASQ scoring as in `CHASQ_vrednotenje.xlsx`: items 0–10 (10 = very satisfied); "značilnosti 1. vrste" = items 1–6, 8, 13, 15; "2. vrste" = items 7, 9–12, 14; missing answers prorated per group (sum ÷ answered share). Item 15 ("how noticeable is your cleft / craniosynostosis") is left out for a person without either condition and then counts as missing (prorated). Variants: adolescent, parent, craniosynostosis wording. The licence question is settled (X-05). **Built with P13 (2026-12-14)** from the workbook's formulas; the single choices are rows QU-01…QU-07 and QU-13, QU-14. The scoring and proration are still to confirm. | open |
 | V-04 | RS-14 (Wagnild & Young, Slovenian translation by Selič, Miroševič, Klemenc Ketiš): 14 items 1–7, total 14–98. The permission question is settled (X-06). Score bands, if shown, follow the RS-14 user guide (to check against the guide). **Built with P13 (2026-12-14)** without bands, because the guide is not at hand; rows QU-08…QU-10. | open |
 
+### Profiles and joining examinations, plan P16 (built 2026-12-16)
+
+Sources: plan §4 (Jakob's answers of 2026-12-03) and his request of 2026-12-16 (X-13).
+
+| ID | What the app does now | Status |
+|---|---|---|
+| PF-01 | **The content of the ready-made profiles** is the AI's choice, from the plan's list of 2026-12-03 with the newer parts added: which tabs and parts Splošni pregled, Parodontologija, Zobne bolezni in endodontija, Protetika, Ortodontija and Onkologija show. Each specialist should look at their own. | open |
+| PF-02 | **"Shize in kraniosinostoze" is an added profile** (not in the plan): congenital anomalies, speech, occlusion with Huddart–Bodenham, telerentgen, photos, 3D, CHASQ, RS-14. | open |
+| PF-03 | **Five profiles start a new examination with the simplified caries entry** (all but COMFORTage, Zobne bolezni and Onkologija), and Onkologija marks the patient as oncological. Both can be changed in the examination. | open |
+| PF-04 | **A part added by a later version of the app appears in every profile** until it is hidden there. | open |
+| PF-05 | **"Not assessed"** (`profile_hidden`) holds only for parts hidden in every profile the examination was edited with. An examination from before profiles says nothing about it. | open |
+| JN-01 | **Charts, measurements and questionnaires are never mixed** from two examiners; the whole part comes from the chosen one: VPI, GBI, plaque indices, probing with BOP, recession, suppuration and mobility, furcation, root caries, calculus, BEWE, Huddart–Bodenham, dental age, OHIP, each CHASQ / RS-14 form, telerentgen, scans. ICDAS, endodontics, bone loss, prognosis and the treatment plan complete each other tooth by tooth. | open |
+| JN-02 | **Ticks are added together** (allergens, medicine groups, habits …) and free texts are written one after the other, without asking. "No" against "yes" is always the user's choice. | open |
+| JN-03 | **Missing teeth**: a tooth marked missing (or special) in one examination and left unmarked in another counts as marked, unless the other recorded something on it; then the user decides. | open |
+| JN-04 | **The joined examination takes the date and the age of the latest one**, and the type "celostni" when the types differ. Its examiner field stays empty when the examiners differ; the report lists them all. | open |
+| JN-05 | **Over 60 days apart** the app warns that these may be two visits. Is another limit better? | open |
+| JN-06 | **The same person** is accepted from an equal code or an equal name and surname; a different code, name, birth date or sex gives a warning, and the user can still confirm. | open |
+
 ### Congenital anomalies on Anamneza (built 2026-12-16)
 
 Sources: Jakob's request (X-11); the legend of the cleft register `Analize/Stoma/Shize - podatki 1974-2024` and counts per term in its syndrome and anomaly columns (no patient rows copied); `docs/ORTHO_GAPS.md` §2.2–2.4.
@@ -477,6 +495,7 @@ teaching protocols (`docs/PROTOCOL_GAPS.md`, `docs/ORTHO_FORMS.md`).
 | T-20 | P14 (2026-12-15): Načrt zdravljenja is checked only in headless Chrome at 320 px. Try on a phone and a tablet: the codes in the chart cells (up to three, 10 px, in the colour of their column), the length of the panel with 31 code buttons (about two screens on a phone), choosing a quadrant and giving a code to all its teeth, the recall field with the iPad number keyboard. 23 new workbook columns (`tp_…`: 13 entered, 10 computed). | open |
 | T-21 | P15 (2026-12-15): the new head list is checked only in headless Chrome, on a synthetic head. Try on a tablet with a real head scan: placing the side points (zygion, tragion, articulare, gonion) by touch, the order of the 28 points, the length of the two lists, and how crowded the measurement lines are on the model and in the report pictures. 40 new workbook columns (`s3_head_…`: 21 coordinates, 19 values). | open |
 | T-22 | 2026-12-16: the congenital section on Anamneza is checked only in headless Chrome at 320 px and 800 px. Try on a phone and a tablet: the seven LAHSHAL buttons in one row (about 38 px wide on a phone, 48 px tall), the list of 19 syndromes, and CHASQ, Okluzija, 3D and Telerentgen after a cleft is entered. 20 new workbook columns on Anamneza (`anam_craniosynostosis` is kept) and `s3_head_m_eye_affected`. | open |
+| T-23 | P16 (2026-12-16): profiles and joining are checked only in headless Chrome. Try on a phone and a tablet: the profile editor (tick boxes, the arrows, the Back gesture with unsaved changes), export and import of a profile on an iPad, and joining two real partial examinations, one of them from a `.dentx` with scans. In Excel: whether the task pane keeps the profiles after a restart. New workbook columns: `examiner_position`, `examiner_institution`, `profile`, `profile_ids`, `profile_hidden`, `joined_from`, `joined_count`, `joined_text`. | open |
 
 ## Resolved
 
@@ -494,3 +513,4 @@ teaching protocols (`docs/PROTOCOL_GAPS.md`, `docs/ORTHO_FORMS.md`).
 | X-10 | **Every variant of a face measurement is kept** (from FM-02, FM-03 and FM-04), and the user decides which to use and where to place the points. Jakob: "keep all in this point, let the user decide what to use and where to plčace the points" | 2026-12-16, Jakob |
 | X-11 | **The congenital diagnosis belongs on Anamneza and the rest follows it.** Jakob: "for the anamneza tab, cleft and cleft types, craniosynostosis types, syndromes etc. should also be included in the tab. everything else that is tied to this, should then be wired into this tab and auto adujustzed for this (e.g. which CHASQ version etc.)" | 2026-12-16, Jakob |
 | X-12 | **"Indeks plaka", not "plakovni indeks"**, for the Silness–Löe index. | 2026-12-16, Jakob |
+| X-13 | **Customization starts, with a joiner of examinations.** Jakob: "I also want to add an item to that, namely a dataset appender/joiner. It should be able to join two or more datasets from the same person into one more complete record (if e.g. different specialists all did their own limited exam)" | 2026-12-16, Jakob |

@@ -1,6 +1,8 @@
 import { ExaminationSession } from "../model/types";
 import { buildReportBody, REPORT_CSS, reportFileTitle } from "./report-generator";
 import { PatientMaterial, materialTitle, normalizeMaterials } from "../model/materials";
+import { SHOW_ALL, ShowComp } from "../model/components";
+import { TabId } from "../model/constants";
 
 /** Reads a chosen leaflet's PDF bytes; null when it is not on this device. */
 export type MaterialLoader = (m: PatientMaterial) => Promise<Uint8Array | null>;
@@ -22,7 +24,7 @@ export function isIOS(): boolean {
  * file goes to the share sheet (Save to Files, Print, Mail). Elsewhere it
  * downloads, and printing the layer itself stays available.
  */
-export function openReportLayer(session: ExaminationSession, loadMaterial?: MaterialLoader): void {
+export function openReportLayer(session: ExaminationSession, loadMaterial?: MaterialLoader, show: ShowComp = SHOW_ALL, order?: TabId[]): void {
   closeActive?.();
 
   const ios = isIOS();
@@ -43,7 +45,7 @@ export function openReportLayer(session: ExaminationSession, loadMaterial?: Mate
   // Shadow root keeps the report's styles and the app's styles apart.
   const sheet = overlay.querySelector(".report-sheet") as HTMLElement;
   const root = sheet.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>${REPORT_CSS}</style>${buildReportBody(session)}`;
+  root.innerHTML = `<style>${REPORT_CSS}</style>${buildReportBody(session, show, order)}`;
 
   const previousTitle = document.title;
   // The print dialog proposes the document title as the PDF file name.
@@ -89,7 +91,7 @@ export function openReportLayer(session: ExaminationSession, loadMaterial?: Mate
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
     .then(() => import(/* webpackChunkName: "report-pdf" */ "./report-pdf"))
     .then(({ renderReportPdf }) => renderReportPdf(reportEl, fileTitle))
-    .then((blob) => withMaterials(blob, session, loadMaterial, showStatus))
+    .then((blob) => (show("materials") ? withMaterials(blob, session, loadMaterial, showStatus) : blob))
     .then((blob) => {
       file = new File([blob], `${fileTitle}.pdf`, { type: "application/pdf" });
       if (!overlay.isConnected) return;

@@ -44,6 +44,8 @@ import { ProsthoData, makeDefaultProstho, normalizeProstho } from "./prostho";
 import { MucosaData, makeDefaultMucosa, normalizeMucosa } from "./mucosa";
 import { PlaqueIndicesData, makeDefaultPlaqueIndices, normalizePlaqueIndices, syncToothIndices } from "./plaque-indices";
 import { CariesRiskData, makeDefaultCariesRisk, normalizeCariesRisk } from "./caries-risk";
+import { Profile, normalizeStamp, startWithProfile, stampEdit } from "./profiles";
+import { normalizeJoinRecord } from "./join-record";
 import { ChasqData, makeDefaultChasq, normalizeChasq } from "./chasq";
 import { Rs14Data, makeDefaultRs14, normalizeRs14 } from "./rs14";
 import { ParentsData, makeDefaultParents, normalizeParents } from "./parents";
@@ -204,7 +206,7 @@ export function makeDefaultRadiographs(): RadiographData {
   return createDefaultRadiographs();
 }
 
-function createBlankSession(): ExaminationSession {
+export function createBlankSession(): ExaminationSession {
   const now = new Date().toISOString();
   return {
     sessionId: generateId(),
@@ -212,7 +214,7 @@ function createBlankSession(): ExaminationSession {
     createdAt: now,
     modifiedAt: now,
     patient: { date: new Date().toISOString().split("T")[0], firstName: "", lastName: "", code: "", examType: null, checkup: null },
-    examiner: { firstName: "", lastName: "" },
+    examiner: { firstName: "", lastName: "", position: "", institution: "" },
     plaque: createDefaultPBData(),
     bleeding: createDefaultPBData(),
     icdas: createDefaultICDASData(),
@@ -279,6 +281,36 @@ export function addMissingTeeth(s: ExaminationSession): void {
 export { sessionDentition, sessionTeeth };
 
 
+/** Bring a session saved by any earlier version into the current shape, in place. Records it never had stay absent. */
+export function normalizeSession(data: ExaminationSession): void {
+  addMissingTeeth(data);
+  if (data.recession !== undefined) data.recession = normalizeRecession(data.recession);
+  if (data.mobility !== undefined) data.mobility = normalizeMobility(data.mobility);
+  if (data.toothLossCause !== undefined) data.toothLossCause = normalizeLossCauses(data.toothLossCause);
+  if (data.staging !== undefined) data.staging = normalizeStaging(data.staging);
+  if (data.findings !== undefined) data.findings = normalizeFindings(data.findings);
+  if (data.dentalHistory !== undefined) data.dentalHistory = normalizeDentalHistory(data.dentalHistory);
+  if (data.extraoral !== undefined) data.extraoral = normalizeExtraoral(data.extraoral);
+  if (data.occlusion !== undefined) data.occlusion = normalizeOcclusion(data.occlusion);
+  if (data.caries !== undefined) data.caries = normalizeCaries(data.caries);
+  if (data.bewe !== undefined) data.bewe = normalizeBewe(data.bewe);
+  if (data.endo !== undefined) data.endo = normalizeEndo(data.endo);
+  if (data.perioDx !== undefined) data.perioDx = normalizePerioDx(data.perioDx);
+  if (data.prostho !== undefined) data.prostho = normalizeProstho(data.prostho);
+  if (data.mucosa !== undefined) data.mucosa = normalizeMucosa(data.mucosa);
+  if (data.plaqueIndices !== undefined) data.plaqueIndices = normalizePlaqueIndices(data.plaqueIndices);
+  if (data.cariesRisk !== undefined) data.cariesRisk = normalizeCariesRisk(data.cariesRisk);
+  if (data.chasq !== undefined) data.chasq = normalizeChasq(data.chasq);
+  if (data.rs14 !== undefined) data.rs14 = normalizeRs14(data.rs14);
+  if (data.parents !== undefined) data.parents = normalizeParents(data.parents);
+  if (data.treatmentPlan !== undefined) data.treatmentPlan = normalizeTreatmentPlan(data.treatmentPlan);
+  if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
+  if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
+  if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
+  if (data.profile !== undefined) data.profile = normalizeStamp(data.profile);
+  if (data.joined !== undefined) data.joined = normalizeJoinRecord(data.joined);
+}
+
 export class SessionState {
   private static instance: SessionState | null = null;
 
@@ -298,9 +330,17 @@ export class SessionState {
     return SessionState.instance;
   }
 
+  /** The active profile (P16): starts new examinations and is recorded in edited ones. */
+  private profileSource: (() => Profile) | null = null;
+
+  setProfileSource(source: () => Profile): void {
+    this.profileSource = source;
+  }
+
   // Create a new blank session
   newSession(): ExaminationSession {
     this.session = createBlankSession();
+    if (this.profileSource) startWithProfile(this.session, this.profileSource());
     this.clearedPB = {};
     this.notifyListeners();
     return this.session;
@@ -308,33 +348,17 @@ export class SessionState {
 
   // Load an existing session (e.g. from Excel)
   loadSession(data: ExaminationSession): void {
-    addMissingTeeth(data);
-    if (data.recession !== undefined) data.recession = normalizeRecession(data.recession);
-    if (data.mobility !== undefined) data.mobility = normalizeMobility(data.mobility);
-    if (data.toothLossCause !== undefined) data.toothLossCause = normalizeLossCauses(data.toothLossCause);
-    if (data.staging !== undefined) data.staging = normalizeStaging(data.staging);
-    if (data.findings !== undefined) data.findings = normalizeFindings(data.findings);
-    if (data.dentalHistory !== undefined) data.dentalHistory = normalizeDentalHistory(data.dentalHistory);
-    if (data.extraoral !== undefined) data.extraoral = normalizeExtraoral(data.extraoral);
-    if (data.occlusion !== undefined) data.occlusion = normalizeOcclusion(data.occlusion);
-    if (data.caries !== undefined) data.caries = normalizeCaries(data.caries);
-    if (data.bewe !== undefined) data.bewe = normalizeBewe(data.bewe);
-    if (data.endo !== undefined) data.endo = normalizeEndo(data.endo);
-    if (data.perioDx !== undefined) data.perioDx = normalizePerioDx(data.perioDx);
-    if (data.prostho !== undefined) data.prostho = normalizeProstho(data.prostho);
-    if (data.mucosa !== undefined) data.mucosa = normalizeMucosa(data.mucosa);
-    if (data.plaqueIndices !== undefined) data.plaqueIndices = normalizePlaqueIndices(data.plaqueIndices);
-    if (data.cariesRisk !== undefined) data.cariesRisk = normalizeCariesRisk(data.cariesRisk);
-    if (data.chasq !== undefined) data.chasq = normalizeChasq(data.chasq);
-    if (data.rs14 !== undefined) data.rs14 = normalizeRs14(data.rs14);
-    if (data.parents !== undefined) data.parents = normalizeParents(data.parents);
-    if (data.treatmentPlan !== undefined) data.treatmentPlan = normalizeTreatmentPlan(data.treatmentPlan);
-    if (data.oncology !== undefined) data.oncology = normalizeOncology(data.oncology);
-    if (data.ceph !== undefined) data.ceph = normalizeCeph(data.ceph);
-    if (data.photos !== undefined) data.photos = normalizePhotos(data.photos);
+    normalizeSession(data);
     this.session = data;
     this.clearedPB = {};
     this.notifyListeners();
+  }
+
+  /** A session of its own for work outside the app's open one (joining examinations). */
+  static over(data: ExaminationSession): SessionState {
+    const s = new SessionState();
+    s.session = data;
+    return s;
   }
 
   // Reset to no active session
@@ -774,6 +798,7 @@ export class SessionState {
   touch(): void {
     if (this.session) {
       this.session.modifiedAt = new Date().toISOString();
+      if (this.profileSource) stampEdit(this.session, this.profileSource());
       this.notifyListeners();
     }
   }

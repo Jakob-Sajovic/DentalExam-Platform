@@ -10,6 +10,11 @@ import { ExcelStore } from "../storage/excel-store";
 import { generateReport } from "../report/report-generator";
 import { openReportLayer } from "../report/report-layer";
 import { libraryMaterial } from "../model/materials";
+import { CompId, SHOW_ALL, ShowComp, componentDef, showFrom } from "../model/components";
+import { TabId } from "../model/constants";
+import { componentsWithData } from "../model/data-units";
+import { createBlankSession } from "../model/session";
+import { ProfileStore } from "../storage/profile-store";
 import { radiographIssueText } from "../model/radiographs";
 
 export class SaveReportTabController implements TabController {
@@ -22,7 +27,7 @@ export class SaveReportTabController implements TabController {
   private statusMsg: HTMLElement | null = null;
   private store: SessionStore;
 
-  constructor(session: SessionState, store?: SessionStore) {
+  constructor(session: SessionState, store?: SessionStore, private profiles?: ProfileStore) {
     this.session = session;
     this.store = store || new ExcelStore();
   }
@@ -39,6 +44,10 @@ export class SaveReportTabController implements TabController {
             <span class="btn-icon">${this.store.saveAction.icon}</span>
             ${this.store.saveAction.label}
           </button>
+          <div id="report-hidden" class="report-hidden" hidden>
+            <p id="report-hidden-text"></p>
+            <label class="profile-check"><input type="checkbox" id="report-print-hidden" /><span>V poročilu natisni tudi te dele</span></label>
+          </div>
           <button id="btn-generate-pdf" class="btn btn-secondary btn-large">
             <span class="btn-icon">📄</span>
             Ustvari PDF
@@ -88,7 +97,33 @@ export class SaveReportTabController implements TabController {
 
     this.setButtonsEnabled(true);
     this.renderSummary();
+    this.renderHidden();
     if (this.statusMsg) this.statusMsg.textContent = "";
+  }
+
+  /** Parts the active profile hides although the examination has data in them. */
+  private hiddenWithData(): CompId[] {
+    if (!this.profiles || !this.session.hasSession()) return [];
+    const data = componentsWithData(this.session.getSession(), createBlankSession());
+    return this.profiles.active().hidden.filter((c) => data.has(c));
+  }
+
+  private renderHidden(): void {
+    const box = this.panel?.querySelector("#report-hidden") as HTMLElement | null;
+    if (!box) return;
+    const comps = this.hiddenWithData();
+    box.hidden = !comps.length;
+    (box.querySelector("#report-hidden-text") as HTMLElement).textContent = comps.length
+      ? `Profil »${this.profiles!.active().name}« skriva dele, v katerih so podatki: ${comps.map((c) => componentDef(c)!.label).join(", ")}. Shranijo in izvozijo se vedno, v poročilu jih ni.`
+      : "";
+  }
+
+  /** What the report shows: the profile's parts in its order, and the hidden ones with data when asked for. */
+  private reportShow(): { show: ShowComp; order: TabId[] | undefined } {
+    if (!this.profiles) return { show: SHOW_ALL, order: undefined };
+    const p = this.profiles.active();
+    const also = (this.panel?.querySelector("#report-print-hidden") as HTMLInputElement | null)?.checked ? this.hiddenWithData() : [];
+    return { show: showFrom(p.hidden.filter((c) => !also.includes(c))), order: p.order };
   }
 
   onDeactivate(): void {
@@ -162,6 +197,7 @@ export class SaveReportTabController implements TabController {
     // The PWA (the store with local sessions) shows the report in-app and builds
     // the PDF itself — window.open and window.print() both fail in an installed
     // iOS app. The add-in keeps its print window.
+    const { show, order } = this.reportShow();
     if (this.store.local) {
       const files = this.store.scanFiles;
       openReportLayer(this.session.getSession(), async (m) => {
@@ -173,13 +209,13 @@ export class SaveReportTabController implements TabController {
         if (!lib) return null;
         const res = await fetch(lib.url);
         return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
-      });
+      }, show, order);
       if (this.statusMsg) this.statusMsg.textContent = "";
       return;
     }
 
     try {
-      generateReport(this.session.getSession());
+      generateReport(this.session.getSession(), show, order);
       if (this.statusMsg) {
         this.statusMsg.textContent = "Poročilo ustvarjeno v novem oknu. Uporabite Ctrl+P za tisk ali shranjevanje v PDF.";
         this.statusMsg.style.color = "#0b6a0b";

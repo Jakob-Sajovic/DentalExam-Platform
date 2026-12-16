@@ -211,6 +211,9 @@ export interface NotesData {
 export interface ExaminerData {
   firstName: string;
   lastName: string;
+  /** From the profile (P16), e.g. "zobozdravnik"; absent in sessions saved before */
+  position?: string;
+  institution?: string;
 }
 
 // FDI Periodontal Disease Profile questionnaire
@@ -298,4 +301,8 @@ export interface ExaminationSession {
   /** Absent in sessions saved before the Telerentgen tab existed */
   ceph?: import("./ceph").CephData;
   photos?: import("./photos").PhotosData;
+  /** The profiles it was edited with (P16); absent in sessions saved before */
+  profile?: import("./profiles").ProfileStamp;
+  /** The examinations it was joined from */
+  joined?: import("./join-record").JoinRecord;
 }

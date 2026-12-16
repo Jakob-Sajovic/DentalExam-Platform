@@ -3,7 +3,7 @@ import { examText } from "../model/exam";
 import { SessionStore, ActionLabel, LocalSessionApi, LocalSessionInfo } from "../storage/session-store";
 import { STORE_SESSIONS, idbPut, idbGet, idbGetAll, idbDelete } from "./idb";
 import { PwaScanFiles } from "./pwa-scan-files";
-import { buildWorkbook, readWorkbook, workbookFileName, downloadWorkbook } from "./workbook";
+import { buildWorkbook, readWorkbook, readWorkbookAll, workbookFileName, downloadWorkbook } from "./workbook";
 import { BUNDLE_EXTENSION, buildBundle, readBundle } from "./bundle";
 
 declare const __PWA_BUILD_ID__: string;
@@ -26,6 +26,8 @@ function describe(s: ExaminationSession): { title: string; subtitle: string } {
   const parts = [examText(p)];
   if (p.date) parts.push(p.date);
   if (p.code && name) parts.push(name);
+  if (s.joined) parts.push(`združen iz ${s.joined.sources.length}`);
+  else if (s.profile) parts.push(s.profile.names.join(" + "));
   return { title, subtitle: parts.join(" · ") };
 }
 
@@ -143,6 +145,12 @@ export class PwaStore implements SessionStore {
     const result = await readBundle(file, this.scanFiles, password);
     await this.local.autosave(result.session);
     return result;
+  }
+
+  /** The examinations in a file, for joining: nothing is added to the list, only scan files are stored. */
+  async readForJoin(file: File, password: string | null): Promise<ExaminationSession[]> {
+    if (file.name.toLowerCase().endsWith(BUNDLE_EXTENSION)) return [(await readBundle(file, this.scanFiles, password)).session];
+    return readWorkbookAll(file);
   }
 
   async loadFromHost(): Promise<ExaminationSession | null> {

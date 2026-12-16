@@ -30,6 +30,8 @@ import { NotesTabController } from "../tabs/tab-notes";
 import { makeQuestionnairesTab } from "../tabs/tab-questionnaires";
 import { TreatmentPlanTabController } from "../tabs/tab-treatment-plan";
 import { SaveReportTabController } from "../tabs/tab-save-report";
+import { ProfileStore } from "../storage/profile-store";
+import { wireProfiles } from "../tabs/profile-apply";
 import { PwaStore } from "./pwa-store";
 import { isIOS } from "../report/report-layer";
 
@@ -62,7 +64,9 @@ function initApp(): void {
   const store = new PwaStore();
   const tabManager = new TabManager(tabBar, panelContainer, true);
 
-  const landingCtrl = new PwaLandingTabController(session, store);
+  const profiles = new ProfileStore();
+
+  const landingCtrl = new PwaLandingTabController(session, store, profiles);
   landingCtrl.setTabManager(tabManager);
 
   tabManager.registerController("landing", landingCtrl);
@@ -93,7 +97,8 @@ function initApp(): void {
   tabManager.registerController("questionnaires", makeQuestionnairesTab(session));
   tabManager.registerController("treatment-plan", new TreatmentPlanTabController(session));
   tabManager.registerController("notes", new NotesTabController(session, store.scanFiles));
-  tabManager.registerController("save-report", new SaveReportTabController(session, store));
+  tabManager.registerController("save-report", new SaveReportTabController(session, store, profiles));
+  wireProfiles(tabManager, panelContainer, session, profiles);
 
   const buildEl = document.getElementById("build-id");
   if (buildEl) buildEl.textContent = `platforma · različica ${__PWA_BUILD_ID__}`;

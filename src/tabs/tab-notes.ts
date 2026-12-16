@@ -207,8 +207,12 @@ export class NotesTabController implements TabController {
   onDeactivate(): void {
     if (!this.session.hasSession()) return;
     const notes = this.session.getNotes();
-    notes.diagnosticNotes = this.diagnosticTextarea?.value || "";
-    notes.qualitativeNotes = this.qualitativeTextarea?.value || "";
+    const diagnostic = this.diagnosticTextarea?.value || "";
+    const qualitative = this.qualitativeTextarea?.value || "";
+    // Looking at the tab is not a change
+    if (notes.diagnosticNotes === diagnostic && notes.qualitativeNotes === qualitative) return;
+    notes.diagnosticNotes = diagnostic;
+    notes.qualitativeNotes = qualitative;
     this.session.touch();
   }
 }

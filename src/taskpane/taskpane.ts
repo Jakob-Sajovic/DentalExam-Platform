@@ -2,6 +2,8 @@
 
 import "./taskpane.css";
 import { SessionState } from "../model/session";
+import { ProfileStore } from "../storage/profile-store";
+import { wireProfiles } from "../tabs/profile-apply";
 import { TabManager } from "../tabs/tab-manager";
 import { LandingTabController } from "../tabs/tab-landing";
 import { PatientTabController } from "../tabs/tab-patient";
@@ -39,7 +41,8 @@ function initApp() {
   const tabManager = new TabManager(tabBar, panelContainer);
 
   // Create controllers
-  const landingCtrl = new LandingTabController(session);
+  const profiles = new ProfileStore();
+  const landingCtrl = new LandingTabController(session, undefined, profiles);
   landingCtrl.setTabManager(tabManager);
 
   const patientCtrl = new PatientTabController(session);
@@ -47,7 +50,7 @@ function initApp() {
   const probingCtrl = new ProbingTabController(session);
   const radiographsCtrl = new RadiographsTabController(session);
   const notesCtrl = new NotesTabController(session);
-  const saveReportCtrl = new SaveReportTabController(session);
+  const saveReportCtrl = new SaveReportTabController(session, undefined, profiles);
 
   // Register controllers — each receives its panel via init()
   tabManager.registerController("landing", landingCtrl);
@@ -76,6 +79,8 @@ function initApp() {
   tabManager.registerController("treatment-plan", new TreatmentPlanTabController(session));
   tabManager.registerController("notes", notesCtrl);
   tabManager.registerController("save-report", saveReportCtrl);
+
+  wireProfiles(tabManager, panelContainer, session, profiles);
 
   // Start on Landing tab
   tabManager.switchTo("landing");

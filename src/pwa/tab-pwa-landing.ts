@@ -3,8 +3,12 @@
 import { TabController, TabManager } from "../tabs/tab-manager";
 import { examText } from "../model/exam";
 import { SessionState } from "../model/session";
+import { ExaminationSession } from "../model/types";
+import { openJoinLayer } from "./join-layer";
 import { PwaStore } from "./pwa-store";
 import { BUNDLE_EXTENSION, BundlePasswordError, isEncryptedBundle } from "./bundle";
+import { ProfileStore } from "../storage/profile-store";
+import { mountProfileBar } from "../tabs/profile-layer";
 import { LocalSessionInfo } from "../storage/session-store";
 import { storageEstimate, requestPersistence } from "./idb";
 import { formatBytes } from "../images/image-utils";
@@ -33,7 +37,7 @@ export class PwaLandingTabController implements TabController {
   // faster later one.
   private refreshToken = 0;
 
-  constructor(session: SessionState, store: PwaStore) {
+  constructor(session: SessionState, store: PwaStore, private profiles: ProfileStore) {
     this.session = session;
     this.store = store;
   }
@@ -49,6 +53,8 @@ export class PwaLandingTabController implements TabController {
         <h1 class="landing-title">Zobozdravstveni pregled</h1>
         <p class="landing-subtitle">Platforma · s 3D skeni</p>
 
+        <div id="landing-profile"></div>
+
         <div class="landing-actions">
           <button id="btn-new-session" class="btn btn-primary btn-large">
             <span class="btn-icon">➕</span> Nov pregled
@@ -57,6 +63,9 @@ export class PwaLandingTabController implements TabController {
             <span class="btn-icon">📁</span> Uvozi iz datoteke (.xlsx ali .dentx)
           </button>
           <input type="file" id="file-import-input" accept=".xlsx,.xls,.dentx" style="display:none;" />
+          <button id="btn-join" class="btn btn-secondary btn-large">
+            <span class="btn-icon">🔗</span> Združi preglede iste osebe
+          </button>
         </div>
 
         <div class="bundle-unlock" id="bundle-unlock" hidden>
@@ -90,12 +99,15 @@ export class PwaLandingTabController implements TabController {
     this.listEl = panel.querySelector("#pwa-session-list") as HTMLElement;
     this.statusEl = panel.querySelector("#session-status") as HTMLElement;
 
+    mountProfileBar(panel.querySelector("#landing-profile") as HTMLElement, this.profiles);
     const fileInput = panel.querySelector("#file-import-input") as HTMLInputElement;
     (panel.querySelector("#btn-new-session") as HTMLButtonElement)
       .addEventListener("click", () => this.handleNewSession());
     (panel.querySelector("#btn-import-file") as HTMLButtonElement)
       .addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", () => void this.handleFileImport(fileInput));
+    (panel.querySelector("#btn-join") as HTMLButtonElement)
+      .addEventListener("click", () => openJoinLayer(this.store, (s, notes) => void this.handleJoined(s, notes)));
     panel.querySelector("#bundle-unlock-ok")?.addEventListener("click", () => void this.unlockBundle());
     panel.querySelector("#bundle-unlock-pw")?.addEventListener("keydown", (e) => {
       if ((e as KeyboardEvent).key === "Enter") void this.unlockBundle();
@@ -149,6 +161,13 @@ export class PwaLandingTabController implements TabController {
     } catch (err) {
       this.setStatus(`Napaka pri uvozu: ${err instanceof Error ? err.message : String(err)}`, false);
     }
+  }
+
+  /** The joined examination becomes the active one; what was decided along the way stays on Začetek. */
+  private async handleJoined(joined: ExaminationSession, notes: string[]): Promise<void> {
+    this.session.loadSession(joined);
+    await this.refreshList();
+    this.setStatus([`Združeni pregled je ustvarjen iz ${joined.joined?.sources.length} pregledov in odprt.`, ...notes].join(" "), true);
   }
 
   /** The bundle waiting for its password, shown in the unlock box; null hides it. */

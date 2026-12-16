@@ -1,6 +1,8 @@
 import { TabController, TabManager } from "./tab-manager";
 import { SessionState } from "../model/session";
 import { SessionStore } from "../storage/session-store";
+import { ProfileStore } from "../storage/profile-store";
+import { mountProfileBar } from "./profile-layer";
 import { ExcelStore } from "../storage/excel-store";
 
 export class LandingTabController implements TabController {
@@ -9,7 +11,7 @@ export class LandingTabController implements TabController {
   private tabManager: TabManager | null = null;
   private store: SessionStore;
 
-  constructor(session: SessionState, store?: SessionStore) {
+  constructor(session: SessionState, store?: SessionStore, private profiles?: ProfileStore) {
     this.session = session;
     this.store = store || new ExcelStore();
   }
@@ -24,6 +26,7 @@ export class LandingTabController implements TabController {
       <div class="landing-container">
         <h1 class="landing-title">Zobozdravstveni pregled</h1>
         <p class="landing-subtitle">Vnos podatkov za pregled</p>
+        <div id="landing-profile"></div>
         <div class="landing-actions">
           <button id="btn-new-session" class="btn btn-primary btn-large">
             <span class="btn-icon">➕</span>
@@ -47,6 +50,7 @@ export class LandingTabController implements TabController {
       </div>
     `;
 
+    if (this.profiles) mountProfileBar(panel.querySelector("#landing-profile") as HTMLElement, this.profiles);
     const btnNew = panel.querySelector("#btn-new-session") as HTMLButtonElement;
     const btnLoad = panel.querySelector("#btn-load-session") as HTMLButtonElement | null;
     const btnImport = panel.querySelector("#btn-import-file") as HTMLButtonElement;

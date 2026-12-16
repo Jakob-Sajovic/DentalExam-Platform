@@ -41,6 +41,8 @@ import { PROSTHO_COLUMNS, prosthoRow, prosthoFromRow } from "../model/prostho";
 import { MUCOSA_COLUMNS, mucosaRow, mucosaFromRow } from "../model/mucosa";
 import { PLAQUE_INDICES_COLUMNS, plaqueIndicesRow, plaqueIndicesFromRow } from "../model/plaque-indices";
 import { CARIES_RISK_COLUMNS, cariesRiskRow, cariesRiskFromRow } from "../model/caries-risk";
+import { PROFILE_COLUMNS, profileRow, stampFromRow } from "../model/profiles";
+import { JOIN_COLUMNS, joinFromRow, joinRow } from "../model/join-record";
 import { CHASQ_COLUMNS, chasqRow, chasqFromRow, effectiveChasq } from "../model/chasq";
 import { RS14_COLUMNS, rs14Row, rs14FromRow } from "../model/rs14";
 import { PARENTS_COLUMNS, parentsRow, parentsFromRow } from "../model/parents";
@@ -276,6 +278,9 @@ export function getColumnHeaders(): string[] {
     else h.push(`s3_${kind}_m_eye_affected`);
   }
 
+  // Profiles it was edited with, the examiner's position, the examinations it was joined from (P16)
+  h.push("examiner_position", "examiner_institution", ...PROFILE_COLUMNS, ...JOIN_COLUMNS);
+
   // Full JSON backup for reliable reload, split over several cells
   h.push(...JSON_COLUMNS);
 
@@ -304,7 +309,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...extraoralRow(s));
 
   // Examiner
-  const examiner = s.examiner || { firstName: "", lastName: "" };
+  const examiner: ExaminationSession["examiner"] = s.examiner || { firstName: "", lastName: "" };
   row.push(examiner.firstName, examiner.lastName);
 
   // Computed scores
@@ -463,6 +468,8 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
     if (kind === "intraoral") row.push(encodeTeeth(rec.teeth));
     else row.push(affectedEyeDifference(s, rec));
   }
+
+  row.push(examiner.position || "", examiner.institution || "", ...profileRow(s.profile), ...joinRow(s.joined));
 
   // JSON backup. Image data URLs are excluded (they live on the image sheet);
   // the rest is split over the _json columns, one cell's limit each.
@@ -829,7 +836,11 @@ export function rowToSession(
     examiner: {
       firstName: str("examiner_firstName"),
       lastName: str("examiner_lastName"),
+      position: str("examiner_position"),
+      institution: str("examiner_institution"),
     },
+    profile: stampFromRow(str),
+    joined: joinFromRow(str),
     demographics: normalizeDemographics({
       sex: (str("demo_sex") || null) as Sex | null,
       birthDate: str("demo_birth_date"),

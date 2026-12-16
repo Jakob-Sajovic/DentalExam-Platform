@@ -150,6 +150,15 @@ export class PatientTabController implements TabController {
           <label class="form-label" for="examiner-lastname">Priimek izvajalca</label>
           <input type="text" id="examiner-lastname" class="form-input" placeholder="Priimek" autocomplete="off" />
         </div>
+        <div class="form-group">
+          <label class="form-label" for="examiner-position">Naziv ali delovno mesto <span class="form-hint">(neobvezno)</span></label>
+          <input type="text" id="examiner-position" class="form-input" placeholder="npr. zobozdravnik, specializant" autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="examiner-institution">Ustanova <span class="form-hint">(neobvezno)</span></label>
+          <input type="text" id="examiner-institution" class="form-input" autocomplete="off" />
+        </div>
+        <p class="form-hint">Podatke o izvajalcu lahko shranite v svoj profil (zavihek Začetek); novi pregledi jih potem že vsebujejo.</p>
         <p class="tab-help-footer">
           Vnesite datum pregleda in podatke o preiskovancu. Obvezno je ime in priimek ali koda preiskovanca.
         </p>
@@ -383,6 +392,8 @@ export class PatientTabController implements TabController {
     if (this.codeInput) this.codeInput.value = patient.code;
     if (this.examinerFirstNameInput) this.examinerFirstNameInput.value = examiner.firstName;
     if (this.examinerLastNameInput) this.examinerLastNameInput.value = examiner.lastName;
+    this.field<HTMLInputElement>("examiner-position").value = examiner.position || "";
+    this.field<HTMLInputElement>("examiner-institution").value = examiner.institution || "";
 
     const d = this.session.getDemographics();
     this.field<HTMLSelectElement>("demo-sex").value = d.sex || "";
@@ -409,6 +420,7 @@ export class PatientTabController implements TabController {
 
   private writeToSession(): void {
     const patient = this.session.getPatient();
+    const before = JSON.stringify([patient, this.session.getExaminer()]);
     patient.date = this.dateInput?.value || patient.date;
     this.readExam(patient);
     patient.firstName = this.firstNameInput?.value.trim() || "";
@@ -418,7 +430,10 @@ export class PatientTabController implements TabController {
     const examiner = this.session.getExaminer();
     examiner.firstName = this.examinerFirstNameInput?.value.trim() || "";
     examiner.lastName = this.examinerLastNameInput?.value.trim() || "";
-    this.session.touch();
+    examiner.position = this.field<HTMLInputElement>("examiner-position").value.trim();
+    examiner.institution = this.field<HTMLInputElement>("examiner-institution").value.trim();
+    // Looking at the tab is not a change
+    if (JSON.stringify([patient, examiner]) !== before) this.session.touch();
   }
 
   private validateAndShow(): void {

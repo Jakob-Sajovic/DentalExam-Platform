@@ -61,12 +61,33 @@ export class TabManager {
     }
   }
 
-  /** Show or hide a tab's button; a hidden active tab falls back to `fallback`. */
-  setTabVisible(tabId: string, visible: boolean, fallback = "patient"): void {
+  /** Why a tab is hidden: the examination (Onkologija without the flag) and the profile decide separately. */
+  private hiddenBy: Map<string, Set<string>> = new Map();
+
+  /** Show or hide a tab's button for one reason; a hidden active tab falls back to `fallback`. */
+  setTabVisible(tabId: string, visible: boolean, fallback = "patient", reason = "exam"): void {
+    const reasons = this.hiddenBy.get(tabId) || new Set<string>();
+    this.hiddenBy.set(tabId, reasons);
+    if (visible) reasons.delete(reason);
+    else reasons.add(reason);
     const btn = this.tabBar.querySelector(`[data-tab-id="${tabId}"]`) as HTMLElement | null;
-    if (btn) btn.hidden = !visible;
+    if (btn) btn.hidden = reasons.size > 0;
     this.updateScrollButtons();
-    if (!visible && this.activeTabId === tabId) this.switchTo(fallback);
+    if (reasons.size && this.activeTabId === tabId) this.switchTo(fallback);
+  }
+
+  /** Put the tab buttons in this order; tabs this app does not have are skipped. */
+  setTabOrder(order: string[]): void {
+    for (const id of order) {
+      const btn = this.tabBar.querySelector(`[data-tab-id="${id}"]`);
+      if (btn) this.tabBar.appendChild(btn);
+    }
+    this.updateScrollButtons();
+  }
+
+  /** The tabs this app has (the add-in leaves some out). */
+  hasTab(tabId: string): boolean {
+    return !!this.tabBar.querySelector(`[data-tab-id="${tabId}"]`);
   }
 
   getActiveTabId(): string | null {

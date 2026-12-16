@@ -131,7 +131,10 @@ export class RadiographsTabController implements TabController {
   onDeactivate(): void {
     if (!this.session.hasSession()) return;
     const rg = this.session.getRadiographs();
-    rg.opinion = this.opinionTextarea?.value || "";
+    const opinion = this.opinionTextarea?.value || "";
+    // Looking at the tab is not a change
+    if (rg.opinion === opinion) return;
+    rg.opinion = opinion;
     this.session.touch();
   }
 

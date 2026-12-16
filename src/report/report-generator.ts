@@ -44,6 +44,7 @@ import {
 import { buildToothOutlinesSvg, TOOTH_CENTER_PCT, SITE_SPREAD, MIDLINE_PCT } from "../dental/tooth-outlines";
 import { isImplantTooth, isToothMissing } from "../model/tooth-status";
 import { examText, examFileTag } from "../model/exam";
+import { joinSourceText } from "../model/join-record";
 import { materialTitle, normalizeMaterials } from "../model/materials";
 import { CompId, SHOW_ALL, ShowComp } from "../model/components";
 import { fdiBleedingFromBop, fdiProbingDepthFromProbing } from "../model/perio-summary";
@@ -88,8 +89,8 @@ import {
  * Generate a print-friendly HTML report and open it in a new window.
  * The user can then use Ctrl+P / browser print → "Save as PDF".
  */
-export function generateReport(session: ExaminationSession): void {
-  const html = buildReportHtml(session);
+export function generateReport(session: ExaminationSession, show: ShowComp = SHOW_ALL, order: TabId[] = reportTabOrder()): void {
+  const html = buildReportHtml(session, show, order);
   const win = window.open("", "_blank");
   if (!win) {
     throw new Error("Brskalnik je blokiral odpiranje novega okna. Dovolite pojavna okna za ta dodatek.");
@@ -139,7 +140,7 @@ export function reportFileTitle(s: ExaminationSession): string {
   return `Porocilo_${who}_${examFileTag(s.patient)}_${s.patient.date || "brez-datuma"}`;
 }
 
-function buildReportHtml(s: ExaminationSession): string {
+function buildReportHtml(s: ExaminationSession, show: ShowComp, order: TabId[]): string {
   return `<!DOCTYPE html>
 <html lang="sl">
 <head>
@@ -150,7 +151,7 @@ ${REPORT_CSS}
 </style>
 </head>
 <body>
-${buildReportBody(s)}
+${buildReportBody(s, show, order)}
 <script>window.onload = function() { window.print(); }<\/script>
 </body>
 </html>`;
@@ -184,14 +185,13 @@ export function markToothMidlines(html: string): string {
   return doc.body.innerHTML;
 }
 
-export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
+export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL, order: TabId[] = reportTabOrder()): string {
   const patient = s.patient;
   const patientName = patientDisplayName(s);
 
-  const examiner = s.examiner || { firstName: "", lastName: "" };
-  const examinerName = (examiner.firstName && examiner.lastName)
-    ? `${examiner.firstName} ${examiner.lastName}`
-    : "—";
+  const examiner: ExaminationSession["examiner"] = s.examiner || { firstName: "", lastName: "" };
+  const examinerName = [examiner.firstName, examiner.lastName].filter(Boolean).join(" ") || "—";
+  const examinerLine = [examinerName, examiner.position, examiner.institution].filter(Boolean).join(", ");
 
   return markToothMidlines(`
 <div class="report">
@@ -203,14 +203,15 @@ export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL
       <span><strong>Preiskovanec:</strong> ${esc(patientName)}</span>
       ${patient.code ? `<span><strong>Koda:</strong> ${esc(patient.code)}</span>` : ""}
       ${buildDemographicsMeta(s)}
-      <span><strong>Izvajalec:</strong> ${esc(examinerName)}</span>
+      <span><strong>Izvajalec:</strong> ${esc(examinerLine)}</span>
+      ${s.joined ? `<span><strong>Združeno iz pregledov:</strong> ${esc(s.joined.sources.map(joinSourceText).join("; "))}</span>` : ""}
       <span><strong>ID seje:</strong> ${esc(s.sessionId)}</span>
     </div>
   </header>
 
-  ${reportTabOrder().map((id) => REPORT_SECTIONS[id].filter((p) => p.comps.some(show)).map((p) => p.build(s, show)).join("")).join("")}
+  ${order.map((id) => REPORT_SECTIONS[id].filter((p) => p.comps.some(show)).map((p) => p.build(s, show)).join("")).join("")}
 
-  ${buildSignatureSection(examinerName)}
+  ${buildSignatureSection([examinerName, examiner.position].filter(Boolean).join(", "))}
   ${buildAdditionalNotesPage()}
 
   <footer class="report-footer">

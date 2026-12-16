@@ -54,6 +54,16 @@ export function buildWorkbook(sessions: ExaminationSession[]): Uint8Array {
 
 /** Parse an .xlsx and return the last examination it contains. */
 export async function readWorkbook(file: File): Promise<ExaminationSession | null> {
+  const all = await readRows(file, true);
+  return all[0] || null;
+}
+
+/** Every examination in an .xlsx (»Izvozi vse« writes one row each), in the order of the rows. */
+export function readWorkbookAll(file: File): Promise<ExaminationSession[]> {
+  return readRows(file, false);
+}
+
+async function readRows(file: File, lastOnly: boolean): Promise<ExaminationSession[]> {
   const buffer = await file.arrayBuffer();
   const wb = XLSX.read(buffer, { type: "array" });
 
@@ -61,11 +71,29 @@ export async function readWorkbook(file: File): Promise<ExaminationSession | nul
   if (!dataSheet) throw new Error(`V datoteki ni lista "${SHEET_NAME}".`);
 
   const grid = XLSX.utils.sheet_to_json<unknown[]>(dataSheet, { header: 1, raw: true, defval: "" });
-  if (grid.length < 2) return null;
+  if (grid.length < 2) return [];
 
   const headers = (grid[0] as unknown[]).map((h) => String(h ?? ""));
-  const values = grid[grid.length - 1] as unknown[];
+  const rows = lastOnly ? grid.slice(-1) : grid.slice(1);
+  const images = readImageSheet(wb);
+  return rows.map((values) => readRow(headers, values as unknown[], images)).filter((s): s is ExaminationSession => !!s);
+}
 
+type ImageGrid = { headers: string[]; rows: unknown[][] } | null;
+
+function readImageSheet(wb: XLSX.WorkBook): ImageGrid {
+  const sheet = wb.Sheets[IMAGE_SHEET_NAME];
+  if (!sheet) return null;
+  try {
+    const grid = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: "" });
+    return grid.length >= 2 ? { headers: (grid[0] as unknown[]).map((h) => String(h ?? "")), rows: grid.slice(1) as unknown[][] } : null;
+  } catch {
+    // An unreadable image sheet must not block loading the examination.
+    return null;
+  }
+}
+
+function readRow(headers: string[], values: unknown[], images: ImageGrid): ExaminationSession | null {
   let session: ExaminationSession | null = null;
 
   // The _json backup is authoritative when present; flat columns are the fallback.
@@ -85,18 +113,9 @@ export async function readWorkbook(file: File): Promise<ExaminationSession | nul
 
   // Radiograph payloads live on their own sheet
   let stored: StoredRadiographImages = {};
-  const imageSheet = wb.Sheets[IMAGE_SHEET_NAME];
-  if (imageSheet) {
+  if (images) {
     try {
-      const imgGrid = XLSX.utils.sheet_to_json<unknown[]>(imageSheet, { header: 1, raw: true, defval: "" });
-      if (imgGrid.length >= 2) {
-        const imgHeaders = (imgGrid[0] as unknown[]).map((h) => String(h ?? ""));
-        stored = imageRowsToRadiographs(
-          imgHeaders,
-          imgGrid.slice(1) as unknown[][],
-          session.sessionId
-        );
-      }
+      stored = imageRowsToRadiographs(images.headers, images.rows, session.sessionId);
     } catch {
       // An unreadable image sheet must not block loading the examination.
     }
