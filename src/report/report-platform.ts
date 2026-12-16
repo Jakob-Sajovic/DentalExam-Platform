@@ -121,6 +121,8 @@ import {
   ScanKind,
   activeSet,
   computeMeasurements,
+  measurementDecimals,
+  swappedSides,
   landmarkSetTag,
   normalizeScans3D,
   hasScanContent,
@@ -1429,7 +1431,15 @@ function buildScanKind(kind: ScanKind, s: ExaminationSession): string {
   if (rec.parts.length) meta.push(`datoteke: ${rec.parts.map((p) => p.mesh.name).join(", ")}`);
   meta.push(`enota ${rec.unit}${rec.unitConfirmed ? "" : " (ni preverjena)"}`);
 
-  const values = computeMeasurements(kind, rec);
+  // The head list is long and seldom placed in full, so only its filled values are printed
+  const values = computeMeasurements(kind, rec).filter((m) => kind !== "head" || m.value !== null);
+  const swapped = kind === "head" ? swappedSides(rec.landmarks) : [];
+  const notes: string[] = [];
+  if (kind === "head" && values.length) {
+    notes.push("Desno in levo sta bolnikova stran.");
+    if (values.some((m) => m.def.kind === "difference")) notes.push("Razlika med desno in levo do približno 1 mm je v okviru napake pri postavljanju točk.");
+    if (swapped.length) notes.push(`Opozorilo: desna in leva točka sta videti zamenjani (${swapped.join(", ")}).`);
+  }
   const rows = SCAN_VIEWS[kind]
     .map((view) => {
       const inView = values.filter((m) => m.def.view === view);
@@ -1439,8 +1449,9 @@ function buildScanKind(kind: ScanKind, s: ExaminationSession): string {
         head +
         inView
           .map(
-            (m) =>
-              `<tr><td class="surface-label-cell">${esc(m.def.label)}</td><td>${m.value === null ? "—" : `${num(m.value)} ${m.unit}`}</td></tr>`
+            (m, i) =>
+              (m.def.group && m.def.group !== inView[i - 1]?.def.group ? `<tr class="jaw-label-row"><td colspan="2">${esc(m.def.group)}</td></tr>` : "") +
+              `<tr><td class="surface-label-cell">${esc(m.def.label)}</td><td>${m.value === null ? "—" : `${num(m.value, measurementDecimals(m.def))} ${m.unit}`.trim()}</td></tr>`
           )
           .join("")
       );
@@ -1470,6 +1481,7 @@ function buildScanKind(kind: ScanKind, s: ExaminationSession): string {
     <h3>${esc(SCAN_KIND_LABELS[kind])}</h3>
     <p class="report-note">${esc(meta.join(" · "))}</p>
     ${measured ? `<table><thead><tr><th>Meritev</th><th>Vrednost</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
+    ${notes.length ? `<p class="report-note">${esc(notes.join(" "))}</p>` : ""}
     ${teeth.length ? `<p class="report-note">Na skenu označeni zobje (${teeth.length}): ${teeth.join(", ")}</p>` : ""}
     ${rec.note.trim() ? `<div class="notes-content">${esc(rec.note.trim())}</div>` : ""}
     ${pictures}`;

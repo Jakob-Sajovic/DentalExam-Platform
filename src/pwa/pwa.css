@@ -255,6 +255,7 @@
 .s3-view-buttons .btn { min-width: 40px; min-height: 40px; padding: 4px 8px; }
 
 .s3-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0 6px; }
+.s3-section-head .btn { min-height: 44px; }
 .s3-section-head h3 { margin: 0; font-size: 15px; }
 .s3-count { color: #605e5c; font-weight: 400; font-size: 13px; }
 
@@ -277,10 +278,11 @@
 .s3-lm.active .s3-lm-abbr { color: #e65100; }
 .s3-lm-pos { color: #605e5c; font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
 .s3-lm-link { color: #0078d4; font-size: 11px; white-space: nowrap; }
-.s3-lm-del { min-width: 36px; min-height: 36px; padding: 0; }
+.s3-lm-del { min-width: 44px; min-height: 44px; padding: 0; }
 
 .s3-m-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 13px; }
 .s3-m-table td { padding: 6px 4px; border-bottom: 1px solid #edebe9; }
+.s3-m-group th { padding: 10px 4px 4px; text-align: left; font-size: 12px; color: #605e5c; border-bottom: 1px solid #c8c6c4; }
 .s3-m-val { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 @media (max-width: 420px) {

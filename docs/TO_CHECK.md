@@ -17,6 +17,22 @@ Choices made while building that a clinician should confirm, and the technical l
 | V-03 | CHASQ scoring as in `CHASQ_vrednotenje.xlsx`: items 0–10 (10 = very satisfied); "značilnosti 1. vrste" = items 1–6, 8, 13, 15; "2. vrste" = items 7, 9–12, 14; missing answers prorated per group (sum ÷ answered share). Item 15 ("how noticeable is your cleft / craniosynostosis") is left out for a person without either condition and then counts as missing (prorated). Variants: adolescent, parent, craniosynostosis wording. The licence question is settled (X-05). **Built with P13 (2026-12-14)** from the workbook's formulas; the single choices are rows QU-01…QU-07 and QU-13, QU-14. The scoring and proration are still to confirm. | open |
 | V-04 | RS-14 (Wagnild & Young, Slovenian translation by Selič, Miroševič, Klemenc Ketiš): 14 items 1–7, total 14–98. The permission question is settled (X-06). Score bands, if shown, follow the RS-14 user guide (to check against the guide). **Built with P13 (2026-12-14)** without bands, because the guide is not at hand; rows QU-08…QU-10. | open |
 
+### 3D face measurements, plan P15 (built 2026-12-15)
+
+Sources: plan §2 rows 16–19 and §5 row P15; `docs/ORTHO_GAPS.md` §2.3 (the craniosynostosis study: definitions in its code and methods text, no patient data). Jakob's two decisions are row X-09.
+
+| ID | What the app does now | Status |
+|---|---|---|
+| FM-01 | **The study's point S is left out** (X-09), and with it the 12 distances ex, en, al, zy, go, ch to S and the six right–left differences made from them. Once S is defined, they can be added without changing anything already stored. | open |
+| FM-02 | **Close variants stand side by side**, told apart by the points in the label: n–gn and g–me, sn–gn and sn–me, nasolabial angle prn–sn–ls and c–sn–ls, convexity g–sn–pg, g–prn–pg and n–prn–pg. All stay. | resolved (X-10) |
+| FM-03 | **Gnation and menton are two points.** In Farkas's anthropometry the soft-tissue gnathion is the lowest point of the chin and is also called menton. Both stay; the user decides which to place. | resolved (X-10) |
+| FM-04 | **How the new points are placed** is up to the user: the columella point, sublabiale and soft-tissue articulare carry only their names, as the other points do. The study gives no placement rule either. | resolved (X-10) |
+| FM-05 | **Gonial angle ar–go–gn on each side.** The study has one value and does not say which side. | open |
+| FM-06 | **Right–left difference only for the eye width**, as an absolute value, with the remark that about 1 mm is within landmark error (the study's repeat measurements: 0.5–1.0 mm). The affected side of a craniosynostosis is not recorded (QU-14), so affected minus healthy is not computed. | open |
+| FM-07 | **Indices as in the study**: canthal en–en / ex–ex × 100, facial g–me / zy–zy × 100, lower / middle face sn–me / g–sn as a plain ratio. No norms are shown. | open |
+| FM-08 | **Swapped sides**: with n, sn and prn placed, the tab and the report name pairs whose right point lies on the patient's left. It only warns, and it does not check single points. | open |
+| FM-09 | **No repeat-measurement flag.** A repeat is a second exam with the same scan file. The list stays marked as a draft. | open |
+
 ### Načrt zdravljenja, plan P14 (built 2026-12-15)
 
 Sources: plan §2 row 21 and §5 row P14; `docs/PROTOCOL_GAPS.md` §2.13; the grid "NAČRT ZDRAVLJENJA" with its legend on page 13 of `SKUPNI ZOBNE PROTOKOL 2021`, the same grid in the periodontal protocol (legend only), and the last line of the `Plombe Protokol 2021` ("Kontrola pri nas čez tri mesece / pol leta / 1 leto").
@@ -441,6 +457,7 @@ teaching protocols (`docs/PROTOCOL_GAPS.md`, `docs/ORTHO_FORMS.md`).
 | T-18 | P12 (2026-12-14): the caries-risk panel at the bottom of ICDAS is checked only in headless Chrome at 320 px. Try on a phone and a tablet: the number field with the iPad number keyboard, the three level buttons with the dashed suggestion, the suggestion following a code entered higher up on the same tab, the note field. 9 new workbook columns (`cr_…`: 3 entered, 6 computed). | open |
 | T-19 | P13 (2026-12-14): CHASQ and RS-14 on Vprašalniki are checked only in headless Chrome at 320 px and 760 px. Try on a phone and a tablet with a person answering: the 10–0 scale in two rows on a phone (10–5 above, 4–0 below, 0 under its anchor) and in one row on a tablet; the seven RS-14 buttons on a phone (about 32 px wide and 48 px tall at 320 px: if they are too narrow, the scale can go to two rows); opening the folded parts; switching between the three forms; a parent's header with the date field and the iPad keyboard; the length of the tab with OHIP-49 above. 132 new workbook columns (`chasq_…`: 46 entered, 27 computed; `rs14_…`: 42 entered, 6 computed; `par1_…` / `par2_…`: 10 entered; `anam_craniosynostosis`). | open |
 | T-20 | P14 (2026-12-15): Načrt zdravljenja is checked only in headless Chrome at 320 px. Try on a phone and a tablet: the codes in the chart cells (up to three, 10 px, in the colour of their column), the length of the panel with 31 code buttons (about two screens on a phone), choosing a quadrant and giving a code to all its teeth, the recall field with the iPad number keyboard. 23 new workbook columns (`tp_…`: 13 entered, 10 computed). | open |
+| T-21 | P15 (2026-12-15): the new head list is checked only in headless Chrome, on a synthetic head. Try on a tablet with a real head scan: placing the side points (zygion, tragion, articulare, gonion) by touch, the order of the 28 points, the length of the two lists, and how crowded the measurement lines are on the model and in the report pictures. 40 new workbook columns (`s3_head_…`: 21 coordinates, 19 values). | open |
 
 ## Resolved
 
@@ -454,3 +471,5 @@ teaching protocols (`docs/PROTOCOL_GAPS.md`, `docs/ORTHO_FORMS.md`).
 | X-06 | **RS-14 permission** (from V-04): the Slovenian authors of the RS-14 translation, with whom the team collaborates, authorised the team's use of it. Jakob's answer names the translation's authors; whether the owners of the original scale (Wagnild & Young) also need to agree was not part of it. | 2026-12-14, Jakob |
 | X-07 | **Parents on the questionnaires**: RS-14 has forms for the parents as CHASQ does, and each questionnaire offers **two parents**, each with a header of basic data. Jakob: "There should be otions for the parents also for the RS-14 and two parents with basic data headers should be available". What the header holds is the AI's choice (QU-13). | 2026-12-14, Jakob |
 | X-08 | **Craniosynostosis is a condition on the Anamneza tab.** Jakob: "The craniosynostosis should probably be somewhere on the anamneza tab option of conditions". Built as a yes / no item of the extended disease list; where exactly and with what detail is the AI's choice (QU-14). | 2026-12-14, Jakob |
+| X-09 | **Right and left are always the patient's; the study's midline point S is left out** while its definition is unclear. Jakob: "leave the S out if unclear. Left/right should always be the patients." | 2026-12-15, Jakob |
+| X-10 | **Every variant of a face measurement is kept** (from FM-02, FM-03 and FM-04), and the user decides which to use and where to place the points. Jakob: "keep all in this point, let the user decide what to use and where to plčace the points" | 2026-12-16, Jakob |

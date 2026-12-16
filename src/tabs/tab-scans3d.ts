@@ -14,6 +14,8 @@ import {
   activeSet,
   viewsFor,
   measurementSegments,
+  sameLandmarks,
+  swappedSides,
   DentitionStage,
   stageForDentition,
   CleftType,
@@ -36,6 +38,7 @@ import {
   partInView,
   landmarksInView,
   measurementColor,
+  measurementDecimals,
   toothRowsInView,
   SNAPSHOT_PLAN,
   measurementPoints,
@@ -824,8 +827,16 @@ export class Scans3DTabController implements TabController {
     if (set.draft) {
       notices.push(`<div class="rtg-status rtg-status-info">Seznam točk je <b>osnutek</b> — dokončen bo po dogovoru s kliničnim timom.</div>`);
     }
-    if (r.landmarkSet !== landmarkSetTag(set) && Object.keys(r.landmarks).length) {
+    if (!sameLandmarks(r.landmarkSet, set) && Object.keys(r.landmarks).length) {
       notices.push(`<div class="rtg-status rtg-status-warn">Točke so bile postavljene s seznamom ${esc(r.landmarkSet)}, trenutni seznam je ${esc(landmarkSetTag(set))}.</div>`);
+    }
+
+    if (this.kind === "head") {
+      notices.push(`<p class="form-hint">Desno in levo sta vedno <b>bolnikova</b> stran: v pogledu od spredaj je njegova desna na levi strani zaslona.</p>`);
+      const swapped = swappedSides(r.landmarks);
+      if (swapped.length) {
+        notices.push(`<div class="rtg-status rtg-status-warn" id="s3-swapped">Desna in leva točka sta videti zamenjani: ${esc(swapped.join(", "))}. Desno je bolnikova desna stran.</div>`);
+      }
     }
 
     const list = landmarksInView(this.set(), this.view);
@@ -1029,13 +1040,16 @@ export class Scans3DTabController implements TabController {
         const missing = m.value === null ? measurementPoints(m.def).filter((id) => !r.landmarks[id]) : [];
         const value =
           m.value !== null
-            ? `${m.value.toFixed(1)} ${m.unit}`
+            ? `${m.value.toFixed(measurementDecimals(m.def))} ${m.unit}`.trim()
             : missing.length
               ? `<span class="s3-m-missing">manjka: ${missing.map((id) => esc(abbr.get(id) || id)).join(", ")}</span>`
               : "—";
-        return `
-        <tr>
-          <td><span class="s3-swatch" style="background:${measurementColor(i, inView.length)}"></span>${esc(m.def.label)}</td>
+        const heading = m.def.group && m.def.group !== inView[i - 1]?.def.group ? `<tr class="s3-m-group"><th colspan="2" scope="colgroup">${esc(m.def.group)}</th></tr>` : "";
+        // Derived values have no line on the model, so no colour either
+        const drawn = m.def.kind !== "difference" && m.def.kind !== "ratio";
+        return `${heading}
+        <tr data-m="${esc(m.def.id)}">
+          <td><span class="s3-swatch" style="background:${drawn ? measurementColor(i, inView.length) : "transparent"}"></span>${esc(m.def.label)}</td>
           <td class="s3-m-val">${value}</td>
         </tr>`;
       })
@@ -1044,6 +1058,9 @@ export class Scans3DTabController implements TabController {
     const frameNote = usesFrame
       ? `<p class="form-hint">Meritve griza so razdalje vzdolž okluzalne ravnine. To določijo meziobukalni grbici prvih
           molarjev (pri mlečnem zobovju drugih mlečnih) in zgornja središčnica — te tri točke postavite najprej.</p>`
+      : "";
+    const differenceNote = inView.some((m) => m.def.kind === "difference" && m.value !== null)
+      ? `<p class="form-hint">Razlika med desno in levo do približno 1 mm je v okviru napake pri postavljanju točk.</p>`
       : "";
     const unitNote = r.unitConfirmed ? "" : ` <span class="s3-unit-warn">(enota ni preverjena)</span>`;
     this.measurementsEl.innerHTML = `
@@ -1054,7 +1071,8 @@ export class Scans3DTabController implements TabController {
         </span>
       </div>
       ${frameNote}
-      <table class="s3-m-table"><tbody>${rows}</tbody></table>`;
+      <table class="s3-m-table"><tbody>${rows}</tbody></table>
+      ${differenceNote}`;
     for (const [id, key] of [["#s3-show-points", "points"], ["#s3-show-lines", "lines"]] as const) {
       this.measurementsEl.querySelector(id)?.addEventListener("change", (e) => {
         r.display[key] = (e.target as HTMLInputElement).checked;

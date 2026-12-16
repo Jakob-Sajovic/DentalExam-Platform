@@ -184,6 +184,8 @@ interface MeasurementBase {
   label: string;
   /** Panel the measurement is listed under. */
   view: ScanView;
+  /** Heading it stands under in the table and the report; measurements of a group are listed together. */
+  group?: string;
 }
 
 /** Axis of the occlusal frame (see occlusalFrame). */
@@ -201,20 +203,43 @@ export type MeasurementDef =
   | (MeasurementBase & { kind: "offsetAngle"; points: [string, string, string] })
   // Signed component of points[1] − points[0] along one axis of the occlusal
   // frame built from `frame` = [right molar, left molar, front midline]
-  | (MeasurementBase & { kind: "component"; points: [string, string]; axis: FrameAxis; frame: [string, string, string] });
+  | (MeasurementBase & { kind: "component"; points: [string, string]; axis: FrameAxis; frame: [string, string, string] })
+  // Absolute difference of two distances, points[0]–[1] and points[2]–[3] (right and left)
+  | (MeasurementBase & { kind: "difference"; points: [string, string, string, string] })
+  // Distance points[0]–[1] divided by points[2]–[3], as a percentage or a plain ratio
+  | (MeasurementBase & { kind: "ratio"; points: [string, string, string, string]; percent: boolean });
 
-/** Every landmark a measurement needs, its frame included. */
+/** "" is a plain ratio. */
+export type MeasurementUnit = "mm" | "°" | "%" | "";
+
+/** Every landmark a measurement needs, each once, its frame included. */
 export function measurementPoints(def: MeasurementDef): string[] {
-  return def.kind === "component" ? [...def.points, ...def.frame] : [...def.points];
+  const ids = def.kind === "component" ? [...def.points, ...def.frame] : [...def.points];
+  return ids.filter((id, i) => ids.indexOf(id) === i);
 }
 
-export function measurementUnit(def: MeasurementDef): "mm" | "°" {
-  return def.kind === "angle" || def.kind === "offsetAngle" ? "°" : "mm";
+export function measurementUnit(def: MeasurementDef): MeasurementUnit {
+  switch (def.kind) {
+    case "angle":
+    case "offsetAngle":
+      return "°";
+    case "ratio":
+      return def.percent ? "%" : "";
+    default:
+      return "mm";
+  }
+}
+
+/** Decimals shown: a plain ratio is near 1 and needs two, everything else one. */
+export function measurementDecimals(def: MeasurementDef): number {
+  return measurementUnit(def) === "" ? 2 : 1;
 }
 
 export interface LandmarkSet {
   id: string;
   version: number;
+  /** Oldest version whose points mean the same here: later versions only added points. Default: `version`. */
+  sameSince?: number;
   /** Still a working list, to be agreed with the clinical team. */
   draft: boolean;
   landmarks: LandmarkDef[];
@@ -229,10 +254,26 @@ const toLine = (id: string, label: string, view: ScanView, p: string, a: string,
   id, label, view, kind: "pointLine", points: [p, a, b],
 });
 
-// Soft-tissue facial landmarks (Farkas anthropometry). PLACEHOLDER list.
+const ratio = (id: string, label: string, points: [string, string, string, string], percent: boolean): MeasurementDef => ({
+  id, label, view: "head", kind: "ratio", points, percent,
+});
+const angle = (id: string, label: string, a: string, vertex: string, b: string): MeasurementDef => ({
+  id, label, view: "head", kind: "angle", points: [a, vertex, b],
+});
+const grouped = (group: string, defs: MeasurementDef[]): MeasurementDef[] => defs.map((d) => ({ ...d, group }));
+
+// Soft-tissue facial landmarks (Farkas anthropometry) with the points and
+// measurements of the craniosynostosis study (docs/ORTHO_GAPS.md 2.3) added in
+// version 2. Right and left are always the patient's. The study's 12 distances
+// to its midline point "S" are left out: the study does not define the point.
+// Close variants (n–gn and g–me, prn–sn–ls and c–sn–ls …) are all kept, and the
+// labels do not say where a point goes: the user decides both (Jakob, 2026-12-16).
+// Ordered as the points are met: the midline and the front of the face first,
+// then the right side, then the left, so the head is turned once to each side.
 const HEAD_SET: LandmarkSet = {
   id: "head",
-  version: 1,
+  version: 2,
+  sameSince: 1,
   draft: true,
   landmarks: [
     lm("g", "g", "Glabela", "head"),
@@ -242,6 +283,7 @@ const HEAD_SET: LandmarkSet = {
     lm("ex_r", "ex d", "Eksokantion desno", "head"),
     lm("ex_l", "ex l", "Eksokantion levo", "head"),
     lm("prn", "prn", "Pronazale", "head"),
+    lm("c", "c", "Kolumela", "head"),
     lm("sn", "sn", "Subnazale", "head"),
     lm("al_r", "al d", "Alare desno", "head"),
     lm("al_l", "al l", "Alare levo", "head"),
@@ -250,31 +292,75 @@ const HEAD_SET: LandmarkSet = {
     lm("li", "li", "Labrale inferius", "head"),
     lm("ch_r", "ch d", "Heilion desno", "head"),
     lm("ch_l", "ch l", "Heilion levo", "head"),
+    lm("sl", "sl", "Sublabiale", "head"),
     lm("pg", "pg", "Pogonion (mehkotkivni)", "head"),
     lm("gn", "gn", "Gnation (mehkotkivni)", "head"),
+    lm("me", "me", "Menton (mehkotkivni)", "head"),
+    lm("zy_r", "zy d", "Zigion desno", "head"),
     lm("t_r", "t d", "Tragion desno", "head"),
-    lm("t_l", "t l", "Tragion levo", "head"),
+    lm("ar_r", "ar d", "Artikulare desno (mehkotkivni)", "head"),
     lm("go_r", "go d", "Gonion desno (mehkotkivni)", "head"),
+    lm("zy_l", "zy l", "Zigion levo", "head"),
+    lm("t_l", "t l", "Tragion levo", "head"),
+    lm("ar_l", "ar l", "Artikulare levo (mehkotkivni)", "head"),
     lm("go_l", "go l", "Gonion levo (mehkotkivni)", "head"),
   ],
   measurements: [
-    dist("en_en", "Medkantalna širina (en–en)", "head", "en_r", "en_l"),
-    dist("ex_ex", "Biokularna širina (ex–ex)", "head", "ex_r", "ex_l"),
-    dist("al_al", "Širina nosu (al–al)", "head", "al_r", "al_l"),
-    dist("ch_ch", "Širina ust (ch–ch)", "head", "ch_r", "ch_l"),
-    dist("t_t", "Bitragalna širina (t–t)", "head", "t_r", "t_l"),
-    dist("go_go", "Bigonialna širina (go–go)", "head", "go_r", "go_l"),
-    dist("n_gn", "Morfološka višina obraza (n–gn)", "head", "n", "gn"),
-    dist("n_sn", "Višina nosu (n–sn)", "head", "n", "sn"),
-    dist("sn_gn", "Višina spodnje tretjine obraza (sn–gn)", "head", "sn", "gn"),
-    dist("sn_sto", "Višina zgornje ustnice (sn–sto)", "head", "sn", "sto"),
-    dist("sto_gn", "Višina spodnje ustnice in brade (sto–gn)", "head", "sto", "gn"),
-    dist("sn_prn", "Izbočenost nosne konice (sn–prn)", "head", "sn", "prn"),
-    { id: "ang_nasolabial", label: "Nazolabialni kot (prn–sn–ls)", kind: "angle", points: ["prn", "sn", "ls"], view: "head" },
-    { id: "ang_convexity", label: "Kot konveksnosti obraza (g–sn–pg)", kind: "angle", points: ["g", "sn", "pg"], view: "head" },
-    { id: "ang_total_convexity", label: "Kot celotne konveksnosti (n–prn–pg)", kind: "angle", points: ["n", "prn", "pg"], view: "head" },
+    ...grouped("Višine obraza", [
+      dist("n_gn", "Morfološka višina obraza (n–gn)", "head", "n", "gn"),
+      dist("g_me", "Višina obraza (g–me)", "head", "g", "me"),
+      dist("g_sn", "Višina srednje tretjine obraza (g–sn)", "head", "g", "sn"),
+      dist("sn_gn", "Višina spodnje tretjine obraza (sn–gn)", "head", "sn", "gn"),
+      dist("sn_me", "Višina spodnje tretjine obraza (sn–me)", "head", "sn", "me"),
+    ]),
+    ...grouped("Širine obraza in oči", [
+      dist("zy_zy", "Bizigomatična širina (zy–zy)", "head", "zy_r", "zy_l"),
+      dist("t_t", "Bitragalna širina (t–t)", "head", "t_r", "t_l"),
+      dist("go_go", "Bigonialna širina (go–go)", "head", "go_r", "go_l"),
+      dist("ex_ex", "Biokularna širina (ex–ex)", "head", "ex_r", "ex_l"),
+      dist("en_en", "Medkantalna širina (en–en)", "head", "en_r", "en_l"),
+      dist("eye_r", "Širina očesne reže desno (ex–en)", "head", "ex_r", "en_r"),
+      dist("eye_l", "Širina očesne reže levo (ex–en)", "head", "ex_l", "en_l"),
+      {
+        id: "asym_eye", label: "Razlika širine očesnih rež med desno in levo (absolutna)", view: "head",
+        kind: "difference", points: ["ex_r", "en_r", "ex_l", "en_l"],
+      },
+    ]),
+    ...grouped("Nos, ustnici in brada", [
+      dist("al_al", "Širina nosu (al–al)", "head", "al_r", "al_l"),
+      dist("n_sn", "Višina nosu (n–sn)", "head", "n", "sn"),
+      dist("sn_prn", "Izbočenost nosne konice (sn–prn)", "head", "sn", "prn"),
+      dist("ch_ch", "Širina ust (ch–ch)", "head", "ch_r", "ch_l"),
+      dist("sn_ls", "Višina filtruma (sn–ls)", "head", "sn", "ls"),
+      dist("sn_sto", "Višina zgornje ustnice (sn–sto)", "head", "sn", "sto"),
+      dist("ls_sto", "Višina zgornjega vermiliona (ls–sto)", "head", "ls", "sto"),
+      dist("sto_li", "Višina spodnjega vermiliona (sto–li)", "head", "sto", "li"),
+      dist("sto_gn", "Višina spodnje ustnice in brade (sto–gn)", "head", "sto", "gn"),
+    ]),
+    ...grouped("Koti", [
+      angle("ang_nasofrontal", "Nazofrontalni kot (g–n–prn)", "g", "n", "prn"),
+      angle("ang_nasolabial", "Nazolabialni kot (prn–sn–ls)", "prn", "sn", "ls"),
+      angle("ang_nasolabial_c", "Nazolabialni kot ob kolumeli (c–sn–ls)", "c", "sn", "ls"),
+      angle("ang_mentolabial", "Mentolabialni kot (li–sl–pg)", "li", "sl", "pg"),
+      angle("ang_convexity", "Kot konveksnosti obraza (g–sn–pg)", "g", "sn", "pg"),
+      angle("ang_convexity_prn", "Kot konveksnosti z nosom (g–prn–pg)", "g", "prn", "pg"),
+      angle("ang_total_convexity", "Kot celotne konveksnosti (n–prn–pg)", "n", "prn", "pg"),
+      angle("ang_gonial_r", "Gonialni kot desno (ar–go–gn)", "ar_r", "go_r", "gn"),
+      angle("ang_gonial_l", "Gonialni kot levo (ar–go–gn)", "ar_l", "go_l", "gn"),
+    ]),
+    ...grouped("Razmerja", [
+      ratio("idx_canthal", "Kantalni indeks (en–en / ex–ex)", ["en_r", "en_l", "ex_r", "ex_l"], true),
+      ratio("idx_facial", "Obrazni indeks (g–me / zy–zy)", ["g", "me", "zy_r", "zy_l"], true),
+      ratio("ratio_lower_middle", "Spodnja proti srednji tretjini obraza (sn–me / g–sn)", ["sn", "me", "g", "sn"], false),
+    ]),
   ],
 };
+
+/** Landmarks of the head list that come in pairs: [right, left, name for a message]. */
+const HEAD_PAIRS: [string, string, string][] = [
+  ["en_r", "en_l", "en"], ["ex_r", "ex_l", "ex"], ["al_r", "al_l", "al"], ["ch_r", "ch_l", "ch"],
+  ["zy_r", "zy_l", "zy"], ["t_r", "t_l", "t"], ["ar_r", "ar_l", "ar"], ["go_r", "go_l", "go"],
+];
 
 // ── Intraoral: maxillary arch points shared by the infant and primary lists
 // (Veršič et al., Birth to bite; Zgojznik et al., BCLP). Placed on the upper
@@ -586,6 +672,13 @@ export function landmarkSetTag(set: LandmarkSet): string {
   return `${set.id}@${set.version}`;
 }
 
+/** Whether points taken with the list `tag` mean the same in `set`: the same list, at most with points added since. */
+export function sameLandmarks(tag: string, set: LandmarkSet): boolean {
+  const at = tag.lastIndexOf("@");
+  const version = Number(tag.slice(at + 1));
+  return at > 0 && tag.slice(0, at) === set.id && version >= (set.sameSince ?? set.version) && version <= set.version;
+}
+
 // ── Defaults and normalisation ───────────────────────────────────
 
 export function makeEmptyScanRecord(kind: ScanKind, stage: DentitionStage = "permanent", cleft: CleftType = "none"): ScanRecord {
@@ -728,12 +821,12 @@ export function occlusalFrame(right: Vec3, left: Vec3, front: Vec3): Record<Fram
 
 export interface MeasurementValue {
   def: MeasurementDef;
-  /** mm for distances, degrees for angles; null while a landmark is missing. */
+  /** In `unit`; null while a landmark is missing. */
   value: number | null;
-  unit: "mm" | "°";
+  unit: MeasurementUnit;
 }
 
-/** One measurement from its points, in file units (distances) or degrees. */
+/** One measurement from its points: file units for lengths, else degrees, per cent or a plain ratio. */
 function measure(def: MeasurementDef, lm: Record<string, Vec3>): number | null {
   const ids = measurementPoints(def);
   if (ids.some((id) => !lm[id])) return null;
@@ -759,7 +852,30 @@ function measure(def: MeasurementDef, lm: Record<string, Vec3>): number | null {
       const frame = occlusalFrame(f[0], f[1], f[2]);
       return frame ? dot(sub(p[1], p[0]), frame[def.axis]) : null;
     }
+    case "difference":
+      return Math.abs(distance(p[0], p[1]) - distance(p[2], p[3]));
+    case "ratio": {
+      const base = distance(p[2], p[3]);
+      return base === 0 ? null : (distance(p[0], p[1]) / base) * (def.percent ? 100 : 1);
+    }
   }
+}
+
+/**
+ * Pairs of the head list whose right and left points look swapped. Right and
+ * left are the patient's, not the examiner's. The patient's left is found from
+ * three midline points, n, sn and prn (up × anterior, with the nose tip in
+ * front of the line n–sn), so it does not depend on how the scanner oriented
+ * the file. Empty while those three are not all placed.
+ */
+export function swappedSides(lms: Record<string, Vec3>): string[] {
+  const { n, sn, prn } = lms;
+  if (!n || !sn || !prn) return [];
+  const foot = footOnLine(prn, n, sn);
+  if (!foot) return [];
+  const left = unit(cross(sub(n, sn), sub(prn, foot)));
+  if (!left) return [];
+  return HEAD_PAIRS.filter(([r, l]) => lms[r] && lms[l] && dot(sub(lms[l], lms[r]), left) < 0).map((x) => x[2]);
 }
 
 /** Every measurement of the record's landmark list, computed from its landmarks. */
@@ -774,7 +890,8 @@ export function computeMeasurements(kind: ScanKind, record: ScanRecord, defs?: M
 
 /**
  * What to draw for a measurement: the measured line, plus the reference line
- * and the perpendicular where there is one. Null while a point is missing.
+ * and the perpendicular where there is one. Null while a point is missing,
+ * and for values derived from other measurements.
  */
 export function measurementSegments(def: MeasurementDef, lm: Record<string, Vec3>): [Vec3, Vec3][] | null {
   if (measurementPoints(def).some((id) => !lm[id])) return null;
@@ -795,6 +912,10 @@ export function measurementSegments(def: MeasurementDef, lm: Record<string, Vec3
       if (foot) segs.push([p[0], foot]);
       return segs;
     }
+    // Made of distances that are drawn as measurements of their own
+    case "difference":
+    case "ratio":
+      return null;
   }
 }
 

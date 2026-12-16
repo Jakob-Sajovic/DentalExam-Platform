@@ -88,6 +88,8 @@ Checked again 2026-12-15 (study code and methods text only), for plan step P15:
 - **S is not defined anywhere**; the methods text itself says its definition and the side convention
   (patient's or observer's right) still have to be verified.
 - The mentolabial angle is li–**sup**–pog in the study's own labels. The gonial angle ar–go–gn is one value; the side is not stated.
+- **Built in P15 (2026-12-15)** without S: Jakob decided to leave it out while it is unclear, and that right / left is always the
+  patient's. Left out with it: the 12 distances to S and the six |R − L| values made from them.
 - The study's facial index is gl–me / zy–zy × 100, and lower / middle face ratio is sn–me / gl–sn (no × 100).
 - Repeatability: the |R − L| asymmetries were poor (ICC 0.22–0.70, error 0.5–1.0 mm), so a difference of about 1 mm is
   within landmark error. Bizygomatic width had the largest error (4.8 mm).
