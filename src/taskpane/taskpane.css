@@ -23,13 +23,48 @@ html, body {
 }
 
 /* ===== Tab Bar ===== */
-.tab-bar {
+.tab-strip {
   display: flex;
   flex-shrink: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
   background: #fff;
   border-bottom: 1px solid #edebe9;
+}
+
+/* Arrows for a mouse; a finger swipes the bar */
+.tab-scroll-btn {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tab-scroll-btn:not([hidden]) {
+    display: block;
+    flex: 0 0 28px;
+    padding: 0;
+    border: none;
+    background: #f3f2f1;
+    color: #323130;
+    font-family: inherit;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .tab-scroll-btn:hover:not(:disabled) {
+    background: #e1dfdd;
+  }
+
+  .tab-scroll-btn:disabled {
+    color: #c8c6c4;
+    cursor: default;
+  }
+}
+
+.tab-bar {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none; /* Firefox */
 }
@@ -1292,6 +1327,12 @@ tr.furc-disabled {
 }
 
 /* ===== Responsive: wider panes ===== */
+@media (min-width: 500px) and (hover: hover) and (pointer: fine) {
+  .tab-scroll-btn:not([hidden]) {
+    flex-basis: 44px;
+  }
+}
+
 @media (min-width: 500px) {
   .tab-btn {
     flex-direction: row;
