@@ -543,6 +543,41 @@ odpiranju); dodana je <em>retruzija</em>.</li>
 <p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
 <em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
 
+<h3>Profili: prikažite le, kar potrebujete (od 16. 12. 2026)</h3>
+<p>Na zavihku <em>Začetek</em> v vrstici <em>Profil</em> izberete, kateri zavihki in deli so prikazani. Pripravljeni so profili
+<em>COMFORTage raziskava</em> (vse), <em>Splošni pregled</em>, <em>Parodontologija</em>, <em>Zobne bolezni in endodontija</em>,
+<em>Protetika</em>, <em>Ortodontija</em>, <em>Shize in kraniosinostoze</em> in <em>Onkologija (glava in vrat)</em>.</p>
+<ul>
+<li><strong>Svoj profil:</strong> <em>Uredi profile</em> &rarr; <em>Nov profil</em> ali <em>Podvoji</em> pri pripravljenem. Odkljukajte
+zavihke; z dotikom imena se zavihek razpre na dele. S puščicama spremenite vrstni red. Program opozori, česa s tem profilom ne bo
+izpolnil sam.</li>
+<li><strong>Podatki o izvajalcu</strong> (ime, priimek, naziv, ustanova) so neobvezni. Če jih vpišete, jih vsak nov pregled že vsebuje.</li>
+<li><strong>Nov pregled</strong> se po želji začne s poenostavljenim vnosom kariesa ali z oznako onkološkega bolnika.</li>
+<li><strong>Izvozi / Uvozi:</strong> profil lahko kot datoteko <code>.json</code> pošljete sodelavcem. Podatki o izvajalcu gredo zraven
+le, če to potrdite.</li>
+</ul>
+<p>Profil skrije vnos, podatkov pa ne izbriše. Poročilo natisne le prikazane dele, v vrstnem redu profila. Če so podatki tudi v skritih
+delih, jih zavihek <em>Shrani</em> našteje in ponudi, da jih natisnete. V Excelu se vedno zapiše vse; stolpca <code>profile</code> in
+<code>profile_hidden</code> povesta, s katerim profilom je bil pregled narejen in česa izvajalec ni ocenjeval. Profili so shranjeni v
+napravi.</p>
+
+<h3>Združevanje pregledov iste osebe (od 16. 12. 2026)</h3>
+<p>Kadar več specialistov opravi vsak svoj delni pregled, jih združite v enega popolnejšega: <em>Začetek</em> &rarr;
+<em>Združi preglede iste osebe</em>.</p>
+<ol>
+<li>Označite dva ali več pregledov v napravi ali jih dodajte iz datotek <code>.xlsx</code> in <code>.dentx</code> (tudi z geslom in tudi iz
+datoteke <em>Izvozi vse</em>).</li>
+<li>Program preveri, ali gre za isto osebo (koda ali ime in priimek, datum rojstva, spol). Če tega ne more potrditi, morate to potrditi sami.</li>
+<li>Kar je le v enem pregledu, prevzame; odgovori na različna vprašanja se dopolnijo, seznami in označena polja se seštejejo, prosta
+besedila se zapišejo drugo za drugim. Karte in meritve (plak, krvavitev, globine, vprašalniki, skeni) se nikoli ne mešajo: v celoti so iz
+enega pregleda.</li>
+<li>Kjer se pregledi razlikujejo, izberete, kateri velja. Vsebini sta izpisani druga pod drugo, razlike so obarvane.</li>
+<li><em>Ustvari združeni pregled</em>: nastane nov pregled, izvirni ostanejo nespremenjeni.</li>
+</ol>
+<p>Združeni pregled ima datum zadnjega pregleda; če so vrste pregledov različne, je <em>celostni</em>. Poročilo našteje vse izvajalce, v
+Excelu je izvor v stolpcih <code>joined_text</code>, <code>joined_count</code> in <code>joined_from</code>. Če je med pregledi več kot 60
+dni, program opozori, da gre morda za dva zaporedna pregleda. Združevanje je na voljo v samostojni aplikaciji.</p>
+
 <h3>Prirojene nepravilnosti obraza in lobanje (od 16. 12. 2026)</h3>
 <p>Na zavihku <em>Anamneza</em>, pod seznamoma bolezni, je razdelek s štirimi vprašanji (da / ne). Podrobnosti se odprejo ob
 odgovoru <em>Da</em>:</p>
