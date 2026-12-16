@@ -2,9 +2,10 @@ import { TabController } from "./tab-manager";
 import { SessionState } from "../model/session";
 import {
   CHASQ_CONDITION_LABELS, CHASQ_RESPONDENTS, CHASQ_RESPONDENT_LABELS, CHASQ_SCALE, CHASQ_SOURCE, CHASQ_TITLE, ChasqRespondent,
-  chasqAnswered, chasqForm, chasqItem15Note, chasqScoreLines, chasqScores, chasqSummary, hasChasqEntry, makeDefaultChasq, normalizeChasq,
-  suggestChasqCondition,
+  chasqAnswered, chasqConditionFromAnamnesis, chasqForm, chasqItem15Note, chasqScoreLines, chasqScores, chasqSummary, effectiveChasq,
+  hasChasqEntry, makeDefaultChasq, normalizeChasq, suggestChasqCondition,
 } from "../model/chasq";
+import { congenitalOf } from "../model/congenital";
 import { parentTitle } from "../model/parents";
 import { boundHtml, paintBoundForm, wireBoundForm } from "./bound-form";
 import { ParentHeader, isParentKey } from "./parent-header";
@@ -12,12 +13,14 @@ import { armedReset, markPressed, scaleItemHtml } from "./scale-items";
 
 const PREFIX = "chasq";
 const RESET_LABEL = "Ponastavi CHASQ";
+const BOTH_NOTE = "Na Anamnezi sta zabeleženi shiza in kraniosinostoza. Izberite, na katero se nanaša vprašalnik.";
 const { chipRow } = boundHtml(PREFIX);
 
 /**
- * CHASQ-SI (plan P13), a folded part of the Vprašalniki tab. The examiner
- * chooses the condition and which form is on screen (the adolescent's or one
- * of two parents'); that decides which of the team's templates is shown and
+ * CHASQ-SI (plan P13), a folded part of the Vprašalniki tab. The condition
+ * comes from Anamneza (the examiner chooses it here only while Anamneza leaves
+ * it open); the examiner chooses which form is on screen (the adolescent's or
+ * one of two parents'). The two decide which of the team's templates is shown and
  * whether item 15 is asked. The adolescent or the parent then taps one answer
  * per item. All three forms can be filled in at one examination: each has its
  * own answers in ChasqData, bound by attribute (bound-form.ts, prefix
@@ -44,8 +47,9 @@ export class ChasqTabController implements TabController {
       <div class="tab-content-inner">
         <details class="chart-section ix-section q-section" data-comp="chasq" id="chasq-section">
           <summary class="ix-summary"><span class="chart-title">${CHASQ_TITLE}</span><span class="chart-score" id="chasq-score"></span></summary>
-          <p class="form-hint">Izvajalec najprej izbere stanje in obrazec. Na vprašanja nato odgovarja mladostnik ali starš; vsak ima svoj obrazec in izpolnijo jih lahko vsi.</p>
-          ${chipRow("pick", "condition", "Shiza ali kraniosinostoza", CHASQ_CONDITION_LABELS, "pr-grid3")}
+          <p class="form-hint">Stanje se prebere z zavihka Anamneza; izvajalec izbere obrazec. Na vprašanja nato odgovarja mladostnik ali starš; vsak ima svoj obrazec in izpolnijo jih lahko vsi.</p>
+          <div id="chasq-condition">${chipRow("pick", "condition", "Shiza ali kraniosinostoza", CHASQ_CONDITION_LABELS, "pr-grid3")}</div>
+          <p class="s3-list-value" id="chasq-given"></p>
           <div class="dh-chip-row"><span class="form-label">Obrazec na zaslonu</span>
             <div class="anam-chips pr-grid3">${CHASQ_RESPONDENTS.map((r) => `<button type="button" class="fdi-option-btn" data-chasq-form="${r}" aria-pressed="false"></button>`).join("")}</div></div>
           <p class="form-hint" id="chasq-note"></p>
@@ -72,6 +76,8 @@ export class ChasqTabController implements TabController {
       record: () => this.session.getChasq(),
       changed: () => {
         const d = this.session.getChasq();
+        // The form answered is the one Anamneza asks for, so its condition is stored with the answers
+        d.condition = chasqConditionFromAnamnesis(this.session.getSession()) ?? d.condition;
         Object.assign(d, normalizeChasq(d));
         this.session.touch();
         this.refresh();
@@ -91,14 +97,15 @@ export class ChasqTabController implements TabController {
 
   onActivate(): void {
     if (!this.panel || !this.session.hasSession()) return;
-    const d = this.session.getChasq();
+    const d = effectiveChasq(this.session.getSession());
+    const given = chasqConditionFromAnamnesis(this.session.getSession());
     // Another examination: show the first form that has answers, else the adolescent's
     if (this.forSession !== this.session.getSession()) {
       this.forSession = this.session.getSession();
       this.shown = chasqAnswered(d)[0] ?? "adolescent";
     }
     // Open once it holds anything (never closes a part the examiner opened)
-    if (hasChasqEntry(d)) (this.panel.querySelector("#chasq-section") as HTMLDetailsElement).open = true;
+    if (given === "none" ? chasqAnswered(d).length : hasChasqEntry(d)) (this.panel.querySelector("#chasq-section") as HTMLDetailsElement).open = true;
     this.refresh();
   }
 
@@ -118,7 +125,9 @@ export class ChasqTabController implements TabController {
   private refresh(): void {
     const panel = this.panel;
     if (!panel || !this.session.hasSession()) return;
-    const d = this.session.getChasq();
+    const s = this.session.getSession();
+    const d = effectiveChasq(s);
+    const given = chasqConditionFromAnamnesis(s);
     const shown = this.shown;
     const form = shown ? chasqForm(shown, d.condition) : null;
 
@@ -140,7 +149,13 @@ export class ChasqTabController implements TabController {
 
     paintBoundForm(panel, PREFIX, d, {});
     markPressed(panel, PREFIX);
-    const suggested = d.condition === null ? suggestChasqCondition(this.session.getSession()) : null;
+    // Answered on Anamneza: shown, not asked
+    (panel.querySelector("#chasq-condition") as HTMLElement).style.display = given ? "none" : "";
+    const givenEl = panel.querySelector("#chasq-given") as HTMLElement;
+    givenEl.style.display = given ? "" : "none";
+    givenEl.innerHTML = given ? `Stanje: <strong>${given === "none" ? "brez shize ali kraniosinostoze" : CHASQ_CONDITION_LABELS[given].toLowerCase()}</strong> <span class="form-hint">(zavihek Anamneza)</span>` : "";
+    const both = !!congenitalOf(s).cleft && !!congenitalOf(s).craniosynostosis;
+    const suggested = d.condition === null ? suggestChasqCondition(s) : null;
     panel.querySelectorAll<HTMLButtonElement>(`[data-${PREFIX}-pick="condition"]`).forEach((b) => b.classList.toggle("suggested", suggested === b.dataset.val));
     panel.querySelectorAll<HTMLButtonElement>("[data-chasq-form]").forEach((b) => {
       const r = b.dataset.chasqForm as ChasqRespondent;
@@ -152,11 +167,13 @@ export class ChasqTabController implements TabController {
 
     (panel.querySelector("#chasq-note") as HTMLElement).textContent =
       d.condition === null
-        ? "Izberite stanje; vprašanja se prikažejo po izbiri." +
-          (suggested ? " Črtkano je stanje, ki je zabeleženo drugje v pregledu (Anamneza, 3D ali Huddart–Bodenham)." : "")
+        ? both
+          ? BOTH_NOTE
+          : "Izberite stanje ali ga vpišite na zavihku Anamneza; vprašanja se prikažejo po izbiri." +
+            (suggested ? " Črtkano je stanje, ki je zabeleženo drugje v pregledu (3D ali Huddart–Bodenham)." : "")
         : shown === null
           ? "Izberite obrazec (mladostnik ali starš); vprašanja se prikažejo po izbiri."
-          : chasqItem15Note(shown, d.condition);
+          : [both ? BOTH_NOTE : "", chasqItem15Note(shown, d.condition)].filter(Boolean).join(" ");
 
     (panel.querySelector("#chasq-result") as HTMLElement).innerHTML = chasqAnswered(d)
       .map((r) => `<div class="q-result-who">${this.title(r)}</div>` + chasqScoreLines(d, r).map((l) => `<div><strong>${l.label}:</strong> ${l.text}</div>`).join(""))

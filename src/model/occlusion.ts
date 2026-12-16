@@ -35,6 +35,7 @@ import { sessionDentition, sessionTeeth } from "./dentition";
 import type { Dentition } from "./dentition";
 import { isToothMissing } from "./tooth-status";
 import type { AngleClass } from "./findings";
+import { alveolarCleft, cleftHasSide, congenitalOf } from "./congenital";
 import type { CleftType } from "./scans3d";
 import { effectiveAge, normalizeDemographics } from "./demographics";
 
@@ -209,7 +210,7 @@ export interface OcclusionData {
   /** Vertical open bite in mm by position (both jaws) */
   openBite: PosMap<number>;
   hbVersion: HbVersion | null;
-  /** Empty = taken from the 3D record's cleft, if any */
+  /** Used while Anamneza does not give the side (hbCleft) */
   hbCleftSide: CleftSide | null;
   hbScores: PosMap<HbScore>;
   panoramicNotes: string;
@@ -467,11 +468,13 @@ export interface HbSubscore {
   max: number;
 }
 
+/** Where the cleft side comes from; null = nowhere. */
+export type CleftSource = "anamnesis" | "entered" | "scan" | null;
+
 export interface HbResult {
   version: HbVersion;
   cleft: CleftSide | null;
-  /** The cleft side came from the 3D record */
-  cleftFrom3D: boolean;
+  cleftSource: CleftSource;
   total: HbSubscore;
   anterior: HbSubscore;
   posterior: HbSubscore;
@@ -488,12 +491,26 @@ export function cleftFrom3D(s: ExaminationSession): CleftSide | null {
   return c === "unilateral-right" ? "right" : c === "unilateral-left" ? "left" : c === "bilateral" ? "bilateral" : null;
 }
 
+/**
+ * The cleft side for the subscores: from Anamneza, else chosen on Okluzija,
+ * else from the 3D record. A cleft that Anamneza gives without a side (of the
+ * palate only) has no cleft side and the other two are not asked.
+ */
+export function hbCleft(s: ExaminationSession, d: OcclusionData): { side: CleftSide | null; source: CleftSource } {
+  const c = congenitalOf(s);
+  if (c.cleft === false) return { side: "none", source: "anamnesis" };
+  if (c.cleft && c.cleftSide) return { side: c.cleftSide, source: "anamnesis" };
+  if (c.cleft && alveolarCleft(c) === false && !cleftHasSide(c)) return { side: null, source: "anamnesis" };
+  if (d.hbCleftSide !== null) return { side: d.hbCleftSide, source: "entered" };
+  const scan = cleftFrom3D(s);
+  return { side: scan, source: scan ? "scan" : null };
+}
+
 /** Totals and subscores of the HB scores; null when nothing is scored and no version or cleft was set. */
 export function hbResult(s: ExaminationSession, d: OcclusionData): HbResult | null {
   const version: HbVersion = d.hbVersion ?? "modified";
   const units = hbUnits(sessionDentition(s), version);
-  const from3D = d.hbCleftSide === null ? cleftFrom3D(s) : null;
-  const cleft = d.hbCleftSide ?? from3D;
+  const { side: cleft, source } = hbCleft(s, d);
   const sub = (ps: number[]): HbSubscore => {
     const scores = ps.map((p) => d.hbScores[String(p)]).filter((v): v is HbScore => v !== undefined);
     const min = -3 * ps.length;
@@ -505,7 +522,7 @@ export function hbResult(s: ExaminationSession, d: OcclusionData): HbResult | nu
   const sidePost = (q: number) => posterior.filter((p) => Math.floor(p / 10) === q);
   const unilateral = cleft === "right" || cleft === "left";
   return {
-    version, cleft, cleftFrom3D: from3D !== null,
+    version, cleft, cleftSource: source,
     total: sub(units),
     anterior: sub(units.filter((p) => !isPosteriorPos(p))),
     posterior: sub(posterior),

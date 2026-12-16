@@ -17,6 +17,7 @@
  *   last two years, head and neck radiotherapy), handedness, the expected due
  *   date, and the questionnaire's longer disease list (the heart conditions
  *   that decide antibiotic cover first).
+ * - Congenital anomalies of the face and skull: congenital.ts, kept in this record.
  * - Medication: yes/no, an entered count with Marhl's 0 / 1 / 2+ derived
  *   (Q-A1), class boxes (their sum derived), a list of medicines picked from
  *   the CBZ register or typed, each with its dose (P3), free-text names and
@@ -33,6 +34,7 @@
  */
 
 import type { ExaminationSession, FdiQuestionnaireData } from "./types";
+import { CONGENITAL_COMPUTED_COLUMNS, CONGENITAL_INPUT_COLUMNS, CongenitalData, congenitalCells, congenitalFromRow, makeDefaultCongenital, normalizeCongenital } from "./congenital";
 import { MedicationEntry, filledMedications, medicationLine, normalizeMedicationList } from "./drugs";
 
 // ── Education: KLASIUS-SRV ────────────────────────────────────────
@@ -198,16 +200,15 @@ export const MEDICATION_WARNINGS: Partial<Record<MedicationClass, string>> = {
  * The questionnaire's diseases the short list above does not have. Left out
  * on purpose: diabetes and high blood pressure (asked above), "artritis"
  * (covered by rheumatic diseases) and "alergične težave" (the allergy block).
- * Added to it, and not from the questionnaire: craniosynostosis (2026-12-14),
- * the diagnosis the CHASQ questionnaire and the craniosynostosis study need.
+ * Craniosynostosis was an item here from 2026-12-14 to 2026-12-16; it is now
+ * with the clefts and syndromes in congenital.ts.
  */
 export type ExtraCondition =
   | "valveDefect" | "artificialValve" | "pulmonaryShunt" | "endocarditis" | "congenitalHeart" | "pacemaker"
   | "chronicCough" | "bronchiectasis" | "asthma" | "sinusitis"
   | "viralHepatitis" | "tuberculosis" | "jaundice" | "std" | "oralCandidiasis"
   | "leukaemia" | "anaemia" | "enlargedLymphNodes" | "malignancy"
-  | "thyroid" | "epilepsy" | "psychiatric" | "giUlcer" | "glaucoma"
-  | "craniosynostosis";
+  | "thyroid" | "epilepsy" | "psychiatric" | "giUlcer" | "glaucoma";
 
 export const EXTRA_CONDITION_LABELS: Record<ExtraCondition, string> = {
   valveDefect: "Okvara srčnih zaklopk",
@@ -234,7 +235,6 @@ export const EXTRA_CONDITION_LABELS: Record<ExtraCondition, string> = {
   psychiatric: "Psihiatrično zdravljenje",
   giUlcer: "Gastrointestinalna razjeda (ulkus)",
   glaucoma: "Glavkom",
-  craniosynostosis: "Kraniosinostoza",
 };
 
 /** The list in the questionnaire's order, by group, as the tab shows it. */
@@ -244,7 +244,6 @@ export const EXTRA_CONDITION_GROUPS: { label: string; items: ExtraCondition[] }[
   { label: "Okužbe in jetra", items: ["viralHepatitis", "tuberculosis", "jaundice", "std", "oralCandidiasis"] },
   { label: "Kri in novotvorbe", items: ["leukaemia", "anaemia", "enlargedLymphNodes", "malignancy"] },
   { label: "Drugo", items: ["thyroid", "epilepsy", "psychiatric", "giUlcer", "glaucoma"] },
-  { label: "Prirojena stanja", items: ["craniosynostosis"] },
 ];
 export const EXTRA_CONDITIONS = EXTRA_CONDITION_GROUPS.flatMap((g) => g.items);
 
@@ -352,6 +351,8 @@ export interface AnamnesisData {
   otherDiseases: string;
   /** The health questionnaire's longer disease list (P3) */
   extraConditions: Record<ExtraCondition, boolean | null>;
+  /** Clefts, craniosynostosis, syndromes (congenital.ts) */
+  congenital: CongenitalData;
   allergies: boolean | null;
   allergens: Record<Allergen, boolean>;
   /** To what, and the reaction */
@@ -401,7 +402,7 @@ export const ANAMNESIS_SOURCE: Record<AnamnesisField, "patient" | "clinician"> =
   hba1cPct: "clinician", hba1cDate: "clinician",
   glucoseEverMeasured: "patient",
   conditions: "patient", pregnant: "patient", dueDate: "patient", otherDiseases: "patient",
-  extraConditions: "patient", allergies: "patient", allergens: "patient", allergyText: "patient",
+  extraConditions: "patient", congenital: "clinician", allergies: "patient", allergens: "patient", allergyText: "patient",
   safety: "patient", safetyText: "patient", handedness: "patient",
   medications: "patient", medicationCount: "patient", medicationClasses: "patient", medicationList: "patient", medicationNames: "patient",
   medicationNotes: "clinician",
@@ -420,6 +421,7 @@ export function makeDefaultAnamnesis(): AnamnesisData {
     conditions: Object.fromEntries(SYSTEMIC_CONDITIONS.map((c) => [c, null])) as Record<SystemicCondition, boolean | null>,
     pregnant: null, dueDate: "", otherDiseases: "",
     extraConditions: Object.fromEntries(EXTRA_CONDITIONS.map((c) => [c, null])) as Record<ExtraCondition, boolean | null>,
+    congenital: makeDefaultCongenital(),
     allergies: null,
     allergens: Object.fromEntries(ALLERGENS.map((c) => [c, false])) as Record<Allergen, boolean>,
     allergyText: "",
@@ -466,6 +468,9 @@ export function normalizeAnamnesis(a: Partial<AnamnesisData> | null | undefined)
   if (typeof a.dueDate === "string") out.dueDate = a.dueDate;
   if (typeof a.otherDiseases === "string") out.otherDiseases = a.otherDiseases;
   for (const c of EXTRA_CONDITIONS) out.extraConditions[c] = bool(a.extraConditions?.[c]);
+  out.congenital = normalizeCongenital(a.congenital, (a.extraConditions as Record<string, unknown> | undefined)?.craniosynostosis);
+  // One fact in two places: a heart anomaly there is the list's congenital heart defect, with its antibiotic note
+  if (out.congenital.anomalies.heart) out.extraConditions.congenitalHeart = true;
   out.allergies = bool(a.allergies);
   for (const c of ALLERGENS) out.allergens[c] = a.allergens?.[c] === true;
   if (typeof a.allergyText === "string") out.allergyText = a.allergyText;
@@ -574,7 +579,8 @@ export function fdiDiabetesFromAnamnesis(a: AnamnesisData): FdiQuestionnaireData
  * pregnancy not) or other diseases written in; 0 when every one on the short
  * list is answered no; null otherwise. A "yes" on the longer list (P3) also
  * gives 1; its unanswered items do not hold back the 0, so sessions taken
- * with the short list alone keep their value.
+ * with the short list alone keep their value. Congenital anomalies do not
+ * count: a disease that comes with one is ticked on the lists.
  */
 export function anySystemicDisease(a: AnamnesisData): boolean | null {
   const answers = [a.diabetes, ...SYSTEMIC_CONDITIONS.map((c) => a.conditions[c])];
@@ -649,7 +655,7 @@ export const ANAMNESIS_INPUT_COLUMNS = [
   "anam_diabetes", "anam_diabetes_type", "anam_diabetes_controlled", "anam_hba1c_pct", "anam_hba1c_date",
   "anam_glucose_measured",
   ...SYSTEMIC_CONDITIONS.map((c) => `anam_${c}`), "anam_pregnant", "anam_due_date", "anam_other_diseases",
-  ...EXTRA_CONDITIONS.map((c) => `anam_${c}`),
+  ...EXTRA_CONDITIONS.map((c) => `anam_${c}`), ...CONGENITAL_INPUT_COLUMNS,
   "anam_allergies", ...ALLERGENS.map((c) => `anam_allergy_${c}`), "anam_allergy_text",
   ...SAFETY_ITEMS.flatMap((c) => (SAFETY_PROMPTS[c] ? [`anam_${c}`, `anam_${c}_text`] : [`anam_${c}`])),
   "anam_handedness",
@@ -668,6 +674,7 @@ export const ANAMNESIS_COMPUTED_COLUMNS = [
   "anam_meds_list_text", "anam_meds_atc", "anam_meds_listed_count",
   "anam_mouthwash_marhl", "anam_interdental_brush_marhl", "anam_floss_marhl", "anam_interdental_any_marhl",
   "anam_dentist_band", "anam_gp_band",
+  ...CONGENITAL_COMPUTED_COLUMNS,
 ];
 
 export const ANAMNESIS_COLUMNS = [...ANAMNESIS_INPUT_COLUMNS, ...ANAMNESIS_COMPUTED_COLUMNS];
@@ -717,6 +724,7 @@ export function anamnesisRow(s: ExaminationSession): (number | string | null)[] 
     anam_floss_marhl: marhlFrequency(a.floss), anam_interdental_any_marhl: marhlFrequency(interdentalAny(a)),
     anam_dentist_band: visitBand(a.dentistVisitsPerYear, a.dentistOnlyWhenNeeded) || "",
     anam_gp_band: visitBand(a.gpVisitsPerYear) || "",
+    ...congenitalCells(a.congenital),
   };
   for (const c of SYSTEMIC_CONDITIONS) v[`anam_${c}`] = flag(a.conditions[c]);
   for (const c of EXTRA_CONDITIONS) v[`anam_${c}`] = flag(a.extraConditions[c]);
@@ -771,6 +779,7 @@ export function anamnesisFromRow(str: (name: string) => string, num: (name: stri
     dueDate: str("anam_due_date"),
     otherDiseases: str("anam_other_diseases"),
     extraConditions: Object.fromEntries(EXTRA_CONDITIONS.map((c) => [c, flagOf(`anam_${c}`)])) as Record<ExtraCondition, boolean | null>,
+    congenital: congenitalFromRow(str, num),
     allergies: flagOf("anam_allergies"),
     allergens: Object.fromEntries(ALLERGENS.map((c) => [c, num(`anam_allergy_${c}`) === 1])) as Record<Allergen, boolean>,
     allergyText: str("anam_allergy_text"),

@@ -9,6 +9,7 @@ import {
   CEPH_ANALYSES, CEPH_ANALYSIS_LABELS, CEPH_ANALYSIS_TITLES, CEPH_LANDMARKS, CephAnalysis, CephData, Pt, activeLandmarks, activeLines, anbClass,
   cephStamp, cephValues, cephWarnings, cleanPt, growthPattern, makeDefaultCeph, measuresIn, mmPerPixel, perpLine, placedCount, toggleAnalysis,
 } from "../model/ceph";
+import { congenitalOf } from "../model/congenital";
 import { cleanDate } from "../model/oncology";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -412,7 +413,13 @@ export class CephTabController implements TabController {
     q("#ceph-active").innerHTML = this.mode === "cal"
       ? `<strong>Kalibracija:</strong> ${!a || (a && b) ? "tapnite prvo točko na ravnilu" : "tapnite drugo točko na ravnilu"}`
       : act ? `<strong>Tapnite: ${esc(act.label)}</strong> — ${esc(act.hint)}${c.points[act.id] ? " (ponovni tap jo premakne)" : ""}` : "";
-    this.panel.querySelectorAll<HTMLElement>("[data-canalysis]").forEach((b) => b.classList.toggle("selected", c.analyses.includes(b.dataset.canalysis as CephAnalysis)));
+    this.panel.querySelectorAll<HTMLElement>("[data-canalysis]").forEach((b) => {
+      const on = c.analyses.includes(b.dataset.canalysis as CephAnalysis);
+      b.classList.toggle("selected", on);
+      // The set for the diagnosis on Anamneza, when it was not switched on by itself (film already measured) or was switched off
+      const dx = congenitalOf(this.session.getSession());
+      b.classList.toggle("suggested", !on && b.dataset.canalysis === "cleft" && (dx.cleft === true || dx.craniosynostosis === true));
+    });
     const shown = new Set(activeLandmarks(c).map((l) => l.id));
     q("#ceph-total").textContent = String(shown.size);
     this.panel.querySelectorAll<HTMLElement>("[data-clm]").forEach((b) => {

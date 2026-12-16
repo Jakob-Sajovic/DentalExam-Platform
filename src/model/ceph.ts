@@ -287,6 +287,16 @@ export function toggleAnalysis(c: CephData, a: CephAnalysis): void {
   c.analyses = cleanAnalyses(on ? c.analyses.filter((x) => x !== a) : [...c.analyses, a]);
 }
 
+/**
+ * The cleft / craniosynostosis set follows the diagnosis on Anamneza: switched
+ * on when one is answered yes, off when neither is any more. A film that
+ * already has landmarks is left as it is; the tab then only suggests the set.
+ */
+export function followDiagnosis(c: CephData, had: boolean, has: boolean): void {
+  if (had === has || Object.keys(c.points).length) return;
+  if (c.analyses.includes("cleft") !== has) toggleAnalysis(c, "cleft");
+}
+
 const LANDMARK_IDS = new Set(CEPH_LANDMARKS.map((l) => l.id));
 
 export function normalizeCeph(d: unknown): CephData {

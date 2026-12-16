@@ -24,6 +24,7 @@ import { PB_SURFACE_TOOLTIPS } from "../model/constants";
 import {
   MUCOSITIS_LABELS, ONC_FIELD, ONC_PHASE_LABELS, OncPhase, dosePerFraction, monthsSinceRtEnd, normalizeOncology, oncMulti, oncologyWarnings, suggestPhase, tnmText,
 } from "../model/oncology";
+import { congenitalRows } from "../model/congenital";
 import { mronjRiskFromAnamnesis, oncCareWarnings, radiationCariesHint } from "../model/oncology-care";
 import { PHOTO_3D_PLANE_NOTE, PHOTO_SLOTS, hasPhotoData, normalizePhotos, photoScale, photoTitle, photoValue, ref3dInfo, syncPhotos3D } from "../model/photos";
 import { CEPH_ANALYSIS_LABELS, activeLandmarks, anbClass, cephValues, cephWarnings, growthPattern, hasCephData, measuresIn, mmPerPixel, normalizeCeph, placedCount } from "../model/ceph";
@@ -98,7 +99,7 @@ import { DMFT_D_THRESHOLD, KEP_ACTIVITY_LABELS, KepTotals, kepActivityTeeth, kep
 import { RISK_HIGH_LESIONS, SUGAR_FREQUENT_ABOVE, hasCariesRisk, normalizeCariesRisk, riskLevelText, riskMissingText, suggestCariesRisk } from "../model/caries-risk";
 import {
   CHASQ_GROUP1, CHASQ_GROUP2, CHASQ_GROUP1_LABEL, CHASQ_GROUP2_LABEL, CHASQ_RESPONDENT_LABELS, CHASQ_TITLE,
-  chasqAnswered, chasqConditionText, chasqForm, chasqItem15Note, chasqScoreLines, normalizeChasq,
+  chasqAnswered, chasqConditionText, chasqForm, chasqItem15Note, chasqScoreLines, effectiveChasq,
 } from "../model/chasq";
 import {
   RS14_CREDIT, RS14_HIGH_ANCHOR, RS14_ITEM_COUNT, RS14_LOW_ANCHOR, RS14_RESPONDENT_LABELS, RS14_TITLE, RS14_TOTAL_MAX, RS14_TOTAL_MIN,
@@ -117,7 +118,9 @@ import {
   SCAN_VIEWS,
   SNAPSHOT_PLAN,
   DENTITION_STAGE_LABELS,
-  CLEFT_LABELS,
+  AFFECTED_EYE_LABEL,
+  affectedEyeDifference,
+  scanCleftText,
   ScanKind,
   activeSet,
   computeMeasurements,
@@ -224,6 +227,7 @@ export function buildAnamnesisSection(s: ExaminationSession, show: ShowComp = SH
     const heart = ENDOCARDITIS_GROUP.filter((c) => a.extraConditions[c] === true);
     if (heart.length) rows.push(["Pozor", `${heart.map((c) => EXTRA_CONDITION_LABELS[c]).join(", ")}: ${ENDOCARDITIS_NOTE}`]);
   }
+  if (show("congenital")) rows.push(...congenitalRows(a.congenital));
   if (show("allergies") && a.allergies !== null) {
     const what = [...allergenList(a), a.allergyText.trim()].filter(Boolean).join(", ");
     rows.push(["Alergije", a.allergies ? `Da${what ? ` — ${what}` : ""}` : "Ne"]);
@@ -638,7 +642,7 @@ function respondentHeading(s: ExaminationSession, r: string, label: string): str
 
 /** CHASQ-SI (P13): per respondent the two group scores and the total as in the scoring workbook, and the answers. Printed once an item is answered. */
 export function buildChasqSection(s: ExaminationSession, _show: ShowComp = SHOW_ALL): string {
-  const d = normalizeChasq(s.chasq);
+  const d = effectiveChasq(s);
   const who = chasqAnswered(d);
   if (!who.length) return "";
   const blocks = who.map((r) => {
@@ -845,7 +849,7 @@ export function buildOcclusionSection(s: ExaminationSession, show: ShowComp = SH
       const side = r.cleft === "right" || r.cleft === "left" ? OC_SIDE_LABELS[r.cleft] : "";
       add(`Huddart–Bodenham, ${lower(HB_VERSION_LABELS[r.version])}`, [part("skupaj", r.total), part("spredaj", r.anterior), part("zadaj", r.posterior),
         part(`zadaj na strani razcepa (${side})`, r.posteriorCleft), part("zadaj na drugi strani", r.posteriorNonCleft)].filter(Boolean).join("; "));
-      if (r.cleft) add("Stran razcepa", lower(CLEFT_SIDE_LABELS[r.cleft]) + (r.cleftFrom3D ? " (iz zavihka 3D)" : ""));
+      if (r.cleft) add("Stran razcepa", lower(CLEFT_SIDE_LABELS[r.cleft]) + (r.cleftSource === "scan" ? " (iz zavihka 3D)" : r.cleftSource === "anamnesis" ? " (iz anamneze)" : ""));
       const units = hbUnits(sessionDentition(s), r.version).filter((p) => d.hbScores[String(p)] !== undefined);
       add("HB po zobeh", units.map((p) => `${positionLabel(s, p)} ${hbv(d.hbScores[String(p)])}`).join(", "));
     }
@@ -1080,7 +1084,7 @@ export function buildSilnessLoeSection(s: ExaminationSession): string {
   const unscored = p.total * 4 - p.surfaces;
   return `
   <section class="section">
-    <h2>Plakovni indeks (Silness–Löe)</h2>
+    <h2>Indeks plaka (Silness–Löe)</h2>
     <p class="score"><strong>PI ${piText(p)}</strong>${unscored > 0 ? ` · neocenjenih ploskev: ${unscored}` : ""}</p>
     ${tables.join("")}
     <p class="report-note">Lestvica: ${PI_SCORES.map((sc) => `${sc} ${PI_SCORE_LABELS[sc].toLowerCase()}`).join("; ")}. Ocena zoba je povprečje njegovih ploskev, indeks je povprečje zob.</p>
@@ -1426,7 +1430,7 @@ function buildScanKind(kind: ScanKind, s: ExaminationSession): string {
   const set = activeSet(kind, rec);
 
   const meta: string[] = [];
-  if (kind === "intraoral") meta.push(`${DENTITION_STAGE_LABELS[rec.stage]}, ${CLEFT_LABELS[rec.cleft].toLowerCase()}`);
+  if (kind === "intraoral") meta.push(`${DENTITION_STAGE_LABELS[rec.stage]}, ${lowerFirst(scanCleftText(s, rec))}`);
   meta.push(`seznam točk ${landmarkSetTag(set)}${set.draft ? " (osnutek)" : ""}`);
   if (rec.parts.length) meta.push(`datoteke: ${rec.parts.map((p) => p.mesh.name).join(", ")}`);
   meta.push(`enota ${rec.unit}${rec.unitConfirmed ? "" : " (ni preverjena)"}`);
@@ -1437,6 +1441,8 @@ function buildScanKind(kind: ScanKind, s: ExaminationSession): string {
   const notes: string[] = [];
   if (kind === "head" && values.length) {
     notes.push("Desno in levo sta bolnikova stran.");
+    const affected = affectedEyeDifference(s, rec);
+    if (affected !== null) notes.push(`${AFFECTED_EYE_LABEL}: ${num(affected)} mm.`);
     if (values.some((m) => m.def.kind === "difference")) notes.push("Razlika med desno in levo do približno 1 mm je v okviru napake pri postavljanju točk.");
     if (swapped.length) notes.push(`Opozorilo: desna in leva točka sta videti zamenjani (${swapped.join(", ")}).`);
   }

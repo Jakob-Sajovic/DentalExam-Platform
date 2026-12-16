@@ -244,7 +244,7 @@ const part = (comps: CompId | CompId[], build: SectionBuilder): ReportPart => ({
 export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
   landing: [],
   patient: [], // the report header
-  anamnesis: [part(["bodyMeasures", "social", "smoking", "diabetes", "systemic", "systemicExtra", "allergies", "safety", "medication"], buildAnamnesisSection)],
+  anamnesis: [part(["bodyMeasures", "social", "smoking", "diabetes", "systemic", "systemicExtra", "congenital", "allergies", "safety", "medication"], buildAnamnesisSection)],
   "dental-history": [
     part(["complaint", "pain", "previousTreatment", "hygiene", "diet", "habits", "familyHistory", "development"], buildDentalHistorySection),
   ],

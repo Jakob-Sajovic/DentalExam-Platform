@@ -32,6 +32,7 @@
  */
 
 import type { ExaminationSession } from "./types";
+import { congenitalOf } from "./congenital";
 
 export type ChasqRespondent = "adolescent" | "parent1" | "parent2";
 export type ChasqCondition = "cleft" | "craniosynostosis" | "none";
@@ -57,7 +58,7 @@ export const CHASQ_SOURCE =
   "Vprašalnik o zadovoljstvu s sluhom, izgledom in govorom – slovenski prevod (CHASQ-SI). Izvirnik razvil: Cleft Psychology Special Interest Group, revidirano l. 2015.";
 
 export interface ChasqData {
-  /** The condition the forms are worded for; null = not chosen */
+  /** The condition the forms are worded for, as chosen here; Anamneza comes first (effectiveChasq). null = not chosen */
   condition: ChasqCondition | null;
   /** The adolescent's 15 answers, 0–10; null = not answered */
   adolescent: (number | null)[];
@@ -226,17 +227,37 @@ export function hasChasqEntry(d: ChasqData | undefined): boolean {
 }
 
 /**
- * The condition as recorded elsewhere in the exam, as a suggestion; the
- * examiner chooses. Craniosynostosis comes from the disease list on Anamneza,
- * a cleft from the 3D record or the Huddart–Bodenham cleft side. With both
- * recorded there is no suggestion.
+ * The condition as answered on Anamneza, which decides the form: a cleft,
+ * craniosynostosis, or neither (both answered no). null when Anamneza leaves
+ * it open or has both; then the examiner chooses here.
+ */
+export function chasqConditionFromAnamnesis(s: ExaminationSession): ChasqCondition | null {
+  const c = congenitalOf(s);
+  if (c.cleft && c.craniosynostosis) return null;
+  if (c.cleft) return "cleft";
+  if (c.craniosynostosis) return "craniosynostosis";
+  return c.cleft === false && c.craniosynostosis === false ? "none" : null;
+}
+
+/**
+ * The questionnaire as it applies to the session: with the condition from
+ * Anamneza when it gives one, and without an item-15 answer the form does not
+ * ask. A copy; the stored answers are not touched.
+ */
+export function effectiveChasq(s: ExaminationSession): ChasqData {
+  return normalizeChasq({ ...s.chasq, condition: chasqConditionFromAnamnesis(s) ?? s.chasq?.condition });
+}
+
+/**
+ * While Anamneza has no answer: a cleft recorded on the 3D record or with
+ * Huddart–Bodenham, as a suggestion; the examiner chooses.
  */
 export function suggestChasqCondition(s: ExaminationSession): ChasqCondition | null {
-  const cranio = s.anamnesis?.extraConditions?.craniosynostosis === true;
+  const c = congenitalOf(s);
+  if (c.cleft !== null || c.craniosynostosis) return null;
   const c3d = s.scans3d?.intraoral?.cleft;
   const hb = (s.occlusion as { hbCleftSide?: unknown } | undefined)?.hbCleftSide;
-  const cleft = (!!c3d && c3d !== "none") || hb === "right" || hb === "left" || hb === "bilateral";
-  return cranio && cleft ? null : cranio ? "craniosynostosis" : cleft ? "cleft" : null;
+  return (!!c3d && c3d !== "none") || hb === "right" || hb === "left" || hb === "bilateral" ? "cleft" : null;
 }
 
 // ── Scores ────────────────────────────────────────────────────────

@@ -1,5 +1,6 @@
 import { TabController } from "./tab-manager";
 import { SessionState } from "../model/session";
+import { congenitalOf } from "../model/congenital";
 import { sessionDentition } from "../model/dentition";
 import { quadrantLabels } from "./quadrant-cross";
 import { ANGLE_LABELS, biteHintsFrom3D, biteHintsText } from "../model/findings";
@@ -8,7 +9,7 @@ import {
   HB_SCORE_LABELS, HB_VERSION_LABELS, HbScore, JAWS, JAW_LABELS, LOWER_ARCH_LABELS, OPEN_BITE_ROWS, OVERBITE_CAT_LABELS, OVERJET_CAT_LABELS,
   OcclusionData, QUADRANT_LABELS, SAGITTAL_CODES, SAGITTAL_LABELS, SAGITTAL_ROWS, SEGMENTS, SEGMENT_SHORT, SEVERITY_LABELS, SIDE_CLASS_LABELS,
   SIDE_LABELS, SPACE_SPOT_LABELS, TERMINAL_PLANE_LABELS, TOOTH_EXCHANGE_LABELS, TRANSVERSE_CODES, TRANSVERSE_ROWS, TRIAGE_LABELS,
-  UPPER_ARCH_LABELS, crossbitePairs, dentalAgeGap, hasClassII, hbResult, hbUnits, isIncisorPos, legacyAngleToSides, legacyOverbiteMm,
+  UPPER_ARCH_LABELS, crossbitePairs, dentalAgeGap, hasClassII, hbCleft, hbResult, hbUnits, isIncisorPos, legacyAngleToSides, legacyOverbiteMm,
   midlineDiscrepancyFromShifts, normalizeOcclusion, overbiteCatEffective, overjetCatEffective, positionExists, positionLabel,
   positionPresent, terminalPlaneApplies, transverseCount, worseMolarClass,
 } from "../model/occlusion";
@@ -116,7 +117,7 @@ const HTML = `
     <details class="anam-details" id="oc-hb">
       <summary>Huddart–Bodenham (HB) <span class="form-hint" id="oc-hb-sumhint"></span></summary>
       ${chipRow("pick", "hbVersion", "Različica", HB_VERSION_LABELS)}
-      ${chipRow("pick", "hbCleftSide", "Stran razcepa", CLEFT_SIDE_LABELS)}
+      <div id="oc-hb-side">${chipRow("pick", "hbCleftSide", "Stran razcepa", CLEFT_SIDE_LABELS)}</div>
       <div id="oc-hb-3d" class="perio-wound-note"></div>
       <p class="form-hint">Vsak zgornji zob (ali greben, kjer zob manjka) proti spodnjemu v maksimalni interkuspidaciji: +1 bukalni križni griz, 0 normalno, −1 grbica na grbico, −2 križni griz, −3 popoln križni griz. Sekalci −3 do 0.</p>
       <div id="oc-grid-hb" class="q-host"></div><div id="oc-det-hb"></div>
@@ -444,13 +445,19 @@ export class OcclusionTabController implements TabController {
     const d = this.session.getOcclusion();
     const r = hbResult(s, d);
     const det = panel.querySelector("#oc-hb") as HTMLDetailsElement;
-    // A new session opens the block when it has a cleft (here or on 3D) or HB data
+    const cleft = hbCleft(s, d);
+    const given = cleft.source === "anamnesis";
+    // A new session opens the block when it has a cleft (Anamneza, here or on 3D) or HB data
     if (this.hbSessionId !== s.sessionId) {
       this.hbSessionId = s.sessionId;
-      det.open = !!r && (r.cleft !== null && r.cleft !== "none" || r.total.scored > 0 || d.hbVersion !== null);
+      det.open = congenitalOf(s).cleft === true || !!r && (r.cleft !== null && r.cleft !== "none" || r.total.scored > 0 || d.hbVersion !== null);
     }
     const set = (id: string, html: string) => ((panel.querySelector(`#${id}`) as HTMLElement).innerHTML = html);
-    set("oc-hb-3d", d.hbCleftSide === null && r?.cleftFrom3D && r.cleft ? `Stran razcepa iz zavihka 3D: ${CLEFT_SIDE_LABELS[r.cleft].toLowerCase()} (velja, dokler je ne izberete tukaj).` : "");
+    // Answered on Anamneza: shown, not asked
+    (panel.querySelector("#oc-hb-side") as HTMLElement).style.display = given ? "none" : "";
+    set("oc-hb-3d", given
+      ? `Stran razcepa: <strong>${cleft.side ? CLEFT_SIDE_LABELS[cleft.side].toLowerCase() : "razcep samo neba, brez strani"}</strong> (zavihek Anamneza).`
+      : cleft.source === "scan" && r && cleft.side ? `Stran razcepa iz zavihka 3D: ${CLEFT_SIDE_LABELS[cleft.side].toLowerCase()} (velja, dokler je ne izberete tukaj).` : "");
     set("oc-hb-sumhint", r && r.total.scored ? `ocenjenih ${r.total.scored} od ${r.total.units}${r.total.value !== null ? `, skupaj ${hbText(r.total.value)}` : ""}` : "");
     if (!r || !r.total.scored) {
       set("oc-hb-result", "");

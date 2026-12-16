@@ -41,7 +41,7 @@ import { PROSTHO_COLUMNS, prosthoRow, prosthoFromRow } from "../model/prostho";
 import { MUCOSA_COLUMNS, mucosaRow, mucosaFromRow } from "../model/mucosa";
 import { PLAQUE_INDICES_COLUMNS, plaqueIndicesRow, plaqueIndicesFromRow } from "../model/plaque-indices";
 import { CARIES_RISK_COLUMNS, cariesRiskRow, cariesRiskFromRow } from "../model/caries-risk";
-import { CHASQ_COLUMNS, chasqRow, chasqFromRow } from "../model/chasq";
+import { CHASQ_COLUMNS, chasqRow, chasqFromRow, effectiveChasq } from "../model/chasq";
 import { RS14_COLUMNS, rs14Row, rs14FromRow } from "../model/rs14";
 import { PARENTS_COLUMNS, parentsRow, parentsFromRow } from "../model/parents";
 import { TREATMENT_PLAN_COLUMNS, treatmentPlanRow, treatmentPlanFromRow } from "../model/treatment-plan";
@@ -82,6 +82,7 @@ import {
   DENTITION_STAGES,
   DentitionStage,
   CLEFT_TYPES,
+  affectedEyeDifference,
   CleftType,
   ScanUnit,
   SCAN_UNIT_TO_MM,
@@ -271,6 +272,8 @@ export function getColumnHeaders(): string[] {
     for (const lm of allLandmarks(kind)) h.push(`s3_${kind}_lm_${lm.id}_x`, `s3_${kind}_lm_${lm.id}_y`, `s3_${kind}_lm_${lm.id}_z`);
     for (const m of allMeasurements(kind)) h.push(`s3_${kind}_m_${m.id}`);
     if (kind === "intraoral") h.push(`s3_${kind}_teeth`);
+    // Derived: needs the affected side from Anamneza
+    else h.push(`s3_${kind}_m_eye_affected`);
   }
 
   // Full JSON backup for reliable reload, split over several cells
@@ -322,7 +325,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
   row.push(...plaqueIndicesRow(s));
   row.push(...cariesRiskRow(s));
   row.push(...parentsRow(s.parents));
-  row.push(...chasqRow(s.chasq));
+  row.push(...chasqRow(effectiveChasq(s)));
   row.push(...rs14Row(s.rs14));
   row.push(...treatmentPlanRow(s));
   row.push(...oncologyRow(s.oncology || makeDefaultOncology(), s.patient.date));
@@ -458,6 +461,7 @@ export function sessionToRow(s: ExaminationSession): (string | number | boolean 
     const active = new Set(activeSet(kind, rec).measurements.map((m) => m.id));
     for (const m of computeMeasurements(kind, rec, allMeasurements(kind))) row.push(active.has(m.def.id) ? m.value : null);
     if (kind === "intraoral") row.push(encodeTeeth(rec.teeth));
+    else row.push(affectedEyeDifference(s, rec));
   }
 
   // JSON backup. Image data URLs are excluded (they live on the image sheet);

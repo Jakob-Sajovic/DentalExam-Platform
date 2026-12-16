@@ -12,6 +12,8 @@
  */
 
 import type { Dentition } from "./dentition";
+import type { ExaminationSession } from "./types";
+import { CongenitalData, alveolarCleft, cleftName, congenitalOf, cranioSide, cranioType } from "./congenital";
 
 export type ScanKind = "head" | "intraoral";
 export const SCAN_KINDS: ScanKind[] = ["head", "intraoral"];
@@ -632,6 +634,43 @@ export const CLEFT_LABELS: Record<CleftType, string> = {
   bilateral: "Obojestranski razcep",
 };
 
+/**
+ * The cleft for the intraoral list as answered on Anamneza; null while it is
+ * open there. The lists differ by a cleft of the alveolar ridge, so a cleft of
+ * the lip or the palate only gives "none".
+ */
+export function cleftFromAnamnesis(s: Pick<ExaminationSession, "anamnesis">): CleftType | null {
+  return cleftForLists(congenitalOf(s));
+}
+
+function cleftForLists(c: CongenitalData): CleftType | null {
+  const ridge = alveolarCleft(c);
+  if (ridge === false) return "none";
+  if (ridge === null || !c.cleftSide) return null;
+  return c.cleftSide === "bilateral" ? "bilateral" : c.cleftSide === "right" ? "unilateral-right" : "unilateral-left";
+}
+
+/** The cleft as shown beside the record: by its name when Anamneza decides it, else what the record says. */
+export function scanCleftText(s: Pick<ExaminationSession, "anamnesis">, rec: Pick<ScanRecord, "cleft">): string {
+  const c = congenitalOf(s);
+  return c.cleft && cleftForLists(c) !== null ? cleftName(c) : CLEFT_LABELS[rec.cleft];
+}
+
+/**
+ * Take over the cleft from Anamneza; the points stay in the record, as when
+ * the list is changed by hand. With `before` (the diagnosis until now), a cleft
+ * that came from there goes away with it. True when it changed.
+ */
+export function followCleft(s: Pick<ExaminationSession, "anamnesis">, rec: ScanRecord, before?: CongenitalData): boolean {
+  const cleft = cleftFromAnamnesis(s) ?? (before && cleftForLists(before) === rec.cleft ? "none" : null);
+  if (cleft === null || cleft === rec.cleft) return false;
+  rec.cleft = cleft;
+  const set = activeSet("intraoral", rec);
+  rec.landmarkSet = landmarkSetTag(set);
+  rec.landmarks = fillLinkedLandmarks(rec.landmarks, set);
+  return true;
+}
+
 /** The intraoral list stage for the patient's dentition (mixed is measured as permanent). */
 export function stageForDentition(d: Dentition): DentitionStage {
   return d === "infant" ? "infant" : d === "primary" ? "deciduous" : "permanent";
@@ -887,6 +926,21 @@ export function computeMeasurements(kind: ScanKind, record: ScanRecord, defs?: M
     return { def, value: v === null ? null : round2(u === "mm" ? v * scale : v), unit: u };
   });
 }
+
+/**
+ * Eye-fissure width of the affected minus the healthy side, in mm: the
+ * craniosynostosis study's signed difference, for a one-sided coronal
+ * synostosis only. null without the side (Anamneza) or the points.
+ */
+export function affectedEyeDifference(s: Pick<ExaminationSession, "anamnesis">, record: ScanRecord): number | null {
+  const c = congenitalOf(s);
+  const side = cranioType(c) === "COR" ? cranioSide(c) : null;
+  const { ex_r, en_r, ex_l, en_l } = record.landmarks;
+  if (!side || !ex_r || !en_r || !ex_l || !en_l) return null;
+  const d = (distance(ex_r, en_r) - distance(ex_l, en_l)) * (SCAN_UNIT_TO_MM[record.unit] || 1);
+  return round2(side === "right" ? d : -d);
+}
+export const AFFECTED_EYE_LABEL = "Razlika širine očesnih rež, prizadeta minus zdrava stran";
 
 /**
  * What to draw for a measurement: the measured line, plus the reference line

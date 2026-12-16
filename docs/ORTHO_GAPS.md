@@ -77,7 +77,7 @@ models.
 | Chronological age at exam | (exam date − DOB) | **covered** (session date + DOB) | – |
 | Dental−chronological gap | dental age − chronological age (y) | **missing** (derivable) | auto |
 | CHASQ | Cleft Hearing, Appearance and Speech Questionnaire (Stiernman et al. 2021). 15 items, each 0 (very dissatisfied) – 10 (very satisfied), total max 150. Filled by the child with the examiner, without parents. Item 15 refers to the condition itself and was omitted in controls; the control total was prorated (a 9-item subscore × 9/8). Item wording not extracted | **missing** | New questionnaire tab next to OHIP-49 (needs Slovenian item text + licence check) |
-| Craniosynostosis type | COR / MET (+ affected side for COR) | **missing** as a structured field (free anamnesis only) | Patient / anamnesis diagnosis |
+| Craniosynostosis type | COR / MET (+ affected side for COR) | **built 2026-12-16**: sutures, type (COR / MET …) and affected side on Anamneza (`congenital.ts`) | Anamneza |
 
 ### 2.3 3D facial soft-tissue anthropometry (Žan)
 
@@ -128,8 +128,8 @@ Checked again 2026-12-15 (study code and methods text only), for plan step P15:
   (could be a photo-tab measure); sagittal step / midline as in 2.2.
 - `Marhl_specialistična`: Angle class coded 1–4, deep bite (mm), open bite (mm), occlusal trauma.
   All **covered** by `findings.ts`.
-- `Nikola epidemiologija`: LAHSHAL cleft classification column. Platform: **missing** as a
-  structured cleft-type field (only `CleftType` in the 3D tab). Candidate for patient diagnosis.
+- `Nikola epidemiologija`: LAHSHAL cleft classification column. Platform: **built 2026-12-16**
+  on Anamneza (`src/model/congenital.ts`), in the register's graded form (`L3A3H3S3H0A0L0`).
 
 ---
 

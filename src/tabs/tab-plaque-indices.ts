@@ -55,7 +55,7 @@ export class PlaqueIndicesTabController implements TabController {
     panel.innerHTML = `
       <div class="tab-content-inner">
         <details class="chart-section ix-section" data-comp="silnessLoe" id="ix-pi-section">
-          <summary class="ix-summary"><span class="chart-title">Plakovni indeks (Silness–Löe)</span><span class="chart-score" id="ix-pi-score"></span></summary>
+          <summary class="ix-summary"><span class="chart-title">Indeks plaka (Silness–Löe)</span><span class="chart-score" id="ix-pi-score"></span></summary>
           <div class="ix-brush" role="group" aria-label="Ocena">
             ${PI_SCORES.map((sc) => `<button type="button" class="ix-b ix-s${sc}" data-ix-brush="${sc}" title="${PI_SCORE_LABELS[sc]}">${sc}</button>`).join("")}
           </div>

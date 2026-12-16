@@ -14,7 +14,7 @@
 import { TABS, TabId } from "./constants";
 
 export type CompId =
-  | "bodyMeasures" | "social" | "smoking" | "diabetes" | "systemic" | "systemicExtra" | "allergies" | "safety" | "medication"
+  | "bodyMeasures" | "social" | "smoking" | "diabetes" | "systemic" | "systemicExtra" | "congenital" | "allergies" | "safety" | "medication"
   | "complaint" | "pain" | "previousTreatment" | "hygiene" | "diet" | "habits" | "familyHistory" | "development"
   | "vitalSigns" | "face" | "nodesGlands" | "tmj" | "trismus" | "orofacial"
   | "softTissue" | "oralStructures" | "gingiva" | "xerostomia"
@@ -51,6 +51,7 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "diabetes", tab: "anamnesis", label: "Sladkorna bolezen", hiddenEffect: "Vprašanje 4 vprašalnika FDI in stopnja parodontitisa ne dobita podatka o sladkorni bolezni." },
   { id: "systemic", tab: "anamnesis", label: "Sistemske bolezni", hiddenEffect: "Oznaka »onkološki bolnik« je na tem delu; brez nje se zavihek Onkologija ne prikaže." },
   { id: "systemicExtra", tab: "anamnesis", label: "Razširjen seznam bolezni" },
+  { id: "congenital", tab: "anamnesis", label: "Prirojene nepravilnosti (shiza, kraniosinostoza, sindromi)", hiddenEffect: "CHASQ, Huddart–Bodenham, 3D skeni in Telerentgen ne dobijo diagnoze; stanje in stran razcepa izberete tam." },
   { id: "allergies", tab: "anamnesis", label: "Alergije" },
   { id: "safety", tab: "anamnesis", label: "Varnostna vprašanja" },
   { id: "medication", tab: "anamnesis", label: "Zdravila", hiddenEffect: "Tveganje za MRONJ na zavihku Onkologija se ne prebere iz zdravil." },
@@ -74,7 +75,7 @@ export const COMPONENTS: ComponentDef[] = [
   { id: "xerostomia", tab: "mucosa", label: "Kserostomija" },
   { id: "vpi", tab: "plaque-bleeding", label: "Plak (VPI)", presence: true, hiddenEffect: "Vprašanje 6 vprašalnika FDI in prirejeni CPITN se ne izračunata sama." },
   { id: "gbi", tab: "plaque-bleeding", label: "Krvavitev (GBI)", presence: true },
-  { id: "silnessLoe", tab: "plaque-bleeding", label: "Plakovni indeks (Silness–Löe)" },
+  { id: "silnessLoe", tab: "plaque-bleeding", label: "Indeks plaka (Silness–Löe)" },
   { id: "ipmp", tab: "plaque-bleeding", label: "IPMP (plak v medzobnih prostorih)" },
   { id: "isk", tab: "plaque-bleeding", label: "ISK (sulkusna krvavitev)" },
   { id: "fillings", tab: "fillings", label: "Zalivke" },

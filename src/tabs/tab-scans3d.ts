@@ -48,10 +48,16 @@ import {
   deleteLandmark,
   fillLinkedLandmarks,
   LandmarkSet,
+  AFFECTED_EYE_LABEL,
+  affectedEyeDifference,
+  cleftFromAnamnesis,
+  followCleft,
+  scanCleftText,
 } from "../model/scans3d";
 import { ScanFileStore } from "../storage/scan-file-store";
 import { FdiToothNumber } from "../model/types";
 import { isImplantTooth, isToothMissing } from "../model/tooth-status";
+import { congenitalOf } from "../model/congenital";
 import { DENTITION_LABELS, sessionDentition, sessionTeeth } from "../model/dentition";
 import type { ScanViewer, ViewerPartInput, ViewAxis, CameraState, RotateAxis, ViewerLine, SnapshotSpec } from "../scan3d/viewer";
 
@@ -350,6 +356,8 @@ export class Scans3DTabController implements TabController {
         this.activeLandmark = null;
         this.activeTooth = null;
       }
+      // ... and the cleft on Anamneza
+      if (followCleft(this.session.getSession(), io)) this.activeLandmark = null;
     }
     if (!this.session.hasSession()) {
       this.renderKindBar();
@@ -409,13 +417,23 @@ export class Scans3DTabController implements TabController {
     const r = this.record();
     const opts = <T extends string>(values: T[], labels: Record<T, string>, current: T) =>
       values.map((v) => `<option value="${v}" ${v === current ? "selected" : ""}>${esc(labels[v])}</option>`).join("");
-    // The dentition is the patient's (Patient tab); only the cleft is chosen here
-    const dentition = sessionDentition(this.session.getSession());
+    // The dentition is the patient's (Patient tab), and so is the cleft once it is answered on
+    // Anamneza; until then it is chosen here
+    const s = this.session.getSession();
+    const dentition = sessionDentition(s);
+    const given = cleftFromAnamnesis(s);
+    const cleftField =
+      given !== null
+        ? `<div class="s3-list-field"><span class="form-label">Razcep</span>
+        <span class="s3-list-value" id="s3-cleft-given">${esc(scanCleftText(s, r))}${given === "none" && congenitalOf(s).cleft ? "; alveolarni greben brez razcepa" : ""} <span class="form-hint">(zavihek Anamneza)</span></span></div>`
+        : `<label class="s3-list-field"><span class="form-label">Razcep</span>
+        <select class="form-input" id="s3-cleft">${opts(CLEFT_TYPES, CLEFT_LABELS, r.cleft)}</select>${
+          congenitalOf(s).cleft ? `<span class="form-hint">Na Anamnezi je zabeležena shiza; ko tam izberete vrsto in stran, velja tudi tukaj.</span>` : ""
+        }</label>`;
     this.listBar.innerHTML = `
       <div class="s3-list-field"><span class="form-label">Zobovje</span>
         <span class="s3-list-value">${esc(DENTITION_LABELS[dentition])} <span class="form-hint">(zavihek Preiskovanec)</span></span></div>
-      <label class="s3-list-field"><span class="form-label">Razcep</span>
-        <select class="form-input" id="s3-cleft">${opts(CLEFT_TYPES, CLEFT_LABELS, r.cleft)}</select></label>`;
+      ${cleftField}`;
     this.listBar.querySelector("#s3-cleft")?.addEventListener("change", (e) => {
       this.changeList(r.stage, (e.target as HTMLSelectElement).value as CleftType);
     });
@@ -1062,6 +1080,8 @@ export class Scans3DTabController implements TabController {
     const differenceNote = inView.some((m) => m.def.kind === "difference" && m.value !== null)
       ? `<p class="form-hint">Razlika med desno in levo do približno 1 mm je v okviru napake pri postavljanju točk.</p>`
       : "";
+    const affected = this.kind === "head" ? affectedEyeDifference(this.session.getSession(), r) : null;
+    const affectedNote = affected !== null ? `<p class="s3-affected" id="s3-affected">${AFFECTED_EYE_LABEL}: <strong>${affected.toFixed(1)} mm</strong> <span class="form-hint">(stran z zavihka Anamneza)</span></p>` : "";
     const unitNote = r.unitConfirmed ? "" : ` <span class="s3-unit-warn">(enota ni preverjena)</span>`;
     this.measurementsEl.innerHTML = `
       <div class="s3-section-head"><h3>Meritve${unitNote}</h3>
@@ -1072,7 +1092,7 @@ export class Scans3DTabController implements TabController {
       </div>
       ${frameNote}
       <table class="s3-m-table"><tbody>${rows}</tbody></table>
-      ${differenceNote}`;
+      ${affectedNote}${differenceNote}`;
     for (const [id, key] of [["#s3-show-points", "points"], ["#s3-show-lines", "lines"]] as const) {
       this.measurementsEl.querySelector(id)?.addEventListener("change", (e) => {
         r.display[key] = (e.target as HTMLInputElement).checked;

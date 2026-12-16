@@ -40,6 +40,12 @@ import {
   fdiSmokingFromAnamnesis,
   normalizeAnamnesis,
 } from "../model/anamnesis";
+import {
+  ANOMALY_LABELS, CLEFT_CLASS_LABELS, CongenitalData, GENETICS_LABELS, LAHSHAL_GRADE_LABELS, LAHSHAL_LETTERS, LAHSHAL_POSITIONS, LATERALITY_LABELS, SUTURE_LABELS, SYNDROME_LABELS,
+  CLEFT_STATUS_LABELS, cleftHasSide, cleftName, cleftStatus, cranioName, cycleLahshal, dropConflictingLahshal, hasAnomaly, isSyndromic, lahshalGrades, normalizeCongenital,
+} from "../model/congenital";
+import { applyCongenital, congenitalEffects } from "../model/congenital-links";
+import { boundHtml, paintBoundForm, wireBoundForm } from "./bound-form";
 import { hasOncologyData } from "../model/oncology";
 import { DrugEntry, MedicationEntry, buildDrugIndex, classesForAtc, searchDrugs } from "../model/drugs";
 
@@ -48,6 +54,10 @@ const escHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").re
 function options(labels: Record<string, string>): string {
   return `<option value="">—</option>` + Object.entries(labels).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
 }
+
+/** Congenital anomalies: a bound form of its own inside the tab (bound-form.ts). */
+const CG = "cg";
+const cg = boundHtml(CG);
 
 const YES_NO: Record<string, string> = { "1": "Da", "0": "Ne" };
 
@@ -218,6 +228,31 @@ export class AnamnesisTabController implements TabController {
         </details>
         <div id="anam-endo-warn" class="anam-warn"></div>
         </section>
+        <section data-comp="congenital" id="anam-congenital">
+        <h3 class="anam-heading">Prirojene nepravilnosti obraza in lobanje</h3>
+        ${cg.yn("cleft", "Shiza (orofacialni razcep)")}
+        ${cg.show("cleft", `
+          ${cg.chipRow("pick", "cleftClass", "Vrsta shize", CLEFT_CLASS_LABELS)}
+          ${cg.show("side", cg.chipRow("pick", "cleftSide", "Stran (pacientova)", LATERALITY_LABELS, "pr-grid3"), "")}
+          <div class="dh-chip-row"><span class="form-label">LAHSHAL <span class="form-hint">(neobvezno)</span></span>
+            <div class="lahshal-row">${LAHSHAL_LETTERS.map((l, i) => `<button type="button" class="fdi-option-btn" data-lahshal="${i}"></button>`).join("")}</div>
+            <div class="lahshal-ends form-hint"><span>pacientova desna</span><span>pacientova leva</span></div>
+            <p class="form-hint" id="anam-lahshal-code"></p>
+            <p class="form-hint">Vsak dotik zamenja stopnjo: 3 popolna, 2 nepopolna, 1 najblažja oblika (mikrooblika, submukozna), 0 brez. Koda sama izbere vrsto in stran.</p></div>
+          ${cg.textIn("cleftText", "Opis (neobvezno)", "Opis shize")}`)}
+        ${cg.yn("craniosynostosis", "Kraniosinostoza")}
+        ${cg.show("cranio", cg.chipRow("tog", "sutures", "Prizadeti šivi", SUTURE_LABELS))}
+        ${cg.yn("syndrome", "Sindrom ali sekvenca")}
+        ${cg.show("syndrome", `${cg.chipRow("tog", "syndromes", "Kateri", SYNDROME_LABELS)}
+          ${cg.textIn("syndromeText", "Drug sindrom", "Drug sindrom")}`)}
+        ${cg.yn("otherAnomalies", "Druge prirojene nepravilnosti")}
+        ${cg.show("other", `${cg.chipRow("tog", "anomalies", "Kje", ANOMALY_LABELS)}
+          ${cg.textIn("otherText", "Opis", "Druge prirojene nepravilnosti: opis")}`)}
+        ${cg.show("genetics", `${cg.chipRow("pick", "genetics", "Genetsko testiranje", GENETICS_LABELS)}
+          ${cg.show("geneticsText", cg.textIn("geneticsText", "Ugotovljena nepravilnost (gen, kromosom)", "Genetska ugotovitev"), "")}`)}
+        <button type="button" class="btn btn-sm" id="anam-cg-rest-no" style="margin-top:8px;">Ostale prirojene nepravilnosti: ne</button>
+        <div id="anam-cg-summary" class="perio-summary-box"></div>
+        </section>
         <section data-comp="allergies">
         <h3 class="anam-heading">Alergije</h3>
         <div class="demo-grid">
@@ -279,7 +314,8 @@ export class AnamnesisTabController implements TabController {
           Centralne baze zdravil (CBZ); izbira doda kodo ATC in označi skupino zdravila. Odmerek vpišite sami.
           Zdravilo, ki ga ni na seznamu, vpišite prosto. Pri boleznih ponoven dotik izbranega odgovora odgovor izbriše;
           nosečnost se pri moškem spolu ne prikaže. Razširjen seznam bolezni, alergije in varnostna vprašanja sledijo
-          vprašalniku o zdravju Stomatološke klinike (OB 4729). Ustna higiena in obiski pri zobozdravniku so na zavihku Stomatološka anamneza.
+          vprašalniku o zdravju Stomatološke klinike (OB 4729). Shiza in kraniosinostoza se vpišeta samo tukaj; vprašalnik CHASQ,
+          ocena Huddart–Bodenham, 3D skeni in Telerentgen ju upoštevajo sami. Ustna higiena in obiski pri zobozdravniku so na zavihku Stomatološka anamneza.
         </p>
       </div>
     `;
@@ -325,7 +361,10 @@ export class AnamnesisTabController implements TabController {
       this.refresh(false);
     });
 
-    if (this.part === "medical") this.initDrugPicker();
+    if (this.part === "medical") {
+      this.initDrugPicker();
+      this.initCongenital();
+    }
 
     // The detail of a safety "yes" is written straight into the record
     panel.querySelector("#anam-safety")?.addEventListener("input", (e) => {
@@ -362,6 +401,8 @@ export class AnamnesisTabController implements TabController {
       } else if (btn.dataset.xcond) {
         const c = btn.dataset.xcond as ExtraCondition;
         a.extraConditions[c] = a.extraConditions[c] === val ? null : val;
+        // Taken back here, it goes from the congenital anomalies too
+        if (c === "congenitalHeart" && a.extraConditions[c] !== true) a.congenital.anomalies.heart = false;
       } else if (btn.dataset.safe) {
         const c = btn.dataset.safe as SafetyItem;
         a.safety[c] = a.safety[c] === val ? null : val;
@@ -385,6 +426,80 @@ export class AnamnesisTabController implements TabController {
 
   private field<T extends HTMLElement>(id: string): T {
     return this.panel?.querySelector(`#${id}`) as T;
+  }
+
+  // ── Congenital anomalies ──
+
+  /** The diagnosis as last drawn: what it was before a change */
+  private congenitalBefore: CongenitalData | null = null;
+
+  private initCongenital(): void {
+    const box = this.field<HTMLElement>("anam-congenital");
+    const record = () => this.session.getAnamnesis().congenital;
+    wireBoundForm(box, {
+      prefix: CG,
+      ready: () => this.session.hasSession(),
+      record,
+      afterClick: (_kind, path) => {
+        if (path === "cleftClass" || path === "cleftSide") dropConflictingLahshal(record());
+      },
+      otherClick: (b) => {
+        const c = record();
+        if (b.dataset.lahshal !== undefined) cycleLahshal(c, Number(b.dataset.lahshal));
+        else if (b.id === "anam-cg-rest-no") {
+          for (const k of ["cleft", "craniosynostosis", "syndrome", "otherAnomalies"] as const) if (c[k] === null) c[k] = false;
+        } else return false;
+        return true;
+      },
+      changed: () => {
+        const a = this.session.getAnamnesis();
+        // Through the whole record: a heart anomaly also answers the disease list
+        Object.assign(a, normalizeAnamnesis(a));
+        // CHASQ, Huddart–Bodenham, the 3D lists and Telerentgen follow the diagnosis
+        applyCongenital(this.session.getSession(), this.congenitalBefore ?? normalizeCongenital(null));
+        this.session.touch();
+        this.refresh(false);
+      },
+    });
+  }
+
+  private paintCongenital(): void {
+    const c = this.session.getAnamnesis().congenital;
+    this.congenitalBefore = normalizeCongenital(JSON.parse(JSON.stringify(c)));
+    const box = this.field<HTMLElement>("anam-congenital");
+    paintBoundForm(box, CG, c, {
+      cleft: c.cleft === true,
+      side: cleftHasSide(c),
+      cranio: c.craniosynostosis === true,
+      syndrome: c.syndrome === true,
+      other: c.otherAnomalies === true,
+      genetics: hasAnomaly(c),
+      geneticsText: c.genetics === "confirmed",
+    });
+    const grades = lahshalGrades(c.lahshal);
+    box.querySelectorAll<HTMLButtonElement>("[data-lahshal]").forEach((b) => {
+      const i = Number(b.dataset.lahshal);
+      const g = grades ? grades[i] : 0;
+      b.textContent = LAHSHAL_LETTERS[i] + g;
+      b.classList.toggle("selected", g > 0);
+      b.setAttribute("aria-label", `${LAHSHAL_POSITIONS[i]}: ${LAHSHAL_GRADE_LABELS[g]}`);
+    });
+    this.field<HTMLElement>("anam-lahshal-code").textContent = grades
+      ? LAHSHAL_POSITIONS.map((p, i) => (grades[i] ? `${p} ${grades[i]}` : "")).filter(Boolean).join(", ")
+      : "";
+    const status = cleftStatus(c);
+    const syndromic = isSyndromic(c);
+    const dx = [
+      c.cleft ? cleftName(c) + (status ? ` (${CLEFT_STATUS_LABELS[status]})` : "") : "",
+      c.craniosynostosis ? cranioName(c) + (syndromic === null ? "" : syndromic ? " (sindromska)" : " (nesindromska)") : "",
+    ].filter(Boolean);
+    // Only for the tabs this app has (3D and Telerentgen are in the standalone app only)
+    const effects = congenitalEffects(this.session.getSession()).filter((e) => document.querySelector(`.tab-btn[data-tab-id="${e.tab}"]`));
+    const sum = this.field<HTMLElement>("anam-cg-summary");
+    sum.style.display = dx.length ? "" : "none";
+    sum.innerHTML =
+      dx.map((t) => `<div><strong>${t}</strong></div>`).join("") +
+      (effects.length ? `<div class="form-hint">Samodejno upoštevano:</div><ul class="anam-cg-effects">${effects.map((e) => `<li>${e.text}</li>`).join("")}</ul>` : "");
   }
 
   // ── Drug picker (P3): the CBZ list, like the settlement lookup on Preiskovanec ──
@@ -626,6 +741,7 @@ export class AnamnesisTabController implements TabController {
       this.field<HTMLElement>("anam-dentist-need").classList.toggle("selected", a.dentistOnlyWhenNeeded);
       return;
     }
+    this.paintCongenital();
     // Rows follow the list when it changed under them (medication answered "Ne" clears it)
     if (this.field<HTMLElement>("anam-med-rows").children.length !== a.medicationList.length) this.renderMedRows();
     // The form's own answers decide what shows, so a half-typed follow-up is not hidden
