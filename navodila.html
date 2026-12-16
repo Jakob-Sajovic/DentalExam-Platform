@@ -336,7 +336,7 @@ na vaši napravi deluje.</p>
 <strong>Če je to besedilo rdeče, delo še ni končano.</strong></p>
 
 <h2>8. Kaj vas čaka v aplikaciji</h2>
-<p>Zavihki so isti kot v Excel dodatku — VPI/GBI, ICDAS, globine, RTG, opombe, OHIP-49 in FDI.
+<p>Zavihki so isti kot v Excel dodatku (razporeditev v poglavju <em>Razporeditev zavihkov</em> spodaj); Telerentgen, Fotografije in 3D so le v samostojni aplikaciji.
 Vnos poteka enako; podroben klinični opis je v dokumentu <em>Navodila za uporabo</em>.</p>
 
 <figure>
@@ -352,7 +352,7 @@ Vnos poteka enako; podroben klinični opis je v dokumentu <em>Navodila za uporab
 to določa zobe na vseh kartah (VPI/GBI, ICDAS, globine, zalivke) in seznam točk 3D skena; mlečni zobje so prikazani pod
 svojimi stalnimi nasledniki. Vnesite še spol, datum rojstva ali starost (datum rojstva izpolni starost na današnji dan,
 sama starost pa datuma rojstva ne), kraj bivanja, okolje (mesto, predmestje, podeželje) in statistično regijo. Spol in starost izpolnita tudi prvi dve vprašanji vprašalnika FDI, spol pa določa tabelo
-za izračun parodontalne rane na zavihku <em>Globine</em>. Vse se izpiše v glavi poročila.</p>
+za izračun parodontalne rane na zavihku <em>Parodontalni status</em>. Vse se izpiše v glavi poročila.</p>
 <p><strong>Kraj bivanja</strong> je iskalno polje: po dveh vpisanih črkah se pokaže seznam naselij Slovenije (tudi brez
 šumnikov, npr. »crnomelj«), ob imenu sta občina in statistična regija, ker ima več naselij isto ime. Izbira naselja
 izpolni <strong>občino</strong>, <strong>statistično regijo</strong>, <strong>stopnjo urbanizacije občine</strong> (DEGURBA:
@@ -368,19 +368,19 @@ bo treba ob novih podatkih SURS posodobiti. Seznam deluje tudi brez povezave. Vi
 v eno tabelo, tip naselja je preračun.</p>
 
 <h3>Parodontalni povzetek</h3>
-<p>Pod kartami na zavihku <em>Globine</em> aplikacija sproti izračuna povprečno in največjo globino sondiranja ter
+<p>Pod kartami na zavihku <em>Parodontalni status</em> aplikacija sproti izračuna povprečno in največjo globino sondiranja ter
 število in delež mest po globini: &lt; 4 mm, 4 do &lt; 6 mm in &#8805; 6 mm, poleg tega še &#8805; 5 mm in &#8805; 5,5 mm.
 Šteje tudi vhode razcepišč po stopnjah in molarje s prizadetostjo ter zobe — vse in brez tretjih molarjev (osnova 28 zob,
 samo pri stalnem zobovju). Mesta na manjkajočih zobeh in vsadkih niso šteta. Povzetek je v poročilu in v izvozu (stolpci
 <code>perio_…</code>, <code>teeth_present_28</code>, <code>teeth_missing_28</code>); stolpec <code>probing_&lt;zob&gt;_furcation</code>
 zdaj vsebuje najvišjo stopnjo razcepišča tega zoba.</p>
 <p><strong>Sprememba pri FDI:</strong> vprašanje 7 (krvavitev ob sondiranju) se zdaj izračuna iz krvavitve ob sondiranju (BOP)
-na zavihku <em>Globine</em>, ne več iz indeksa krvavitve dlesni (GBI). Če sondiranja ni, ostane neodgovorjeno.
+na zavihku <em>Parodontalni status</em>, ne več iz indeksa krvavitve dlesni (GBI). Če sondiranja ni, ostane neodgovorjeno.
 Starejši izvozi imajo pri tem vprašanju vrednost iz GBI.
 Tudi vprašanje 8 (globina sondiranja) ostane neodgovorjeno, če ni izmerjena nobena globina; prej je bil odgovor v tem primeru »&lt; 4 mm«.</p>
 
 <h3>Recesije in CAL</h3>
-<p>V oknu zoba na zavihku <em>Globine</em> je pod vsako globino polje <em>Rec.</em> za recesijo dlesni: razdalja od
+<p>V oknu zoba na zavihku <em>Parodontalni status</em> je pod vsako globino polje <em>Rec.</em> za recesijo dlesni: razdalja od
 cementno-sklenine meje (CEJ) do roba dlesni v milimetrih, od &minus;5 do +15. Pozitivna vrednost pomeni, da je rob dlesni
 apikalno od CEJ (razgaljena korenina), negativna, da je koronarno od nje (npr. povečana dlesen). Za minus na tablici uporabite
 tipkovnico s števkami in ločili (aplikacija namenoma ne odpre samo številčne tipkovnice, ker ta na iPadu nima minusa).
@@ -393,7 +393,7 @@ recesija / CAL; v izvozu so stolpci <code>rec_&lt;zob&gt;_&lt;mesto&gt;</code> (
 <code>perio_rec_…</code>, <code>perio_cal_…</code>.</p>
 
 <h3>Majavost zob in vzrok izgube zoba</h3>
-<p><strong>Majavost</strong> (po Millerju, 0–3) vpišete v oknu zoba na zavihku <em>Globine</em> pod mesti sondiranja:
+<p><strong>Majavost</strong> (po Millerju, 0–3) vpišete v oknu zoba na zavihku <em>Parodontalni status</em> pod mesti sondiranja:
 0 = fiziološka, 1 = do 1 mm vodoravno, 2 = več kot 1 mm vodoravno, 3 = tudi navpično. Ponovni dotik izbrane stopnje jo izbriše.
 Povzetek pokaže število ocenjenih zob, zobe po stopnjah in zobe s stopnjo 2 ali več.</p>
 <p><strong>Vzrok izgube zoba</strong> izberete na zavihku <em>ICDAS</em> pri zobu s posebno kodo manjkajočega zoba, vsadka ali
@@ -408,7 +408,7 @@ zaostale korenine (06) in mlečni zobje se ne štejejo. V izvozu so stolpci <cod
 <code>loss_cause_&lt;zob&gt;</code> (berejo se nazaj) ter izračunani <code>perio_mob_…</code> in <code>teeth_lost_…</code>.</p>
 
 <h3>Stadij in stopnja parodontitisa</h3>
-<p>Pod povzetki na zavihku <em>Globine</em> je okno <strong>Stadij in stopnja parodontitisa</strong>. Program predlaga stadij
+<p>Na zavihku <em>Parodontalna diagnoza</em> (do 3. 12. 2026 pod povzetki na zavihku Globine) je okno <strong>Stadij in stopnja parodontitisa</strong>. Program predlaga stadij
 (I–IV), obseg (lokaliziran, generaliziran, vzorec kočnik–sekalec) in stopnjo (A–C) po klasifikaciji AAP/EFP 2018 in pod predlogom
 našteje razloge. Predlog je pomoč, ne diagnoza: <strong>končno oceno izberete sami</strong> spodaj (gumb <em>Prevzemi predlog</em>
 jo prepiše iz predloga, posamezen gumb jo spremeni, ponovni dotik izbriše). Predlog z modro črtkano obrobo ostane viden tudi,
@@ -416,7 +416,7 @@ ko izberete drugače; poročilo izpiše oboje.</p>
 <ul>
 <li><strong>Stadij</strong> določa največji <strong>interdentalni CAL</strong> (mezialna in distalna mesta, globina + recesija):
 1–2 mm I, 3–4 mm II, &#8805; 5 mm III. Če recesij ni, se uporabi <strong>RTG izguba kosti</strong> na najslabšem mestu
-(&lt; 15 % I, 15–33 % II, &gt; 33 % III). Stadij se zviša: zaradi parodontitisa izgubljeni zobje (vzrok na zavihku ICDAS)
+(&lt; 15 % I, 15–33 % II, &gt; 33 % III; od 10. 12. 2026 najslabši zob s karte izgube kosti po zobeh). Stadij se zviša: zaradi parodontitisa izgubljeni zobje (vzrok na zavihku ICDAS)
 1–4 &rarr; vsaj III, 5 ali več &rarr; IV; največja globina 5 mm &rarr; vsaj II, 6 mm ali več, vertikalna izguba kosti &#8805; 3 mm,
 razcepišče razreda II/III ali zmeren defekt grebena &rarr; vsaj III; pri stadiju III ga na IV dvignejo majavost &#8805; 2,
 kolaps griza, migracija zob, manj kot 10 nasprotnih parov zob (izračuna se iz kartona), hud defekt grebena ali žvečna disfunkcija.</li>
@@ -445,33 +445,401 @@ kot kodo 2 vzame aproksimalni plak iz VPI, kot v epidemiološki študiji, zato g
 raziskavami CPITN. Oba sta v poročilu in v izvozu (stolpci <code>cpitn_…</code>, <code>cpitn_mod_…</code>, <code>calculus_S1</code>…<code>S6</code>,
 <code>api_teeth_pct</code>, <code>sbi_teeth_pct</code>). CPITN se računa samo pri stalnem zobovju.</p>
 
-<h3>Klinični izvid</h3>
-<p>Zavihek <em>Izvid</em> je takoj za zavihkom <em>Globine</em> (tudi v Excel dodatku).</p>
+<h3>Razporeditev zavihkov (od 3. 12. 2026)</h3>
+<p>Zavihki si sledijo v vrstnem redu pregleda (tudi v Excel dodatku): <em>Začetek</em>, <em>Preiskovanec</em>, <em>Anamneza</em>,
+<em>Stomatološka anamneza</em>, <em>Ekstraoralni pregled</em>, <em>Ustna sluznica</em>, <em>VPI/GBI</em>, <em>Zalivke</em>, <em>ICDAS</em>,
+<em>Ohranjenost/anomalije</em>, <em>Endodontija</em>, <em>Parodontalni status</em> (prej Globine), <em>Parodontalna diagnoza</em>,
+<em>Protetika</em>, <em>Okluzija</em>, <em>Onkologija</em> (le ob »Da« na Anamnezi), <em>RTG</em>, <em>Telerentgen</em>, <em>Fotografije</em>,
+<em>3D</em>, <em>Vprašalniki</em> (OHIP-49 in FDI), <em>Načrt zdravljenja</em> (od 15. 12. 2026), <em>Opombe</em> in <em>Shrani</em>. Premaknili so se le vnosi; podatki in stolpci v
+izvozu so enaki kot prej, zato se starejši pregledi odprejo brez sprememb. Novi zavihki imajo zdaj le premaknjene vnose; nove
+vsebine (npr. bolečina in prehrana, TMS, testi vitalnosti, Kennedyjev razred, CHASQ) pridejo v naslednjih različicah.</p>
 <ul>
-<li><strong>Zobje:</strong> tapnite zob in označite <em>frakturo</em>, <em>avitalen zob</em>, <em>neustrezno protetiko</em> in
-<em>obrabo</em> 0–3 (ponovni dotik izbriše). Na zobu se prikažejo oznake F, A, P in O1–O3. Manjkajoči zob ima lahko le oznako
-protetike, kadar je vsadek (90/91) ali mostovni člen (92/93); ko zob označite kot manjkajoč, se druge oznake izbrišejo.</li>
-<li><strong>Ugotovitve:</strong> neustrezne zalivke, erozije, abrazije, fistula, anomalije položaja, tesnoba, okluzijska travma,
-bruksizem in patologija mehkih tkiv (z opisom), vsaka da/ne. <em>Neustrezne zalivke</em> program predlaga, če ima katera ploskev
-ICDAS kodo 7 (gumb »Da« s črtkano obrobo); dokler ne odgovorite, v izvozu in poročilu šteje kot »da«.</li>
-<li><strong>Okluzija:</strong> Angleov razred (I, II/1, II/2, III, kolaps griza), odprti in globoki griz v mm ter funkcijska diagnoza.
-Če je na zavihku 3D izmerjen intraoralni posnetek, so pod vnosom za primerjavo izpisani incizalni previs, sagitalna stopnica in
-molarni odnos; vnosa ne prepišejo.</li>
-<li><strong>Trizem:</strong> največje odpiranje med sekalci (MIO, mm); trizem pomeni MIO &#8804; 35 mm (blag 26–35, zmeren 16–25,
+<li><strong>Stomatološka anamneza:</strong> ustna higiena in obiski pri zobozdravniku (prej na Anamnezi) ter <em>bruksizem</em> (prej na Ohranjenosti).</li>
+<li><strong>Ekstraoralni pregled:</strong> <em>trizmus</em> (prej Kserostomija/Trizmus).</li>
+<li><strong>Ustna sluznica:</strong> <em>patologija mehkih tkiv</em> z opisom (prej na Ohranjenosti) in <em>kserostomija</em> (prej Kserostomija/Trizmus).</li>
+<li><strong>Endodontija:</strong> <em>avitalen zob</em> (prej na Ohranjenosti), na svoji karti zob.</li>
+<li><strong>Parodontalna diagnoza:</strong> <em>stadij in stopnja parodontitisa</em> ter <em>CPITN</em> (prej na Globinah). Razcepišča ostanejo na zavihku Parodontalni status.</li>
+<li><strong>Protetika:</strong> <em>neustrezna protetika</em> po zobeh (prej na Ohranjenosti), na svoji karti zob.</li>
+<li><strong>Vprašalniki:</strong> OHIP-49 in FDI na enem zavihku (prej dva zavihka).</li>
+</ul>
+
+<h3>Povečava slik in celotne aplikacije (od 7. 12. 2026)</h3>
+<p>Na zavihku <em>RTG</em> tapnite sliko ali gumb <em>🔍 Povečaj</em>: slika se odpre čez cel zaslon. Povečate jo z dvema prstoma,
+s koleščkom miške ali z gumboma + in −. Povečano sliko premikate tako, da jo pritisnete in povlečete. <em>Cela slika</em> jo znova
+pokaže v celoti, <em>← Nazaj</em> (ali tipka Esc) jo zapre. Enako premikanje s potegom velja na zavihkih <em>Telerentgen</em> in
+<em>Fotografije</em>; slike ni več mogoče povleči povsem iz okvirja. Na telefonu lahko z dvema prstoma povečate tudi celotno
+aplikacijo; na sliki ali 3D-pogledu se namesto strani poveča slika.</p>
+
+<h3>Karte zob: kvadranti (od 4. 12. 2026)</h3>
+<p>Vse karte zob (VPI/GBI, Zalivke, ICDAS, Ohranjenost, Endodontija, Protetika, Parodontalni status, Onkologija) imajo križ, ki loči
+kvadrante: navpična črta med 11/21 (41/31), vodoravna med zgornjo in spodnjo čeljustjo, ob koncih navpične črte pa številke
+kvadrantov (1 | 2 zgoraj, 4 | 3 spodaj; mlečno zobovje 5–8, mešano 1/5 …). Na ozkem zaslonu se karte Ohranjenost, Endodontija,
+Protetika in Onkologija razvrstijo v štiri vrstice, vsaka z oznako svojega kvadranta. Številke zob so večje. Križ je tudi na kartah
+in v preglednicah po zobeh v poročilu (debelejša črta med 11 in 21).</p>
+
+<h3>Anamneza: izbira zdravil s seznama (od 4. 12. 2026)</h3>
+<p>Ko pri »Jemlje zdravila« izberete »Da«, z gumbom <em>+ Dodaj zdravilo</em> dodate vrstico za vsako zdravilo. V polje za ime začnite pisati
+ime zdravila ali učinkovino (npr. »lekadol« ali »paracetamol«; šumniki niso potrebni) in izberite s seznama Centralne baze zdravil (CBZ).
+Izbira doda učinkovino in kodo ATC ter označi skupino zdravila (npr. Analgetiki); skupine lahko še vedno popravite sami. Odmerek vpišite
+v polje desno (npr. »1 tbl zjutraj«). Zdravilo, ki ga ni na seznamu, vpišite prosto; pod imenom piše »Prost vnos«. Vrstico odstranite s ✕.
+Polje »Druga zdravila« ostane za prosto besedilo. Seznam se naloži ob prvi uporabi polja in deluje tudi brez povezave.</p>
+
+<h3>Anamneza: alergije, varnostna vprašanja, razširjen seznam bolezni (od 8. 12. 2026)</h3>
+<p>Zavihek <em>Anamneza</em> ima tri nove dele, ki sledijo vprašalniku o zdravju Stomatološke klinike (OB 4729):</p>
+<ul>
+<li><strong>Razširjen seznam bolezni:</strong> pod kratkim seznamom je zložen seznam 24 bolezni v petih skupinah (srce, dihala, okužbe in jetra,
+kri in novotvorbe, drugo). Odprete ga z dotikom naslova; ko so v njem odgovori, se odpre sam. Gumb <em>Ostale s tega seznama: ne</em> označi
+»Ne« pri vseh še neodgovorjenih boleznih tega seznama. Ob »Da« pri srčnem stanju iz prve skupine (okvara ali umetna zaklopka, pljučni »shunt«,
+endokarditis, prirojena srčna okvara, srčni spodbujevalnik) se izpiše opozorilo, da se pred posegom presoja antibiotična zaščita. Opozorilo je
+opomnik, odločitev je zdravnikova.</li>
+<li><strong>Alergije:</strong> ob »Da« označite snovi (penicilin, lokalni anestetik, lateks …) in po potrebi opišite snov in reakcijo. Alergija se
+izpiše rdeče na zavihku in v poročilu.</li>
+<li><strong>Varnostna vprašanja:</strong> zdravljenje pri zdravniku in v bolnišnici v zadnjih 2 letih, zapleti pri anesteziji, motnje strjevanja
+krvi, obsevanje glave in vratu, nalezljiva bolezen, transfuzija, HIV. Ob »Da« se pri vprašanjih, kjer obrazec to zahteva, odpre polje za opis.
+Pri obsevanju glave ali vratu vas aplikacija opomni na oznako »Onkološki bolnik — glava in vrat«.</li>
+</ul>
+<p>Pri nosečnosti »Da« se prikaže polje za predvideni datum poroda. Starejši pregledi se odprejo brez sprememb; nova polja so v njih prazna.</p>
+
+<h3>Stomatološka anamneza: nove vsebine (od 8. 12. 2026)</h3>
+<p>Zavihek <em>Stomatološka anamneza</em> ima zdaj osem delov, v tem vrstnem redu:</p>
+<ol>
+<li><strong>Glavna težava in sedanja bolezen:</strong> prosto besedilo; sem se je preselilo tudi <em>Trajanje težav (let)</em>.</li>
+<li><strong>Anamneza bolečine</strong> (kot v endodontskem in restavrativnem protokolu): status, bolečina ne / občasna / stalna. Pri občasni ali
+stalni bolečini se odprejo jakost 0–10, kvaliteta, omejenost, opis, trajanje, sprožilci, kaj bolečino ublaži in mesto. Če izberete »Ne«,
+se podrobnosti izbrišejo.</li>
+<li><strong>Dosedanje zdravljenje:</strong> da / ne za anestezijo, ekstrakcije, oralnokirurške posege, zdravljenje pri parodontologu (prej pri
+ustni higieni), endodontsko zdravljenje, fiksno in snemno protetiko, opornico in ortodontsko zdravljenje; ob »Da« vpišite kateri in kdaj.
+Gumb <em>Ostalo: ne</em> zapolni neodgovorjene vrstice. Spodaj so poškodbe zob, čeljusti ali glave (starost, kdaj in kje).</li>
+<li><strong>Ustna higiena in oskrba:</strong> kot prej; dodana je <em>ročnost</em> (desničar / levičar).</li>
+<li><strong>Prehrana:</strong> glavni obroki, sladki prigrizki med obroki ter sladke ali kisle pijače na dan; aplikacija sešteje sladke vnose.</li>
+<li><strong>Navade in parafunkcije:</strong> bruksizem (ob »Da« še nočno / dnevno), grizenje nohtov, druge razvade; navade v otroštvu (dojenje,
+steklenička, duda, sesanje prsta) s starostjo, do katere so trajale (meseci ali leta), ali oznako <em>Še traja</em>.</li>
+<li><strong>Družinska anamneza:</strong> za mater, očeta, sestre in brate označite prirojene nepravilnosti, nepravilno raščene zobe, neizraščene /
+nadštevilne / manjkajoče zobe, ortodontski aparat ter parodontalno bolezen. Vsak dotik polja zamenja odgovor: da → ne → prazno.</li>
+<li><strong>Razvoj in otroške bolezni:</strong> starost ob izrasti prvega mlečnega zoba in prvega stalnega sekalca, prehladna obolenja,
+odstranitev žrelnice in mandljev, otroške bolezni (ali »Ne ve«), šola in prostočasne dejavnosti.</li>
+</ol>
+<p>Družinska anamneza, navade v otroštvu in razvoj sledijo anamnestičnima vprašalnikoma za ortodontijo (OB 4900, OB 4912). Vse se izpiše v
+poročilu pod <em>Stomatološka anamneza</em> in izvozi v stolpcih z imenom <code>dh_…</code> (anamneza: <code>anam_…</code>).</p>
+
+<h3>Ekstraoralni pregled: nove vsebine (od 8. 12. 2026)</h3>
+<p>Zavihek <em>Ekstraoralni pregled</em> ima zdaj šest delov, v tem vrstnem redu:</p>
+<ol>
+<li><strong>Vitalni znaki:</strong> krvni tlak (sistolični in diastolični), pulz in telesna temperatura. Tlak 140/90 mmHg ali več
+(ena od vrednosti) se označi kot povišan z napotkom, da meritev ponovite; to je opomnik, ne diagnoza.</li>
+<li><strong>Obraz:</strong> oblika obraza (več izbir), asimetrija (ob »Da« opis), obrazni profil (raven / konveksen / konkaven) in polje
+za druge ugotovitve (koža, oči, nos, lasje, nohti).</li>
+<li><strong>Vrat in žleze:</strong> bezgavke (ob »Povečane« opišite skupino in stran), ščitnica, velike žleze slinavke, ekstraoralna
+oteklina in fistula.</li>
+<li><strong>Čeljustni sklep in žvečne mišice:</strong> pri vsakem znaku (bolečina / občutljivost, pokanje, škrtanje, zatekanje) označite
+stran z gumboma <em>D</em> (desno) in <em>L</em> (levo); stran je preiskovančeva. <em>Sklep brez posebnosti</em> pomeni, da je bil sklep
+pregledan in je brez znakov. Sledijo pot odpiranja ust (ravna, deviacija, defleksija; pri odklonu še stran), tonus žvečnih mišic in
+bolečnost mišic na otip.</li>
+<li><strong>Gibi čeljusti in trizmus:</strong> kot prej (največje odpiranje, protruzija, laterotruziji, test treh prstov, bolečina ob
+odpiranju); dodana je <em>retruzija</em>.</li>
+<li><strong>Orofacialne funkcije:</strong> stik ustnic v mirovanju, dihanje, drža odprtih ust, požiranje, žvečenje, motena izreka
+(ob »Da« označite skupine glasov), razvade in vsiljen griz.</li>
+</ol>
+<p>Asimetrija, profil in orofacialne funkcije sledijo obrazcu prvega ortodontskega pregleda (OB 4924). Vse se izpiše v poročilu pod
+<em>Ekstraoralni pregled</em> in izvozi v stolpcih z imenom <code>eo_…</code>; retruzija je v stolpcu <code>trismus_retrusion_mm</code>.</p>
+
+<h3>3D meritve obraza (od 15. 12. 2026)</h3>
+<p>Na zavihku <em>3D</em> ima sken glave (Artec) zdaj 28 točk in 34 meritev, urejenih po skupinah: višine obraza, širine obraza in oči,
+nos z ustnicama in brado, koti ter razmerja.</p>
+<ul>
+<li><strong>Nove točke:</strong> kolumela, sublabiale, menton ter zigion in artikulare desno in levo. Na seznamu so najprej točke
+spredaj, nato vse na desni in nazadnje vse na levi strani, zato glavo na vsako stran zasukate le enkrat.</li>
+<li><strong>Nove meritve:</strong> višina obraza do mentona, srednja tretjina obraza, bizigomatična širina, širina vsake očesne reže in
+razlika med njima, višina filtruma in vermilionov, nazofrontalni, mentolabialni in gonialni kot (desno in levo), kantalni in obrazni
+indeks ter razmerje med spodnjo in srednjo tretjino obraza.</li>
+<li><strong>Izbira je vaša.</strong> Postavite le točke, ki jih potrebujete: izračunajo in v poročilu izpišejo se samo meritve z vsemi
+točkami. Nekatere meritve imajo dve različici (npr. nazolabialni kot od konice nosu ali od kolumele, višina obraza od n do gn ali od g
+do me); točke v oklepaju povedo, katera je katera. Mesto vsake točke določi uporabnik.</li>
+<li><strong>Desno in levo sta vedno bolnikova stran.</strong> V pogledu od spredaj je bolnikova desna na levi strani zaslona. Ko so
+postavljene točke n, sn in prn, aplikacija opozori, če sta desna in leva točka para videti zamenjani.</li>
+<li><strong>Razlika med desno in levo</strong> do približno 1 mm je v okviru napake pri postavljanju točk.</li>
+<li><strong>Starejši pregledi</strong> se odprejo brez sprememb; nove meritve, za katere so točke že postavljene, se izračunajo same.</li>
+</ul>
+<p>V poročilu so pri glavi izpisane le izmerjene vrednosti. Izvoz ima 40 novih stolpcev (<code>s3_head_…</code>).</p>
+
+<h3>Načrt zdravljenja (od 15. 12. 2026)</h3>
+<p>Nov zavihek <em>Načrt zdravljenja</em> je med zavihkoma <em>Vprašalniki</em> in <em>Opombe</em>. Ima iste stolpce in kode kot
+tabela »Načrt zdravljenja« v skupnem zobnem protokolu: higienska faza, ekstrakcija, preventivni posegi, plomba, endodontija,
+parodontalno zdravljenje in fiksna protetika.</p>
+<ul>
+<li><strong>Načrt po zobeh.</strong> Tapnite zob in izberite posege; pri enem zobu jih je lahko več, ponoven dotik poseg odstrani.
+Dodate lahko kratko opombo. Na karti so kode v barvi svojega stolpca (pri več kot treh kodah je izpisano +1, +2 …), pod karto je
+seznam z imeni posegov. Kode PP, AP in I pomenijo v različnih stolpcih različne posege, zato je na gumbih vedno tudi ime.</li>
+<li><strong>Več zob hkrati.</strong> Z gumbom <em>Več zob hkrati</em> izberete več zob ali ves kvadrant in jim poseg vpišete z enim
+dotikom, npr. luščenje in glajenje korenin. Oznaka 6/7 na gumbu pomeni, da ima poseg šest od sedmih izbranih zob.</li>
+<li><strong>Manjkajoči zob, implantat, neizrasel zob.</strong> Na mestu manjkajočega zoba lahko načrtujete implantat ali prevleko (člen
+mostička), na implantatu prevleko in kirurške posege ob njem, pri neizraslem zobu tudi ekstrakcijo. Ko zob na katerem koli zavihku
+označite kot manjkajoč, se iz načrta izbrišejo posegi, ki tam niso več mogoči; implantat, prevleka in opomba ostanejo.</li>
+<li><strong>Iz drugih zavihkov.</strong> Ob izbranem zobu so našteti izvidi z drugih zavihkov (npr. karies, vitalnost, globine, prognoza).
+Program načrta ne izpolnjuje sam. S črtkanim robom predlaga le ekstrakcijo, ki je že načrtovana na zavihku Onkologija, in odstranitev
+previsa, označenega ob prognozi.</li>
+<li><strong>Opozorila.</strong> Program opozori na poseg v kosti v polju visoke doze in pri antiresorptivih, na ekstrakcijo skupaj z
+zdravljenjem, ki zob ohranja, in na totalno protezo v čeljusti z zobmi, ki niso načrtovani za ekstrakcijo. Vnosa ne prepreči.</li>
+<li><strong>Snemna protetika</strong> se načrtuje za vsako čeljust: totalna (ZTP, STP) ali parcialna proteza (ZPP, SPP). Kennedyjev
+razred ob parcialni protezi se prebere z zavihka <em>Protetika</em> in velja za današnje stanje zob.</li>
+<li><strong>Splošno:</strong> sistemska faza, opis načrta in čas do kontrole v mesecih (3, 6, 12 ali drugo).</li>
+</ul>
+<p>V poročilu je tabela z načrtovanimi zobmi in stolpci, ki so v uporabi, pod njo pa razlaga uporabljenih kod. V Excelu so podatki v
+stolpcih <code>tp_…</code>. Gumb <em>Ponastavi načrt</em> izbriše ves načrt (z drugim dotikom za potrditev).</p>
+
+<h3>Vprašalnika CHASQ in RS-14 (od 14. 12. 2026)</h3>
+<p>Na zavihku <em>Vprašalniki</em> sta pod OHIP-49 in vprašalnikom FDI dva nova razdelka. Sta zložena: odprete ju z dotikom
+naslova. Razdelek, ki že ima odgovore, se ob odprtju pregleda odpre sam. Na vprašanja odgovarja preiskovanec ali starš,
+zato je vsako vprašanje izpisano v celoti, z vsemi odgovori in s pomenom obeh koncev lestvice. Ponoven dotik izbranega
+odgovora ga izbriše.</p>
+<p><strong>Kdo odgovarja.</strong> Vsak vprašalnik ima tri obrazce: za preiskovanca (pri CHASQ <em>Mladostnik</em>) ter za
+<em>Starša 1</em> in <em>Starša 2</em>. Vsak ima svoje odgovore, zato lahko ob istem pregledu odgovorijo vsi. Z gumbom pod
+<em>Obrazec na zaslonu</em> izberete, čigav obrazec je prikazan; gumb pokaže, koliko vprašanj je odgovorjenih. Ponoven dotik
+gumba vprašanja skrije (na primer, preden tablico dobi druga oseba).</p>
+<p><strong>Osnovni podatki starša.</strong> Nad obrazcem starša je glava z osnovnimi podatki: razmerje do preiskovanca (mati,
+oče, skrbnik, drugo), ime, priimek, datum rojstva in šifra. Vsa polja so neobvezna; namesto imena lahko vpišete le šifro.
+Podatke vpišete enkrat: ista glava se pokaže pri obeh vprašalnikih. Gumba za ponastavitev vprašalnika podatkov o starših
+ne izbrišeta.</p>
+<p><strong>CHASQ-SI</strong> (zadovoljstvo s sluhom, izgledom in govorom; 15 vprašanj, odgovori od 10 do 0). Izvajalec
+najprej izbere <strong>stanje</strong> (shiza, kraniosinostoza ali brez). Besedilo je dobesedno iz papirnatih predlog:</p>
+<ul>
+<li>mladostnik in shiza: obrazec za mladostnike;</li>
+<li>mladostnik in kraniosinostoza: obrazec za mladostnike z besedilom za kraniosinostozo;</li>
+<li>starš in shiza: obrazec za starše;</li>
+<li>starš in kraniosinostoza: obrazec za starše brez 15. vprašanja, ker predloge s tem besedilom ni;</li>
+<li>brez shize ali kraniosinostoze: obrazec brez 15. vprašanja (vprašanje sprašuje po opaznosti stanja).</li>
+</ul>
+<p>Stanje program le predlaga (gumb s črtkanim robom): <em>Kraniosinostoza</em>, če je označena na zavihku
+<em>Anamneza</em>, in <em>Shiza</em>, če je zabeležena na zavihku <em>3D</em> ali pri oceni Huddart–Bodenham.</p>
+<p>Ocene so izračunane kot v preglednici <code>CHASQ_vrednotenje.xlsx</code>: <em>značilnosti 1. vrste</em> so vprašanja
+1–6, 8, 13 in 15, <em>značilnosti 2. vrste</em> vprašanja 7, 9–12 in 14, <em>skupaj</em> je njuna vsota. Pri manjkajočih
+odgovorih je vsota skupine preračunana na polno število vprašanj (pri 8 odgovorih od 9 je pomnožena z 9/8); ob njej sta
+izpisani surova vrednost in število odgovorov. Vprašanje, ki ni zastavljeno, šteje kot manjkajoč odgovor. Skupna ocena se
+izpiše, ko ima vsaka skupina vsaj en odgovor.</p>
+<p><strong>RS-14</strong> (Lestvica za samooceno žilavosti; 14 trditev, odgovori od 1 <em>sploh se ne strinjam</em> do 7
+<em>popolnoma se strinjam</em>). Vsak ocenjuje sebe. Skupni rezultat (14–98) se izpiše šele, ko je odgovorjenih vseh 14
+trditev; do takrat razdelek pokaže število odgovorjenih. Program rezultata ne razvršča v razrede.</p>
+<p>V poročilu je vsak vprašalnik le, če ima vsaj en odgovor: ocene in vsi posamezni odgovori, ločeno za vsakega, ki je
+odgovarjal, pri starših z njihovimi osnovnimi podatki. V Excelu so odgovori v stolpcih <code>chasq_pt_…</code> in
+<code>rs14_pt_…</code> (preiskovanec), <code>…_p1_…</code> (starš 1) in <code>…_p2_…</code> (starš 2), stanje v
+<code>chasq_condition</code>, podatki o starših v <code>par1_…</code> in <code>par2_…</code>. Gumba <em>Ponastavi CHASQ</em>
+in <em>Ponastavi RS-14</em> izbrišeta vsak svoj vprašalnik za vse tri osebe (z drugim dotikom za potrditev).</p>
+<p><strong>Kraniosinostoza na zavihku Anamneza.</strong> Na dnu <em>razširjenega seznama bolezni</em> je nova skupina
+<em>Prirojena stanja</em> z vprašanjem <em>Kraniosinostoza</em> (da / ne). V Excelu je v stolpcu
+<code>anam_craniosynostosis</code>.</p>
+
+<h3>Tveganje za karies (od 14. 12. 2026)</h3>
+<p>Na dnu zavihka <em>ICDAS</em>, pod koreninskim kariesom, je razdelek <em>Tveganje za karies</em>. Vpišete
+<strong>število novih karioznih lezij v zadnjem letu</strong>, izberete <strong>oceno</strong> (nizko, srednje, visoko) in po
+želji dodate utemeljitev. Ponoven dotik izbrane ocene jo izbriše.</p>
+<p>Program oceno le predlaga (gumb s črtkanim robom); izbere jo izvajalec. Predlog upošteva tri podatke:</p>
+<ol>
+<li>število novih lezij v zadnjem letu;</li>
+<li>zobe s kariesom zdaj: K na karti KEP (iz kod ICDAS 3 ali več ali iz poenostavljenega vnosa), razen zob z oznako
+<em>neaktiven</em>, in zobe s koreninskim kariesom z defektom (koda 2);</li>
+<li>sladke vnose med obroki (prigrizki in pijače) z zavihka <em>Stomatološka anamneza</em>; pogosti so več kot 3 na dan.</li>
+</ol>
+<p>Predlog je <strong>visoko</strong> pri treh ali več lezijah (šteje večje od obeh števil: novih lezij ali zob s kariesom) ali
+pri vsaj eni leziji ob pogostih sladkih vnosih; <strong>srednje</strong> pri eni ali dveh lezijah ali le pri pogostih sladkih
+vnosih; <strong>nizko</strong> brez lezij in brez pogostih sladkih vnosov, vendar le, če so vneseni vsi trije podatki. Kadar
+kateri podatek manjka, ga razdelek našteje pod <em>Manjka</em>. Plak, slina, fluoridi in drugi dejavniki v predlog niso
+vključeni: upoštevajte jih pri svoji oceni in jih zapišite v opombo.</p>
+<p>V poročilu je razdelek le, če ste kaj vpisali (oceno, število lezij ali opombo); izpišeta se ocena izvajalca in predlog
+programa. Gumb <em>Ponastavi ICDAS</em> izbriše tudi te vnose. V Excelu so stolpci <code>cr_…</code>:
+<code>cr_new_lesions</code>, <code>cr_level</code> (low / medium / high) in <code>cr_note</code> ter izračunani
+<code>cr_suggested</code>, <code>cr_lesion_teeth</code>, <code>cr_sugar_frequent</code> in <code>cr_missing_inputs</code>.</p>
+
+<h3>Plakovni indeks po Silness–Löeju, IPMP in ISK (od 11. 12. 2026)</h3>
+<p>Na zavihku <em>VPI/GBI</em> so pod kartama VPI in GBI trije zloženi razdelki. Odprete jih z dotikom naslova; razdelek s podatki
+se odpre sam.</p>
+<ol>
+<li><strong>Plakovni indeks (Silness–Löe)</strong>: izberite oceno 0–3 (pomen ocene je izpisan pod gumbi) in tapnite ploskev zoba
+na karti. Ponoven dotik z isto oceno jo izbriše. Pri <em>Cel zob</em> en dotik oceni vse štiri ploskve zoba. Ocena zoba je
+povprečje njegovih ploskev, indeks pa povprečje zob (dve decimalki). Gumb <em>Neocenjene ploskve: 0</em> oceni vse preostale
+ploskve z 0.</li>
+<li><strong>IPMP</strong> (plak v medzobnih prostorih) in <strong>ISK</strong> (sulkusna krvavitev): vsak gumb je medzobni prostor
+med zoboma, ki sta izpisana na njem. Prvi dotik pomeni +, drugi −, tretji izbriše oceno. Gumb <em>Neocenjeni prostori: −</em>
+oceni preostale z −. Delež je število pozitivnih med ocenjenimi prostori.</li>
+</ol>
+<p>Neocenjena ploskev ali prostor se ne šteje kot 0. Manjkajoče zobe še vedno označite z gumbom ✕ pri karti VPI (ali na ICDAS):
+manjkajoči zob nima ocene po Silness–Löeju, ob njem pa ni medzobnih prostorov. Gumb <em>Počisti</em> (drugi dotik potrdi)
+izbriše en indeks. V poročilu sta indeksa za GBI, v Excelu pa stolpci <code>ix_…</code>: ocene po ploskvah v <code>ix_pi</code>
+(npr. <code>16:m0d1b2o3</code>), prostori v <code>ix_ipmp</code> in <code>ix_isk</code> (npr. <code>17/16:1, 16/15:0</code>).</p>
+
+<h3>Ustna sluznica: pregled po predelih in spremembe (od 11. 12. 2026)</h3>
+<p>Zavihek <em>Ustna sluznica</em> ima zdaj štiri dele, po vrsti:</p>
+<ol>
+<li><strong>Sluznica po predelih</strong>: ustnice, lična sluznica, dlesen in alveolarna sluznica, trdo nebo, mehko nebo, žrelo in
+goltna ožina, jezik, ustno dno. Za vsak predel izberite <em>Normalna</em> ali <em>Spremenjena</em>. Pri spremenjenem predelu
+dodajte spremembo (vrsta, npr. ulceracija ali plak; barva; stran; velikost v mm; opis); predelov je lahko več, sprememb do 30.
+Predel s spremembo ostane spremenjen; <em>Normalna</em> je zaklenjena, dokler sprememb ne odstranite (»Odstrani« zahteva drugi dotik).
+Gumb <em>Preostali predeli: normalna</em> izpolni vse neocenjene predele razen tistih s predlogom. Pod predeli je polje
+<em>Opis in opombe</em>.</li>
+<li><strong>Posebnosti po predelih</strong>: ustnična frenuluma, normalne različice lične sluznice (Fordyceova zrnca, levkedem,
+linea alba), torus palatinus, papila inciziva, podajnost mehkega neba, refleks draženja, nebnici, velikost, površina in papile
+jezika, frenulum jezika, torus mandibularis in palpacija ustnega dna. Vneta papila, povečani ali vneti nebnici, rdeč jezik,
+lingua geographica, atrofične papile in najdba ob palpaciji predlagajo »Spremenjena« (črtkan gumb), dokler predela ne ocenite.</li>
+<li><strong>Dlesen</strong>: fenotip (tanka ali debela), površina in obloge.</li>
+<li><strong>Kserostomija</strong> kot doslej.</li>
+</ol>
+<p>Vprašanje »Patologija mehkih tkiv« ni več posebej: ko ocenite predele, je odgovor »da«, če je kateri predel spremenjen, in »ne«,
+če je vseh osem normalnih. Pri pregledih, shranjenih prej, se prejšnji odgovor pokaže nad predeli, besedilo pa ostane v polju
+<em>Opis in opombe</em>. Vse se izpiše v poročilu pod <em>Ustna sluznica</em> in izvozi v stolpcih <code>muc_…</code>; spremembe so
+v stolpcu <code>muc_changes</code> kot <code>predel:stran:vrsta:barva:velikost</code> (npr. <code>tongue:left:ulceration:red:5</code>),
+opisi v <code>muc_change_notes</code>, ločeni z navpičnico.</p>
+
+<h3>Protetika: Kennedyjev razred, proteze, brezzobi greben (od 10. 12. 2026)</h3>
+<p>Zavihek <em>Protetika</em> ima zdaj pet delov, po vrsti:</p>
+<ol>
+<li><strong>Kennedyjev razred</strong> za zgornjo in spodnjo čeljust se izračuna iz zobne karte: upošteva zobe, ki so označeni kot
+manjkajoči na zavihkih ICDAS, Plak in krvavitev ali Parodontalni status. Manjkajoči tretji molarji se ne upoštevajo, prisotni se
+(lahko so nosilci). Vsadki in mostovni členi štejejo kot zobje. Pod razredom so vrzeli (npr. »vrzeli 44, 35–37«). Če se izračun ne
+ujema s kliničnim stanjem, izberite <em>popravek</em> (I, II, III, IV, Brezzoba ali Ni vrzeli, pri I–III še število modifikacij);
+ponovni dotik izbranega popravka ga izbriše. Izračun je samo pri stalnem zobovju.</li>
+<li><strong>Neustrezna protetika</strong> po zobeh kot doslej.</li>
+<li><strong>Obstoječe proteze</strong> za vsako čeljust: vrsta (brez proteze, totalna, totalna na vsadkih, delna z ulito kovinsko
+bazo, delna akrilatna, drugo), starost v letih, retencija in higiena proteze. Če se vrsta proteze ne ujema z zobno karto (npr.
+totalna proteza, na karti pa so zobje), se pokaže opozorilo; vnosa ne prepreči.</li>
+<li><strong>Brezzobi greben</strong> za čeljust z vrzeljo ali s protezo: sluznica, oblika, podvisi (kje) in resorpcija.</li>
+<li><strong>Interokluzalni prostor</strong> v mirovnem položaju spodnje čeljusti, v mm.</li>
+</ol>
+<p>V poročilu so vsi deli v enem razdelku <em>Protetika</em>; vrstici s Kennedyjevim razredom se izpišeta, če ima vsaj ena čeljust
+vrzel ali popravek. Izvoz: stolpci <code>prost_…</code>, npr. <code>prost_kennedy_lower_override</code> = <code>II/1</code>,
+izračun v <code>prost_kennedy_lower_computed</code>, veljavni razred in število modifikacij v <code>prost_kennedy_lower_class</code>
+in <code>prost_kennedy_lower_mod</code>, vir (<code>computed</code> ali <code>override</code>) v
+<code>prost_kennedy_lower_source</code>.</p>
+
+<h3>Parodont: supuracija, izguba kosti po zobeh in prognoza (od 10. 12. 2026)</h3>
+<p><strong>Supuracija ob sondiranju</strong> na zavihku <em>Parodontalni status</em>: v okencu zoba je pri vsakem od šestih mest
+poleg <em>Krvavitev</em> še <em>Supuracija</em> (na zaslonu je strokovni izraz, ker zaslon lahko vidi tudi pacient). Številka zoba s supuracijo dobi oranžno piko, pod karto je vrstica s številom mest in zobmi
+(npr. »16 (MB, DL)«). Gumb <em>Ponastavi globine</em> izbriše tudi supuracijo.</p>
+<p>Zavihek <em>Parodontalna diagnoza</em> ima zdaj štiri dele, po vrsti:</p>
+<ol>
+<li><strong>RTG izguba kosti po zobeh.</strong> Tapnite zob in za <em>mezialno</em> in <em>distalno</em> izberite delež dolžine korenine
+(0, ¼, ⅓, ½, ⅔, ¾) ali vpišite odstotek, ter vrsto: <em>H</em> horizontalna, <em>V</em> vertikalna. Ponovni dotik izbriše. Na zobu je
+največja izguba (barva: do 15 %, 15–33 %, nad 33 %) in V. Vpisujejo se prisotni stalni zobje.</li>
+<li><strong>Stadij in stopnja.</strong> Polji »RTG izguba kosti (%)« in »Zob z največjo izgubo kosti« sta odstranjeni: stadij in stopnja
+vzameta <strong>najslabši zob</strong> iz karte zgoraj. Pregled, v katerem je bila izguba kosti vpisana prej kot ena vrednost, jo
+pokaže kot <em>prejšnji vnos</em> in jo uporablja, dokler ne vpišete izgube kosti po zobeh. CAL ima še vedno prednost pred RTG izgubo
+kosti. Če je na RTG označena vertikalna izguba, je pri »Vertikalna izguba kosti ≥ 3 mm« gumb <em>Da</em> črtkan: odgovorite sami,
+ali je izguba 3 mm ali več.</li>
+<li><strong>CPITN</strong> kot doslej.</li>
+<li><strong>Prognoza po zobeh.</strong> Tapnite zob in izberite 1 dobra, 2 ugodna, 3 slaba ali 4 brezupna (merila protokola
+Parodontologija so pod <em>Merila</em>). Nad karto so splošni dejavniki (starost, kajenje, sladkorna bolezen, bruksizem), v okencu
+zoba lokalni: globina, CAL, krvavitev, supuracija, majavost, razcepišče, izguba kosti, neustrezna zalivka (ICDAS 7), karies, previsni rob,
+neustrezna protetika, koreninsko polnjen zob, PAI. Oranžni dejavniki govorijo za slabšo prognozo. <strong>Prognoze program ne
+nastavi sam.</strong> Tu označite tudi <em>Previsni rob zalivke ali prevleke</em>.</li>
+</ol>
+<p>Manjkajoči zobje, vsadki in mostovni členi se ne vpisujejo; zob, ki postane manjkajoč, izgubi vnose. V poročilu so izguba kosti
+pred stadijem, prognoza po CPITN in supuracija za BOP. Izvoz: stolpci <code>pdx_…</code>, ena celica na podatek, npr.
+<code>pdx_supp</code> = <code>16:mb+dl</code>, <code>pdx_bone_m</code> = <code>16:50V, 21:33</code>, <code>pdx_prognosis</code> =
+<code>16:3</code>; uporabljena izguba kosti in njen vir sta v <code>staging_bone_loss_used_pct</code>, <code>…_tooth</code> in
+<code>staging_bone_loss_source</code> (<code>per_tooth</code> ali <code>manual</code>).</p>
+
+<h3>Endodontija: testi, PAI in diagnoza (od 9. 12. 2026)</h3>
+<p>Zavihek <em>Endodontija</em> ima namesto karte »avitalen zob« endodontski izvid po zobeh. Tapnite zob in vpišite:</p>
+<ul>
+<li><strong>Vitalnost</strong> (<em>Vitalen</em> / <em>Avitalen</em>) — odločite vi. Dokler ne odgovorite, jo predlagajo testi (črtkan
+okvir): odziv na katerikoli test pomeni vitalen, le brez odziva na vse vnesene teste avitalen. Zob, ki je bil pred tem označen kot
+avitalen (stara oznaka A), ostane avitalen, dokler ne izberete novega odgovora.</li>
+<li><strong>Test na hladno</strong> (+ odziv / − brez odziva) in <strong>EPT</strong> (odčitek ob odzivu ali <em>Brez odziva</em>).</li>
+<li><strong>Perkusija</strong> in <strong>apikalna palpacija</strong> (+ / −).</li>
+<li><strong>Koreninsko polnjen</strong> zob in <strong>razvojna napaka zoba</strong> (označi ali odznači).</li>
+<li><strong>Periapikalna lezija</strong> (da / ne) in <strong>PAI 1–5</strong> (največji na zobu). Brez odgovora PAI 3 ali več predlaga
+lezijo, PAI 1–2 ne.</li>
+<li><strong>Diagnoza pulpe</strong> (reverzibilni pulpitis, ireverzibilni pulpitis, nekroza pulpe) in <strong>periapikalna diagnoza</strong>
+(akutni ali kronični apikalni parodontitis, apikalni parodontitis z abscesom ali s fistulo, osteoskleroza), po seznamu endodontskega
+protokola. Če diagnoza ne ustreza vitalnosti ali polnitvi, program to izpiše (ne prepreči vnosa).</li>
+</ul>
+<p>Oznake na zobu: V vitalen, A avitalen (male črke v, a pomenijo predlog iz testov), Kp koreninsko polnjen, L lezija, P1–P5 PAI, D
+diagnoza. <em>Naslednji zob →</em> premakne izbiro. Manjkajoči zobje, vsadki in mostovni členi se ne vpisujejo; zob, ki postane
+manjkajoč, izgubi svoje vnose. Pod karto je <strong>KEP</strong> z zavihka ICDAS (samo za ogled).</p>
+<p>V poročilu so seštevki in vrstica za vsak zob z vnosom; KEP se pod Endodontijo izpiše le, če karta KEP na ICDAS ni izpisana. Izvoz:
+stolpci <code>endo_…</code>, ena celica na podatek, npr. <code>endo_pai</code> = <code>16:4, 46:2</code>, <code>endo_cold</code> =
+<code>11:1</code> (1 = odziv, pozitivno ali da). Stolpci <code>find_nonvital_…</code> ostanejo in pomenijo odgovor »avitalen«;
+<code>find_nonvital_n</code> šteje tudi zobe, ki so avitalni po testih.</p>
+
+<h3>KEP in erozivna obraba BEWE (od 9. 12. 2026)</h3>
+<p><strong>KEP (DMFT) na zavihku ICDAS.</strong> Pod karto ICDAS je karta KEP: za vsak zob K (kariozen), E (manjka zaradi kariesa), P (zalit)
+ali Z (zdrav), spodaj pa seštevek KEP za stalne zobe in posebej kep za mlečne zobe.</p>
+<ul>
+<li>Kjer so vnesene kode ICDAS, se vrednost izračuna iz njih in je zaklenjena (oznaka s piko): K, kadar ima katera koli ploskev kodo
+kariesa 3 ali več; P, kadar ima zalivko ali prevleko (kode 3–8; koda 7 brez kariesa šteje kot P); sicer Z. Posebne kode: 97, 91 in 93
+(izguba zaradi kariesa) so E, zaostala korenina 06 je K; 98, 90, 92, 99 in 96 se ne štejejo.</li>
+<li>Kjer ICDAS ni vnesen, tapnite zob in izberite <em>Zdrav</em>, <em>Kariozen</em> ali <em>Zalit</em>; izbira skoči na naslednji zob
+(pri kariesu počaka, da označite aktivnost + ali −). Aktivnost lahko označite tudi pri zobu, ki je kariozen po ICDAS.</li>
+<li><em>Manjka zaradi kariesa (E)</em>, <em>Manjka, drug vzrok</em> in <em>Ni izrasel</em> zob označijo kot manjkajoč na vseh zavihkih
+(kode ICDAS 97, 98, 99); ponoven dotik ga vrne. Vsadke, mostovne člene in zaostale korenine spreminjate na karti ICDAS.</li>
+<li><em>Ostali zobje zdravi</em> označi z Z vse prisotne zobe, ki še nimajo vrednosti.</li>
+</ul>
+<p>Na vrhu zavihka izberete način: <em>Polni ICDAS</em> ali <em>Poenostavljeno (KEP)</em>. Pri poenostavljenem je karta ICDAS skrita
+(vneseni podatki ostanejo in se upoštevajo); način se shrani s pregledom. <em>Ponastavi ICDAS</em> izbriše tudi vnose na karti KEP.</p>
+<p><strong>BEWE na zavihku Ohranjenost/anomalije.</strong> Pod ugotovitvami je karta erozivne obrabe. Tapnite zob in ocenite vsako
+ploskev 0–3 (V vestibularno, Ok okluzalno ali incizalno, O oralno); ko so ocenjene vse tri, izbira skoči na naslednji zob. <em>Vse 0</em>
+oceni ves zob z 0, <em>Ostale ploskve 0</em> pa vse še neocenjene ploskve prisotnih zob. Tretji molarji in manjkajoči zobje se ne
+ocenjujejo. Sekstant dobi najvišjo oceno; ko je ocenjen vsak sekstant z zobmi, program izpiše vsoto (0–18) in stopnjo tveganja (2 ali
+manj brez, 3–8 nizko, 9–13 srednje, 14 ali več visoko). Obraba 0–3 na karti zob zgoraj ostane za obrabo kateregakoli vzroka.</p>
+<p>Oboje se izpiše v poročilu (KEP za ICDAS, BEWE za ohranjenostjo zob) in izvozi v stolpcih <code>kep_…</code> in <code>bewe_…</code>;
+ocene BEWE so v eni celici, npr. <code>16:b1o2l0</code> (b vestibularno, o okluzalno, l oralno).</p>
+
+<h3>Okluzija: nove vsebine (od 8. 12. 2026)</h3>
+<p>Zavihek <em>Okluzija</em> ima zdaj šest delov, v tem vrstnem redu:</p>
+<ol>
+<li><strong>Medčeljustni odnosi:</strong> Angleov razred za molarje in podočnike, za vsako stran posebej (I, ½ II, II, ½ III, III);
+pri razredu II še razdelek II/1 ali II/2. Če se strani razlikujeta, program izpiše bolnikovo vrednost (slabšo stran). Pri mlečnem in
+mešanem zobovju je za vsako stran še končna ravnina mlečnih molarjev, kadar sta oba druga mlečna molarja te strani prisotna. Sledijo
+sagitalna stopnica in incizalni previs v mm: obratna stopnica in odprt griz sta negativna (vpišite mm in tapnite <em>±</em>). Kategorija
+(npr. povečana) sledi mm; brez mm jo izberete sami. Nato zamik zgornje in spodnje središčnice (stran in mm), neskladje središčnic
+(če ga ne vpišete, se izračuna iz zamikov) in vodenje za vsako stran.</li>
+<li><strong>Prostor in menjava zob, oblika lokov:</strong> tesnoba zgoraj in spodaj po segmentih IKS (sprednji) in TKS (stranski) kot blaga,
+zmerna ali huda; vrzeli; kolabirana podporna cona po kvadrantih; pri mlečnem in mešanem zobovju potek menjave zob; oblika zgornjega in
+spodnjega loka.</li>
+<li><strong>Odnosi po zobeh</strong> (mreže z obrazca OB 4924, s križem kvadrantov): križni griz v IKS (tapnite zob, ponoven dotik ga
+izbriše), sagitalno D / S / M, transverzalno S / K / BN / ON in odprt griz v mm. Pri zadnjih treh tapnite zob in pod mrežo izberite
+vrednost; izbira skoči na naslednji zob. Sivi zobje manjkajo in jih ni mogoče urejati.</li>
+<li><strong>Huddart–Bodenham</strong> (zložen del): različica (prirejeni mHB ali izvirni), stran razcepa in ocena vsakega zgornjega zoba
+od +1 do −3 (sekalci od 0 do −3); kjer zob manjka, ocenite greben. Seštevek in delni seštevki (spredaj, zadaj, na strani razcepa) se
+izpišejo, ko so ocenjeni vsi zobje skupine. Del se odpre sam, ko je razcep vpisan tukaj ali na zavihku 3D.</li>
+<li><strong>Zobna starost:</strong> leta in metoda; program izpiše razliko do kronološke starosti, če je na zavihku Preiskovanec vpisana
+starost ali rojstni datum.</li>
+<li><strong>Diagnoza in nadaljnja obravnava:</strong> druge nepravilnosti na ortopanu, povzetek diagnoze, funkcijska diagnoza in nadaljnja
+obravnava (pri lahki nepravilnosti še »EF«, kot na obrazcu).</li>
+</ol>
+<p>Pri pregledih, shranjenih pred to različico, sta enotni Angleov razred in odprti oziroma globoki griz še vedno shranjena; zavihek ju
+pokaže kot »Prejšnji vnos« z gumbom za prenos (Angleov razred na obe strani, odprti griz kot negativen incizalni previs). Vse se izpiše v
+poročilu pod <em>Okluzija</em> in izvozi v stolpcih z imenom <code>oc_…</code>; mreže po zobeh so v eni celici, npr. <code>16:D, 15:S</code>.</p>
+
+<h3>Klinični izvid: zobje, ugotovitve, okluzija, trizmus, kserostomija</h3>
+<p>Podatki kliničnega izvida so en zapis, ki ga urejajo različni zavihki.</p>
+<ul>
+<li><strong>Zobje</strong> (zavihek Ohranjenost/anomalije): tapnite zob in označite <em>frakturo</em> in <em>obrabo</em> 0–3 (ponovni dotik izbriše);
+oznaki F in O1–O3. <em>Avitalen zob</em> (oznaka A) označite na zavihku Endodontija, <em>neustrezno protetiko</em> (oznaka P) na zavihku
+Protetika; vsaka karta pokaže le svoje oznake. Manjkajoči zob ima lahko le oznako protetike, kadar je vsadek (90/91) ali mostovni
+člen (92/93); ko zob označite kot manjkajoč, se druge oznake izbrišejo.</li>
+<li><strong>Ugotovitve</strong> (zavihek Ohranjenost/anomalije): neustrezne zalivke, erozije, abrazije, fistula, anomalije položaja, tesnoba in okluzijska travma,
+vsaka da/ne. <em>Neustrezne zalivke</em> program predlaga, če ima katera ploskev ICDAS kodo 7 (gumb »Da« s črtkano obrobo); dokler ne
+odgovorite, v izvozu in poročilu šteje kot »da«. Bruksizem je na zavihku Stomatološka anamneza, patologija mehkih tkiv na zavihku Ustna sluznica.</li>
+<li><strong>Okluzija</strong> (svoj zavihek, od 8. 12. 2026 z novimi vsebinami, glejte zgoraj). Če je na zavihku 3D izmerjen intraoralni
+posnetek, so pod sagitalno stopnico in previsom za primerjavo izpisani incizalni previs, sagitalna stopnica in molarni odnos iz posnetka;
+vnosa ne prepišejo.</li>
+<li><strong>Trizmus</strong> (zavihek Ekstraoralni pregled): največje odpiranje med sekalci (MIO, mm); trizmus pomeni MIO &#8804; 35 mm (blag 26–35, zmeren 16–25,
 hud &#8804; 15 mm). Brez ravnila uporabite test treh prstov (ocena je približna). Neobvezno: protruzija, laterotruzija desno in
 levo, bolečina ob odpiranju.</li>
-<li><strong>Kserostomija:</strong> občutek suhih ust (da/ne) in izrazitost 0–10 (navede preiskovanec); klinični znaki suhosti
+<li><strong>Kserostomija</strong> (zavihek Ustna sluznica): občutek suhih ust (da/ne) in izrazitost 0–10 (navede preiskovanec); klinični znaki suhosti
 po Challacombu (CODS, 10 znakov; 1–3 blaga, 4–6 zmerna, 7–10 huda; gumb <em>Ni znakov</em> zabeleži 0); neobvezno pretok sline
-(nestimulirane in stimulirane, ml/min) in vprašalnik <em>Xerostomia Inventory</em> (11 vprašanj, 1–5, seštevek 11–55, ko so
-odgovorjena vsa; slovenski prevod je delovni, ni validiran).</li>
+(nestimulirane in stimulirane, ml/min) in <em>Vprašalnik o kserostomiji (suhosti ust)</em> — gumb odpre 11 vprašanj
+<em>Xerostomia Inventory</em> (1–5, seštevek 11–55, ko so odgovorjena vsa; slovenski prevod je delovni, ni validiran).</li>
 </ul>
 <p>V izvozu so stolpci <code>find_…</code> (na preiskovanca in <code>find_fracture_&lt;zob&gt;</code>, <code>find_nonvital_…</code>,
 <code>find_wear_…</code>, <code>find_prosthetic_…</code>), <code>trismus_…</code> in <code>xero_…</code>; vneseni se berejo nazaj,
-izračunani (pas trizma, CODS, seštevek XI, štetja) ne. Poročilo ima razdelek <em>Klinični izvid</em>.</p>
+izračunani (pas trizmusa, CODS, seštevek XI, štetja) ne. Poročilo sledi vrstnemu redu zavihkov; vsak zavihek ima svoj razdelek
+(<em>Stomatološka anamneza</em>, <em>Ekstraoralni pregled</em>, <em>Ustna sluznica</em>, <em>Ohranjenost zob in anomalije</em>,
+<em>Endodontija</em>, <em>Protetika</em>, <em>Okluzija</em>; CPITN ima svoj razdelek za stadijem parodontitisa).</p>
 
 <h3>Onkologija (glava in vrat)</h3>
-<p>Na zavihku <em>Preiskovanec</em> pod demografskimi podatki odgovorite <em>Onkološki bolnik — glava in vrat</em>. Ob »Da« se za
-zavihkom <em>Izvid</em> prikaže zavihek <em>Onkologija</em> (tudi v Excel dodatku). Ob »Ne« se zavihek skrije, vpisani podatki pa
+<p>Na zavihku <em>Anamneza</em> pod sistemskimi boleznimi odgovorite <em>Onkološki bolnik — glava in vrat</em> (do 2. 12. 2026 je
+bilo to vprašanje na zavihku Preiskovanec). Ob »Da« se za zavihkom <em>Okluzija</em> prikaže zavihek <em>Onkologija</em>
+(tudi v Excel dodatku). Ob »Ne« se zavihek skrije, vpisani podatki pa
 ostanejo shranjeni in se izvozijo; v poročilu niso prikazani.</p>
 <ul>
 <li><strong>Diagnoza:</strong> koda MKB-10 (npr. C02.1; zapis »c021« se popravi sam), mesto tumorja (izpolni se iz kode, dokler ga
@@ -511,8 +879,20 @@ Rentgenske slike in fotografije vnesete na njihovih zavihkih.</li>
 (<code>onc_extract_n</code>, <code>onc_after_…_n</code>, <code>onc_hd_teeth</code>, <code>onc_days_to_rt_start</code> …) so izračunani.
 Večizbirni stolpci (<code>onc_remin_agents</code>, <code>onc_orn_sites</code>, <code>onc_referrals</code>) imajo
 vrednosti, združene s »+«; mukozitis je v <code>onc_mucositis_who</code> (0–4).
-Poročilo ima razdelek <em>Onkološki bolnik — glava in vrat</em> takoj za anamnezo, z načrtom po zobeh, preventivo, zapleti,
-napotitvami in mnenjem.</p>
+Poročilo ima razdelek <em>Onkološki bolnik — glava in vrat</em> na mestu zavihka (za kserostomijo in trizmusom), z načrtom po
+zobeh, preventivo, zapleti, napotitvami in mnenjem.</p>
+
+<h3>Vrstni red poročila, Zalivke pred ICDAS</h3>
+<p>Poročilo sledi vrstnemu redu zavihkov v aplikaciji: vsak zavihek ima svoj razdelek na istem mestu, razdelki brez vnosa se ne
+izpišejo. Zavihek <em>Zalivke</em> je zdaj pred zavihkom <em>ICDAS</em>: kode restavracij, vnesene na Zalivkah, so na ICDAS že
+izpolnjene (obe mesti urejata iste podatke), zato na ICDAS dopolnite le kode kariesa.</p>
+
+<h3>Gradiva za pacienta (zavihek Opombe)</h3>
+<p>Na zavihku <em>Opombe</em> lahko izberete pripravljena gradiva (npr. nega zobne proteze) ali dodate svoje kot PDF (gumb
+<em>Dodaj gradivo (PDF)</em>, največ 15 MB). Izbrana gradiva se priložijo na konec PDF poročila v izbranem vrstnem redu (puščici ↑ ↓);
+poročilo jih našteje pod opombami. Knjižnica pripravljenih gradiv je zaenkrat prazna. Dodani PDF ostane v napravi in potuje v
+paketu <em>.dentx</em>; v izvozu je le seznam (stolpec <code>notes_materials</code>). Pri tiskanju z gumbom 🖨 gradiva niso vključena,
+v Excel dodatku jih ni.</p>
 
 <h3>Anamneza</h3>
 <p>Nov zavihek <em>Anamneza</em> je takoj za zavihkom <em>Preiskovanec</em> (tudi v Excel dodatku). Vnesite telesno višino in
@@ -641,7 +1021,7 @@ datoteka, opis, <code>in_report</code>, kalibracija in <code>measures</code> (vr
       številko zoba (FDI, stalni ali mlečni) in tapnite na zob na modelu; aplikacija izbere
       naslednji zob v vrsti. Oznake zgornje čeljusti so vidne v pogledih zgornje čeljusti in okluzije,
       spodnje pa v pogledih spodnje čeljusti in okluzije. Za vrnitev k točkam izberite »Točke«.
-      Oznake stalnih zob so povezane z zavihki VPI/GBI, ICDAS in Globine: manjkajoči zobje so prečrtani,
+      Oznake stalnih zob so povezane z zavihki VPI/GBI, ICDAS in Parodontalni status: manjkajoči zobje so prečrtani,
       gumb »Zob manjka« zob označi kot manjkajoč povsod, oznaka na manjkajočem zobu pa ga označi kot prisotnega.</li>
   <li><strong>Posnetki za poročilo:</strong> gumb »📷 Posnetki za poročilo« shrani slike modela za PDF poročilo —
       glava z desne, spredaj, z leve in zadaj; zgornja in spodnja čeljust od zgoraj; griz z desne, spredaj in z leve.
