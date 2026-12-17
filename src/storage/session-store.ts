@@ -22,6 +22,8 @@ export interface LocalSessionInfo {
   subtitle: string;
   modifiedAt: string;
   exported: boolean;
+  /** Saved encrypted, under a profile with a password */
+  locked: boolean;
 }
 
 /** Locally persisted sessions — offered by the PWA store only. */
@@ -40,6 +42,9 @@ export interface SessionStore {
   readonly saveHelp: string;
   /** "Load from the host document" — null hides the button (PWA has no host). */
   readonly hostLoadAction: ActionLabel | null;
+
+  /** Name of the profile whose password locks every file: only the bundle can be saved then. PWA store only. */
+  lockedBy?(): string | null;
 
   save(session: ExaminationSession): Promise<string>;
   loadFromHost(): Promise<ExaminationSession | null>;

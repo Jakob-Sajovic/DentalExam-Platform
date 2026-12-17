@@ -125,10 +125,15 @@ function readRow(headers: string[], values: unknown[], images: ImageGrid): Exami
   return session;
 }
 
-/** Build the file name used for downloads: code, exam type and number, date. */
-export function workbookFileName(session: ExaminationSession): string {
+/**
+ * Build the file name used for downloads: code, exam type and number, date.
+ * The name of a locked file is not locked, so without a code it carries the
+ * start of the examination's id instead of the patient's name.
+ */
+export function workbookFileName(session: ExaminationSession, locked = false): string {
   const p = session.patient;
-  const who = (p.code || `${p.lastName}_${p.firstName}` || "pregled").replace(/[^\w\-.]+/g, "_");
+  const named = locked ? `pregled-${session.sessionId.slice(0, 8)}` : `${p.lastName}_${p.firstName}`;
+  const who = (p.code || named || "pregled").replace(/[^\w\-.]+/g, "_");
   return `${who}_${examFileTag(p)}_${p.date || "bez-datuma"}.xlsx`;
 }
 

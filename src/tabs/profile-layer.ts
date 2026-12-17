@@ -1,10 +1,28 @@
-/* global HTMLElement, HTMLInputElement, HTMLSelectElement, HTMLButtonElement, File, setTimeout */
+/* global document, HTMLElement, HTMLInputElement, HTMLSelectElement, HTMLButtonElement, File, setTimeout */
 
 import { TABS, TabId } from "../model/constants";
 import { COMPONENTS, CompId, REQUIRED_TABS, componentsOfTab } from "../model/components";
 import { Profile, copyProfile, moveTab, profileProblems, profileToFile, tabShown } from "../model/profiles";
 import { ProfileStore } from "../storage/profile-store";
+import { fingerprint } from "../crypto/study-key";
 import { AppLayer, downloadFile, escHtml, openAppLayer } from "./app-layer";
+
+/** A page of the profile screen; Nazaj goes back to the list. */
+export type SubScreen = (host: HTMLElement, layer: AppLayer) => void;
+
+/** Passwords of profiles: the standalone app has them, the Excel add-in does not (Jakob, 2026-12-17). */
+export interface ProfileLocking {
+  /** Change the profile in use, asking for its password; false when given up */
+  use(id: string): Promise<boolean>;
+  /** Ask for the password when the profile's settings need it; false when given up */
+  openSettings(p: Profile): Promise<boolean>;
+  passwordScreen(id: string): SubScreen;
+  studyScreen(): SubScreen;
+  /** Examinations on the device that only this profile opens */
+  countLocked(id: string): Promise<number>;
+  /** Delete the profile and those examinations */
+  remove(id: string): Promise<void>;
+}
 
 const tabDef = (id: TabId) => TABS.find((t) => t.id === id)!;
 const hasIdentity = (p: Profile) => Object.values(p.identity).some((v) => v.trim());
@@ -13,8 +31,8 @@ const hasIdentity = (p: Profile) => Object.values(p.identity).some((v) => v.trim
  * The profile screen (plan P16): the list of profiles, and an editor with the
  * examiner's data, the starting options, and the tabs with their parts.
  */
-export function openProfileLayer(store: ProfileStore): void {
-  new ProfileLayer(store);
+export function openProfileLayer(store: ProfileStore, locking?: ProfileLocking): void {
+  new ProfileLayer(store, locking);
 }
 
 class ProfileLayer {
@@ -27,18 +45,28 @@ class ProfileLayer {
   private armed = "";
   /** The profile whose export waits for the answer about the examiner's data */
   private exporting = "";
+  /** A page of its own is shown (password, study) */
+  private sub: SubScreen | null = null;
+  /** The profile whose deletion would take locked examinations with it, and how many */
+  private deleting: { id: string; locked: number } | null = null;
 
-  constructor(private store: ProfileStore) {
+  constructor(private store: ProfileStore, private locking?: ProfileLocking) {
     this.layer = openAppLayer("profile-layer", "Profili", { mayClose: () => this.leaveEditor() });
     const body = this.layer.body;
-    body.addEventListener("click", (e) => this.onClick((e.target as HTMLElement).closest("button")));
-    body.addEventListener("change", (e) => this.onChange(e.target as HTMLInputElement));
+    body.addEventListener("click", (e) => { if (!this.sub) void this.onClick((e.target as HTMLElement).closest("button")); });
+    body.addEventListener("change", (e) => { if (!this.sub) this.onChange(e.target as HTMLInputElement); });
     body.addEventListener("input", (e) => this.onInput(e.target as HTMLInputElement));
     this.render();
   }
 
   /** Back from the editor goes to the list; with unsaved changes only on the second tap. True = the layer may close. */
   private leaveEditor(): boolean {
+    if (this.sub) {
+      this.sub = null;
+      this.layer.status("");
+      this.render();
+      return false;
+    }
     if (!this.draft) return true;
     if (JSON.stringify(this.draft) !== this.original && this.armed !== "leave") {
       this.arm("leave");
@@ -71,7 +99,17 @@ class ProfileLayer {
     this.layer.body.parentElement!.scrollTop = 0;
   }
 
+  private openSub(s: SubScreen): void {
+    this.sub = s;
+    this.layer.status("");
+    const host = document.createElement("div");
+    this.layer.body.replaceChildren(host);
+    this.layer.body.parentElement!.scrollTop = 0;
+    s(host, this.layer);
+  }
+
   private render(): void {
+    if (this.sub) return;
     if (this.draft) this.renderEditor(this.draft);
     else this.renderList();
   }
@@ -84,17 +122,23 @@ class ProfileLayer {
       const used = p.id === active.id;
       const tabs = TABS.filter((t) => !REQUIRED_TABS.includes(t.id) && tabShown(p, t.id)).length;
       const who = [p.identity.firstName, p.identity.lastName].filter(Boolean).join(" ");
+      const blocked = !this.store.usable(p);
+      const btn = (act: string, label: string, kind = "btn-secondary", off = false) => `<button type="button" class="btn ${kind} btn-sm" data-act="${act}"${off ? " disabled" : ""}>${label}</button>`;
       return `
         <div class="profile-card${used ? " active" : ""}" data-profile="${p.id}">
-          <div class="profile-card-name">${escHtml(p.name)}${used ? ` <span class="profile-used">v uporabi</span>` : ""}</div>
-          <div class="form-hint">${escHtml([p.note, who, `zavihkov ${tabs}, delov ${COMPONENTS.length - p.hidden.length} od ${COMPONENTS.length}`].filter(Boolean).join(" · "))}</div>
+          <div class="profile-card-name">${p.lock ? "🔒 " : ""}${escHtml(p.name)}${used ? ` <span class="profile-used">v uporabi</span>` : ""}</div>
+          <div class="form-hint">${escHtml([p.note, who, `zavihkov ${tabs}, delov ${COMPONENTS.length - p.hidden.length} od ${COMPONENTS.length}`, p.study ? `študijski ključ »${p.study.name}«` : ""].filter(Boolean).join(" · "))}</div>
+          ${blocked ? `<div class="form-hint"><strong>Zaščiten z geslom:</strong> na voljo je samo v samostojni aplikaciji, ker Excel shrani zvezek nezaklenjen.</div>` : ""}
           <div class="profile-card-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-act="use"${used ? " disabled" : ""}>Uporabi</button>
-            ${p.preset ? "" : `<button type="button" class="btn btn-secondary btn-sm" data-act="edit">Uredi</button>`}
-            <button type="button" class="btn btn-secondary btn-sm" data-act="copy">Podvoji</button>
-            ${p.preset ? "" : `<button type="button" class="btn btn-secondary btn-sm" data-act="export">Izvozi</button>
-            <button type="button" class="btn btn-danger-outline btn-sm" data-act="delete">${this.armed === `delete:${p.id}` ? "Ste prepričani?" : "Izbriši"}</button>`}
+            ${btn("use", "Uporabi", "btn-primary", used || blocked)}
+            ${p.preset || blocked ? "" : btn("edit", "Uredi")}
+            ${p.preset || !this.locking ? "" : btn("password", p.lock ? "Geslo in zaklepanje" : "Nastavi geslo", "btn-secondary", !this.store.persistent)}
+            ${btn("copy", "Podvoji")}
+            ${p.preset ? "" : btn("export", "Izvozi")}
+            ${p.preset || blocked ? "" : btn("delete", this.armed === `delete:${p.id}` ? "Ste prepričani?" : "Izbriši", "btn-danger-outline")}
           </div>
+          ${this.deleting?.id === p.id ? `<div class="join-warn"><strong>S profilom se za vedno izbrišejo tudi pregledi, ki jih zaklepa (${this.deleting.locked}).</strong> Če jih želite obdržati, prej odstranite geslo ali jih shranite kot pakete.
+            <div class="profile-export">${btn("delete-all", "Izbriši profil in preglede", "btn-danger-outline")}${btn("delete-no", "Prekliči")}</div></div>` : ""}
           ${this.exporting === p.id ? `<div class="profile-export"><span>V datoteko zapišem tudi podatke o izvajalcu?</span>
             <button type="button" class="btn btn-secondary btn-sm" data-act="export-with">Da</button>
             <button type="button" class="btn btn-secondary btn-sm" data-act="export-without">Ne</button></div>` : ""}
@@ -111,8 +155,11 @@ class ProfileLayer {
       </div>
       ${own.length ? `<h3 class="anam-heading">Moji profili</h3>${own.map(card).join("")}` : ""}
       <h3 class="anam-heading">Pripravljeni profili</h3>
-      <p class="form-hint">Pripravljenega profila ni mogoče spreminjati; podvojite ga in uredite kopijo.</p>
-      ${all.filter((p) => p.preset).map(card).join("")}`;
+      <p class="form-hint">Pripravljenega profila ni mogoče spreminjati; podvojite ga in uredite kopijo.${this.locking ? " Tudi geslo je mogoče nastaviti samo svojemu profilu." : " Geslo je svojemu profilu mogoče nastaviti v samostojni aplikaciji."}</p>
+      ${all.filter((p) => p.preset).map(card).join("")}
+      ${this.locking ? `<h3 class="anam-heading">Študija</h3>
+        <p class="form-hint">Za koordinatorja: študijski ključ in odpiranje zaklenjenih paketov izvajalcev.</p>
+        <button type="button" class="btn btn-secondary" data-act="study">Študijski ključ in paketi</button>` : ""}`;
   }
 
   // ── Editor ───────────────────────────────────────────────────────
@@ -213,7 +260,27 @@ class ProfileLayer {
     this.renderTabs(p);
   }
 
-  private onClick(b: HTMLButtonElement | null): void {
+  /** Change the profile in use; the password may be asked for, or the app may start again without the last one's data. */
+  private async use(p: Profile, saved = false): Promise<void> {
+    try {
+      const ok = this.locking ? await this.locking.use(p.id) : (this.store.use(p.id), true);
+      this.render();
+      if (ok) this.layer.status(`${saved ? `Profil »${p.name}« je shranjen in` : "Zdaj je"} v uporabi${saved ? "" : ` profil »${p.name}«`}.`, "ok");
+      else this.layer.status(saved ? `Profil »${p.name}« je shranjen, ni pa v uporabi.` : "", "info");
+    } catch (err) {
+      this.layer.status(err instanceof Error ? err.message : String(err), "error");
+    }
+  }
+
+  private async remove(p: Profile): Promise<void> {
+    this.deleting = null;
+    if (this.locking) await this.locking.remove(p.id);
+    else this.store.remove(p.id);
+    this.render();
+    this.layer.status(`Profil »${p.name}« je izbrisan.${p.lock ? "" : " Pregledi ostanejo."}`, "ok");
+  }
+
+  private async onClick(b: HTMLButtonElement | null): Promise<void> {
     const act = b?.dataset.act;
     if (!b || !act) return;
     const p = this.draft;
@@ -230,20 +297,20 @@ class ProfileLayer {
       } else if (act === "save" || act === "save-use") {
         p.name = p.name.trim();
         this.store.save(p);
-        if (act === "save-use") this.store.use(p.id);
         this.draft = null;
         this.render();
-        this.layer.status(`Profil »${p.name}« je shranjen${act === "save-use" ? " in v uporabi" : ""}.`, "ok");
+        if (act === "save-use") await this.use(p, true);
+        else this.layer.status(`Profil »${p.name}« je shranjen.`, "ok");
       }
       return;
     }
     if (act === "new") return this.edit(this.blankCopy());
+    if (act === "study") return this.openSub(this.locking!.studyScreen());
     const chosen = this.store.find((b.closest("[data-profile]") as HTMLElement).dataset.profile || "");
     if (!chosen) return;
-    if (act === "use") {
-      this.store.use(chosen.id);
-      this.render();
-      this.layer.status(`V uporabi je profil »${chosen.name}«.`, "ok");
+    if (act === "use") await this.use(chosen);
+    else if (act === "password") {
+      if (await this.locking!.openSettings(chosen)) this.openSub(this.locking!.passwordScreen(chosen.id));
     } else if (act === "edit") this.edit(chosen);
     else if (act === "copy") this.edit(copyProfile(chosen, this.freeName(chosen.name)));
     else if (act === "export") {
@@ -251,15 +318,22 @@ class ProfileLayer {
       this.exporting = this.exporting === chosen.id ? "" : chosen.id;
       this.render();
     } else if (act === "export-with" || act === "export-without") this.export(chosen, act === "export-with");
+    else if (act === "delete-no") {
+      this.deleting = null;
+      this.render();
+    } else if (act === "delete-all") await this.remove(chosen);
     else if (act === "delete") {
+      const locked = chosen.lock && this.locking ? await this.locking.countLocked(chosen.id) : 0;
+      if (locked) {
+        this.deleting = { id: chosen.id, locked };
+        return this.render();
+      }
       if (this.armed !== `delete:${chosen.id}`) {
         this.arm(`delete:${chosen.id}`);
         return this.render();
       }
       this.armed = "";
-      this.store.remove(chosen.id);
-      this.render();
-      this.layer.status(`Profil »${chosen.name}« je izbrisan. Pregledi ostanejo.`, "ok");
+      await this.remove(chosen);
     }
   }
 
@@ -290,9 +364,10 @@ class ProfileLayer {
     input.value = "";
     if (!file) return;
     try {
-      const p = this.store.importFile(await file.text());
+      const p = await this.store.importFile(await file.text());
       this.render();
-      this.layer.status(`Profil »${p.name}« je uvožen. Za začetek dela z njim izberite »Uporabi«.`, "ok");
+      const study = p.study ? ` Vsebuje študijski ključ »${p.study.name}« (oznaka ${fingerprint(p.study.id)}): ko profilu nastavite geslo, lahko imetnik ključa odpre vse njegove pakete.` : "";
+      this.layer.status(`Profil »${p.name}« je uvožen. Za začetek dela z njim izberite »Uporabi«.${study}`, "ok");
     } catch (err) {
       this.layer.status(err instanceof Error ? err.message : String(err), "error");
     }
@@ -300,18 +375,22 @@ class ProfileLayer {
 }
 
 /** The line on Začetek: the active profile and the way to the profile screen. */
-export function mountProfileBar(host: HTMLElement, store: ProfileStore): void {
+export function mountProfileBar(host: HTMLElement, store: ProfileStore, locking?: ProfileLocking): void {
   host.className = "profile-bar";
   host.innerHTML = `<label class="form-label" for="profile-select">Profil</label>
     <select id="profile-select" class="form-input"></select>
     <button type="button" class="btn btn-secondary" id="btn-profiles">Uredi profile</button>`;
   const select = host.querySelector("#profile-select") as HTMLSelectElement;
   const paint = () => {
-    select.innerHTML = store.list().map((p) => `<option value="${p.id}">${escHtml(p.name)}</option>`).join("");
+    select.innerHTML = store.list().map((p) => `<option value="${p.id}"${store.usable(p) ? "" : " disabled"}>${p.lock ? "🔒 " : ""}${escHtml(p.name)}</option>`).join("");
     select.value = store.active().id;
   };
-  select.addEventListener("change", () => store.use(select.value));
-  host.querySelector("#btn-profiles")?.addEventListener("click", () => openProfileLayer(store));
+  select.addEventListener("change", () => {
+    if (!locking) return store.use(select.value);
+    // Given up or not possible: the list goes back to the profile in use
+    void locking.use(select.value).catch(() => false).then(paint);
+  });
+  host.querySelector("#btn-profiles")?.addEventListener("click", () => openProfileLayer(store, locking));
   store.onChange(paint);
   paint();
 }

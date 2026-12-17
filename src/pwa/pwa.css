@@ -446,3 +446,38 @@
 .bundle-unlock[hidden] { display: none; }
 .bundle-unlock p { margin: 0; }
 .bundle-unlock-actions { display: flex; gap: 8px; }
+
+/* ── Passwords (plan P16c) ────────────────────────────────────── */
+.lock-btn { flex: 0 0 auto; order: 9; min-height: 44px; min-width: 44px; margin: -2px -10px -2px 4px; padding: 0 14px; border: 0; border-left: 1px solid #c8c6c4; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #323130; cursor: pointer; }
+.lock-btn[hidden] { display: none; }
+.lock-warning { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 950; padding: 12px 16px; border-radius: 6px; background: #323130; color: #fff; font-size: 14px; text-align: center; }
+.lock-warning[hidden] { display: none; }
+/* Opaque: nothing of the examination shows through */
+.block-screen { position: fixed; inset: 0; z-index: 2000; display: flex; overflow: auto; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); background: #f3f2f1; }
+.block-box { width: 100%; max-width: 440px; margin: auto; padding: 20px; background: #fff; border: 1px solid #e1dfdd; border-radius: 8px; font-size: 14px; line-height: 1.5; }
+.block-box h2 { margin: 0 0 8px; font-size: 18px; overflow-wrap: anywhere; }
+.block-box p { margin: 0 0 10px; }
+.block-box .btn { width: auto; min-height: 44px; }
+.block-box .form-input, .pw-form .form-input { min-height: 44px; width: 100%; box-sizing: border-box; }
+.block-form, .pw-form { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 8px 0 12px; }
+.pw-form { max-width: 440px; }
+.pw-form .btn { align-self: flex-start; }
+.block-form .form-hint, .pw-form .form-hint { margin: 0; }
+.block-status { min-height: 1.5em; color: #a4262c; font-weight: 600; }
+.block-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.block-actions[hidden] { display: none; }
+.block-question { flex: 1 0 100%; }
+.block-other { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e1dfdd; }
+.recovery-code { padding: 12px 8px; border: 2px solid #323130; border-radius: 6px; font-family: Consolas, "Courier New", monospace; font-size: 20px; font-weight: 700; line-height: 1.6; letter-spacing: 1px; text-align: center; user-select: all; -webkit-user-select: all; }
+.sub-title { margin: 4px 0 8px; font-size: 17px; overflow-wrap: anywhere; }
+.locked-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 12px; border: 1px solid #e1dfdd; border-radius: 6px; background: #f3f2f1; font-size: 13px; text-align: left; }
+.locked-note .btn { width: auto; min-height: 44px; }
+#bundle-locked { margin: 0; padding: 8px 12px; border-left: 4px solid #00796b; background: #f3faf9; font-size: 13px; }
+#bundle-locked[hidden], .bundle-check[hidden], #btn-save-excel[hidden], #btn-export-all[hidden] { display: none; }
+@media print {
+  body.printing-code, html:has(body.printing-code) { height: auto !important; overflow: visible !important; background: #fff; }
+  body.printing-code > *:not(#recovery-code) { display: none !important; }
+  body.printing-code #recovery-code { position: static; display: block; background: #fff; }
+  body.printing-code .block-box { border: 0; }
+  body.printing-code .block-actions, body.printing-code #recovery-code .form-hint { display: none !important; }
+}

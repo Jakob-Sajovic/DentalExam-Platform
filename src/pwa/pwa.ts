@@ -33,6 +33,7 @@ import { SaveReportTabController } from "../tabs/tab-save-report";
 import { ProfileStore } from "../storage/profile-store";
 import { wireProfiles } from "../tabs/profile-apply";
 import { PwaStore } from "./pwa-store";
+import { AppLock } from "./app-lock";
 import { isIOS } from "../report/report-layer";
 
 const AUTOSAVE_DEBOUNCE_MS = 1500;
@@ -61,13 +62,18 @@ function initApp(): void {
   const panelContainer = document.getElementById("panel-container") as HTMLElement;
 
   const session = SessionState.getInstance();
-  const store = new PwaStore();
-  const tabManager = new TabManager(tabBar, panelContainer, true);
-
   const profiles = new ProfileStore();
+  const store = new PwaStore(profiles);
+  const tabManager = new TabManager(tabBar, panelContainer, true);
 
   const landingCtrl = new PwaLandingTabController(session, store, profiles);
   landingCtrl.setTabManager(tabManager);
+  const save = wireAutosave(session, store);
+  const lock = new AppLock(
+    { profiles, store, session, tabs: tabManager, save, resume: (id, tab) => landingCtrl.resume(id, tab), changed: () => landingCtrl.refresh() },
+    document.querySelector(".autosave-bar")
+  );
+  landingCtrl.setLock(lock);
 
   tabManager.registerController("landing", landingCtrl);
   tabManager.registerController("patient", new PatientTabController(session));
@@ -103,36 +109,38 @@ function initApp(): void {
   const buildEl = document.getElementById("build-id");
   if (buildEl) buildEl.textContent = `platforma · različica ${__PWA_BUILD_ID__}`;
 
-  wireAutosave(session, store);
   tabManager.switchTo("landing");
+  lock.start();
 }
 
 /**
  * The add-in relies on the examiner pressing Save. Here the app owns the only
  * copy of the data until it is exported, so every change is written back to
- * IndexedDB — debounced, and again on the way out of the page.
+ * IndexedDB — debounced, and again on the way out of the page. Returns the
+ * same save for whoever has to be sure of it (the lock); it rejects when the
+ * examination could not be kept.
  */
-function wireAutosave(session: SessionState, store: PwaStore): void {
+function wireAutosave(session: SessionState, store: PwaStore): () => Promise<void> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const indicator = document.getElementById("autosave-indicator");
 
-  const flush = () => {
+  const save = async (): Promise<void> => {
     if (!session.hasSession()) return;
-    store.local
-      .autosave(session.getSession())
-      .then(() => {
-        if (indicator) {
-          indicator.textContent = `shranjeno ${new Date().toLocaleTimeString("sl-SI")}`;
-          indicator.className = "autosave-indicator ok";
-        }
-      })
-      .catch((err: unknown) => {
-        if (indicator) {
-          indicator.textContent = `NI SHRANJENO: ${err instanceof Error ? err.message : String(err)}`;
-          indicator.className = "autosave-indicator error";
-        }
-      });
+    try {
+      await store.local.autosave(session.getSession());
+      if (indicator) {
+        indicator.textContent = `shranjeno ${new Date().toLocaleTimeString("sl-SI")}`;
+        indicator.className = "autosave-indicator ok";
+      }
+    } catch (err) {
+      if (indicator) {
+        indicator.textContent = `NI SHRANJENO: ${err instanceof Error ? err.message : String(err)}`;
+        indicator.className = "autosave-indicator error";
+      }
+      throw err;
+    }
   };
+  const flush = () => void save().catch(() => undefined); // the bar shows what went wrong
 
   session.onChange(() => {
     if (indicator && session.hasSession()) {
@@ -148,6 +156,7 @@ function wireAutosave(session: SessionState, store: PwaStore): void {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flush();
   });
+  return save;
 }
 
 if (document.readyState === "loading") {

@@ -12,12 +12,19 @@
  * - Every examination records the profiles it was edited with (ProfileStamp):
  *   an empty field of a part that was hidden reads "not assessed".
  *
+ * - A profile of one's own can have a password (P16c, crypto/lockbox.ts): it
+ *   locks the examinations saved on the device and every .dentx, which is then
+ *   the only file the profile saves. The lock never leaves with the profile's
+ *   file or its copy.
+ *
  * Pure module: no DOM, no storage (profile-store.ts).
  */
 
 import { TABS, TabId } from "./constants";
 import { COMPONENTS, CompId, REQUIRED_TABS, checkHidden, componentsOfTab } from "./components";
 import type { ExaminationSession } from "./types";
+import { ProfileLock, normalizeLock } from "../crypto/lockbox";
+import { StudyKey, normalizeStudyKey } from "../crypto/study-key";
 
 export interface ProfileIdentity {
   firstName: string;
@@ -46,6 +53,10 @@ export interface Profile {
   hidden: CompId[];
   options: ProfileOptions;
   identity: ProfileIdentity;
+  /** Has a password; only the standalone app can use it */
+  lock?: ProfileLock;
+  /** The study whose coordinator can open this profile's locked files as well */
+  study?: StudyKey;
 }
 
 export const emptyIdentity = (): ProfileIdentity => ({ firstName: "", lastName: "", position: "", institution: "" });
@@ -176,12 +187,21 @@ export function normalizeProfile(v: unknown): Profile | null {
   if (!name || !id) return null;
   const o = obj(x.options);
   const who = obj(x.identity);
+  let lock: ProfileLock | undefined;
+  try {
+    lock = normalizeLock(x.lock);
+  } catch {
+    return null; // a damaged lock must not turn into a profile without a password
+  }
+  const study = normalizeStudyKey(x.study);
   return {
     id, name,
     order: cleanOrder(x.order),
     hidden: cleanHidden(x.hidden),
     options: { simplifiedCaries: o.simplifiedCaries === true, oncologyPatient: o.oncologyPatient === true },
     identity: { firstName: text(who.firstName), lastName: text(who.lastName), position: text(who.position), institution: text(who.institution) },
+    ...(lock ? { lock } : {}),
+    ...(study ? { study } : {}),
   };
 }
 
@@ -192,9 +212,9 @@ export function cleanHidden(v: unknown): CompId[] {
 
 const newId = (): string => `p-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
-/** An editable copy of a profile. */
+/** An editable copy of a profile, without its password. */
 export function copyProfile(p: Profile, name = `${p.name} (kopija)`): Profile {
-  return normalizeProfile({ ...JSON.parse(JSON.stringify(p)), id: newId(), name }) as Profile;
+  return normalizeProfile({ ...JSON.parse(JSON.stringify(p)), id: newId(), name, lock: undefined }) as Profile;
 }
 
 // ── What a profile shows ──────────────────────────────────────────
@@ -227,10 +247,10 @@ export function profileProblems(p: Profile, others: Profile[] = []): { blocking:
 
 const FILE_FORMAT = "dentalexam-profile";
 
-/** The profile as a file to share; the examiner's data only when asked for. */
+/** The profile as a file to share: never its password, the examiner's data only when asked for. */
 export function profileToFile(p: Profile, withIdentity: boolean): string {
-  const { name, order, hidden, options } = p;
-  return JSON.stringify({ format: FILE_FORMAT, version: 1, name, order, hidden, options, ...(withIdentity ? { identity: p.identity } : {}) }, null, 2);
+  const { name, order, hidden, options, study } = p;
+  return JSON.stringify({ format: FILE_FORMAT, version: 1, name, order, hidden, options, ...(study ? { study } : {}), ...(withIdentity ? { identity: p.identity } : {}) }, null, 2);
 }
 
 /** A profile from a file, as a new one with a free name; throws with a reason. */
@@ -243,7 +263,7 @@ export function profileFromFile(content: string, existing: Profile[]): Profile {
   }
   if (x.format !== FILE_FORMAT) throw new Error("Datoteka ni profil te aplikacije.");
   if (typeof x.version === "number" && x.version > 1) throw new Error("Profil je ustvarila novejša različica aplikacije. Posodobite aplikacijo.");
-  const p = normalizeProfile({ ...x, id: newId() });
+  const p = normalizeProfile({ ...x, id: newId(), lock: undefined });
   if (!p) throw new Error("Profil v datoteki nima imena.");
   const taken = new Set(existing.map((e) => e.name.trim().toLowerCase()));
   const base = p.name;

@@ -6,9 +6,11 @@ import { JoinPlan, UnitJoin, conflictLines, examinerText, joinSessions, planJoin
 import { showFrom, COMPONENTS } from "../model/components";
 import { TABS } from "../model/constants";
 import { REPORT_CSS, REPORT_SECTIONS } from "../report/report-generator";
+import { ProfileStore } from "../storage/profile-store";
 import { LocalSessionInfo } from "../storage/session-store";
 import { AppLayer, escHtml, openAppLayer } from "../tabs/app-layer";
-import { BUNDLE_EXTENSION, BundlePasswordError, isEncryptedBundle } from "./bundle";
+import { BUNDLE_EXTENSION, BundlePasswordError, bundleLock } from "./bundle";
+import { bundleLockText, openWithoutAsking } from "./bundle-lock-text";
 import { PwaStore } from "./pwa-store";
 
 /** An examination that can be joined: on this device, or read from a file here. */
@@ -37,21 +39,21 @@ const sourceText = (s: ExaminationSession) => [examinerText(s) || "izvajalec ni 
  * what disagrees, and get a new, more complete examination. The chosen ones
  * stay as they are.
  */
-export function openJoinLayer(store: PwaStore, done: (joined: ExaminationSession, notes: string[]) => void): void {
-  void new JoinLayer(store, done).start();
+export function openJoinLayer(store: PwaStore, profiles: ProfileStore, done: (joined: ExaminationSession, notes: string[]) => void): void {
+  void new JoinLayer(store, profiles, done).start();
 }
 
 class JoinLayer {
   private layer: AppLayer;
   private candidates: Candidate[] = [];
   private chosen: string[] = [];
-  private locked: File | null = null;
+  private locked: { file: File; text: string; code: boolean } | null = null;
   private plan: JoinPlan | null = null;
   private choices: Record<string, number> = {};
   private confirmed = false;
   private busy = false;
 
-  constructor(private store: PwaStore, private done: (joined: ExaminationSession, notes: string[]) => void) {
+  constructor(private store: PwaStore, private profiles: ProfileStore, private done: (joined: ExaminationSession, notes: string[]) => void) {
     this.layer = openAppLayer("join-layer", "Združi preglede", { mayClose: () => this.back() });
     const body = this.layer.body;
     body.addEventListener("click", (e) => void this.onClick((e.target as HTMLElement).closest("button")));
@@ -85,8 +87,9 @@ class JoinLayer {
     this.layer.body.innerHTML = `
       <p class="form-hint">Izberite dva ali več pregledov <strong>iste osebe</strong>, na primer delne preglede različnih specialistov. Nastane nov, popolnejši pregled; izbrani pregledi ostanejo, kakršni so.</p>
       <label class="btn btn-secondary profile-import">📁 Dodaj iz datoteke (.xlsx ali .dentx)<input type="file" id="join-file" accept=".xlsx,.xls,.dentx" multiple /></label>
-      ${this.locked ? `<div class="bundle-unlock"><p><strong>Paket je zaščiten z geslom.</strong> ${escHtml(this.locked.name)}</p>
-        <input type="password" id="join-pw" class="form-input" placeholder="Geslo" autocomplete="off" />
+      ${this.locked ? `<div class="bundle-unlock"><p><strong>Paket je zaščiten z geslom.</strong> ${escHtml(this.locked.file.name)}</p>
+        ${this.locked.text ? `<p class="form-hint">${escHtml(this.locked.text)}</p>` : ""}
+        <input type="password" id="join-pw" class="form-input" placeholder="${this.locked.code ? "Geslo ali obnovitvena koda" : "Geslo"}" autocomplete="off" />
         <div class="bundle-unlock-actions"><button type="button" class="btn btn-primary" data-act="unlock">Odpri</button>
         <button type="button" class="btn btn-secondary" data-act="skip">Preskoči</button></div></div>` : ""}
       <div class="join-list">${this.candidates.length ? this.candidates.map(row).join("") : `<p class="placeholder-text">V tej napravi ni shranjenih pregledov. Dodajte jih iz datotek.</p>`}</div>
@@ -117,8 +120,9 @@ class JoinLayer {
   private async addFile(file: File, password: string | null): Promise<void> {
     this.layer.status(`Berem ${file.name} ...`);
     try {
-      if (!password && file.name.toLowerCase().endsWith(BUNDLE_EXTENSION) && (await isEncryptedBundle(file))) {
-        this.locked = file;
+      const lock = !password && file.name.toLowerCase().endsWith(BUNDLE_EXTENSION) ? await bundleLock(file) : null;
+      if (lock && !openWithoutAsking(lock, this.store.keys)) {
+        this.locked = { file, text: bundleLockText(lock, this.profiles), code: lock.version === 2 };
         this.layer.status("");
         this.renderChoice();
         (this.layer.body.querySelector("#join-pw") as HTMLElement).focus();
@@ -247,7 +251,7 @@ class JoinLayer {
     try {
       if (act === "unlock" && this.locked) {
         const pw = (this.layer.body.querySelector("#join-pw") as HTMLInputElement).value;
-        if (pw) await this.addFile(this.locked, pw);
+        if (pw) await this.addFile(this.locked.file, pw);
       } else if (act === "skip") {
         this.locked = null;
         this.layer.status("");

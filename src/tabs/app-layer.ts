@@ -44,6 +44,7 @@ export function openAppLayer(id: string, title: string, o: { mayClose?: () => bo
     o.onClose?.();
   };
   const onPop = () => {
+    if (document.querySelector(".block-screen")) return; // it puts the entry back itself
     // Back inside an unfinished step: stay, and put the entry back
     if (o.mayClose && !o.mayClose()) return void history.pushState({ layer: id }, "");
     pushed = false;

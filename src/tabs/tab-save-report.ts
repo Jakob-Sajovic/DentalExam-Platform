@@ -55,10 +55,11 @@ export class SaveReportTabController implements TabController {
         </div>
         ${this.store.bundle ? `
         <div class="bundle-box">
+          <p id="bundle-locked" hidden></p>
           <h3>Paket s 3D skeni (.dentx)</h3>
           <p class="form-hint">Ena datoteka s podatki pregleda (.xlsx), rentgenskimi slikami, slikami za poročilo in vsemi
             datotekami 3D skenov — za prenos na drugo napravo in za arhiv. Odprete jo z gumbom »Uvozi« na začetnem zavihku.</p>
-          <label class="bundle-check"><input type="checkbox" id="bundle-protect" /> Zaščiti z geslom (šifrirano AES-256)</label>
+          <label class="bundle-check" id="bundle-protect-row"><input type="checkbox" id="bundle-protect" /> Zaščiti z geslom (šifrirano AES-256)</label>
           <div class="bundle-pw" id="bundle-pw" hidden>
             <input type="password" id="bundle-pw1" class="form-input" placeholder="Geslo (vsaj 8 znakov)" autocomplete="new-password" />
             <input type="password" id="bundle-pw2" class="form-input" placeholder="Ponovite geslo" autocomplete="new-password" />
@@ -68,7 +69,7 @@ export class SaveReportTabController implements TabController {
             <span class="btn-icon">📦</span> Shrani paket (.dentx)
           </button>
         </div>` : ""}
-        <p class="tab-help-footer">${this.store.saveHelp}</p>
+        <p class="tab-help-footer" id="save-help">${this.store.saveHelp}</p>
       </div>
     `;
 
@@ -98,6 +99,7 @@ export class SaveReportTabController implements TabController {
     this.setButtonsEnabled(true);
     this.renderSummary();
     this.renderHidden();
+    this.renderLocked();
     if (this.statusMsg) this.statusMsg.textContent = "";
   }
 
@@ -116,6 +118,27 @@ export class SaveReportTabController implements TabController {
     (box.querySelector("#report-hidden-text") as HTMLElement).textContent = comps.length
       ? `Profil »${this.profiles!.active().name}« skriva dele, v katerih so podatki: ${comps.map((c) => componentDef(c)!.label).join(", ")}. Shranijo in izvozijo se vedno, v poročilu jih ni.`
       : "";
+  }
+
+  /** Under a profile with a password only the bundle can be saved, always locked (Jakob, 2026-12-03). */
+  private renderLocked(): void {
+    const name = this.store.lockedBy?.() || null;
+    const at = (id: string) => this.panel?.querySelector(id) as HTMLElement | null;
+    const note = at("#bundle-locked");
+    if (!note) return;
+    this.saveBtn!.hidden = !!name;
+    note.hidden = !name;
+    note.textContent = name ? `🔒 Paket se vedno zaklene z geslom profila »${name}«. Izvoza v .xlsx ta profil nima; poročilo PDF ni zaklenjeno.` : "";
+    at("#bundle-protect-row")!.hidden = !!name;
+    if (name) {
+      (at("#bundle-protect") as HTMLInputElement).checked = false;
+      at("#bundle-pw")!.hidden = true;
+    }
+    this.bundleBtn!.classList.toggle("btn-primary", !!name);
+    this.bundleBtn!.classList.toggle("btn-secondary", !name);
+    at("#save-help")!.textContent = name
+      ? "Pregled se med vnašanjem samodejno shranjuje v napravo, šifriran. Paket shranite za arhiv, za prenos na drugo napravo ali za koordinatorja študije."
+      : this.store.saveHelp;
   }
 
   /** What the report shows: the profile's parts in its order, and the hidden ones with data when asked for. */

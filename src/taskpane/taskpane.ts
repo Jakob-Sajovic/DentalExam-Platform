@@ -41,7 +41,8 @@ function initApp() {
   const tabManager = new TabManager(tabBar, panelContainer);
 
   // Create controllers
-  const profiles = new ProfileStore();
+  // Excel saves the workbook unlocked, so profiles with a password are not used here
+  const profiles = new ProfileStore(undefined, { passwords: false });
   const landingCtrl = new LandingTabController(session, undefined, profiles);
   landingCtrl.setTabManager(tabManager);
 

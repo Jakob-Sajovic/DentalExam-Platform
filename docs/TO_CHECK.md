@@ -35,6 +35,23 @@ Sources: plan §4 (Jakob's answers of 2026-12-03) and his request of 2026-12-16 
 | JN-05 | **Over 60 days apart** the app warns that these may be two visits. Is another limit better? | open |
 | JN-06 | **The same person** is accepted from an equal code or an equal name and surname; a different code, name, birth date or sex gives a warning, and the user can still confirm. | open |
 
+### Passwords, locking and the study key, plan P16c (built 2026-12-17)
+
+Sources: plan §4.5 (Jakob's answers of 2026-12-03) and his answers of 2026-12-17 (X-14). Everything below is the AI's choice within them.
+
+| ID | What the app does now | Status |
+|---|---|---|
+| PW-01 | **Pictures, scans and leaflets on the device are locked as well**, not only the examinations: a face photo or a head scan identifies the patient more than the record does. | open |
+| PW-02 | **An open examination that is changed under a profile with a password becomes locked** and is no longer seen under other profiles. Only looking at it leaves it open. | open |
+| PW-03 | **A password has at least 8 characters**, with no other rule and no limit on wrong attempts. Should the team ask for longer ones (e.g. 12)? | open |
+| PW-04 | **The recovery code stays the same when the password is changed**; a new code can be made separately, with the password. | open |
+| PW-05 | **The time without use** can be 5, 10, 15, 30 or 60 minutes, or never (then the app locks only when it is closed or reloaded). Should "never" be allowed? | open |
+| PW-06 | **The hint is readable by anyone** who has the device or a bundle; the app says so and refuses a hint that contains the password. The profile's name is readable too. | open |
+| PW-07 | **The name of a locked file** carries the patient's code, or the start of the examination's id when there is no code; never the patient's name. | open |
+| PW-08 | **The study key is a pair**: examiners get a part that only locks, the coordinator alone can open. Who in the study holds the private part, and where its copy and password are kept, is for the team to decide. Without the private part or its password the coordinator cannot open anything. | open |
+| PW-09 | **The coordinator's workbook** holds each examination once, in its last version, without scans and original pictures. It is not locked and contains names where the examiners entered them. | open |
+| PW-10 | **The report PDF and printing are not locked** under a profile with a password (the PDF password per report comes with P17). | open |
+
 ### Congenital anomalies on Anamneza (built 2026-12-16)
 
 Sources: Jakob's request (X-11); the legend of the cleft register `Analize/Stoma/Shize - podatki 1974-2024` and counts per term in its syndrome and anomaly columns (no patient rows copied); `docs/ORTHO_GAPS.md` §2.2–2.4.
@@ -496,6 +513,7 @@ teaching protocols (`docs/PROTOCOL_GAPS.md`, `docs/ORTHO_FORMS.md`).
 | T-21 | P15 (2026-12-15): the new head list is checked only in headless Chrome, on a synthetic head. Try on a tablet with a real head scan: placing the side points (zygion, tragion, articulare, gonion) by touch, the order of the 28 points, the length of the two lists, and how crowded the measurement lines are on the model and in the report pictures. 40 new workbook columns (`s3_head_…`: 21 coordinates, 19 values). | open |
 | T-22 | 2026-12-16: the congenital section on Anamneza is checked only in headless Chrome at 320 px and 800 px. Try on a phone and a tablet: the seven LAHSHAL buttons in one row (about 38 px wide on a phone, 48 px tall), the list of 19 syndromes, and CHASQ, Okluzija, 3D and Telerentgen after a cleft is entered. 20 new workbook columns on Anamneza (`anam_craniosynostosis` is kept) and `s3_head_m_eye_affected`. | open |
 | T-23 | P16 (2026-12-16): profiles and joining are checked only in headless Chrome. Try on a phone and a tablet: the profile editor (tick boxes, the arrows, the Back gesture with unsaved changes), export and import of a profile on an iPad, and joining two real partial examinations, one of them from a `.dentx` with scans. In Excel: whether the task pane keeps the profiles after a restart. New workbook columns: `examiner_position`, `examiner_institution`, `profile`, `profile_ids`, `profile_hidden`, `joined_from`, `joined_count`, `joined_text`. | open |
+| T-24 | P16c (2026-12-17): passwords are checked only in Node and headless Chrome. Try on a phone and a tablet: setting a password; printing or sharing the recovery code (on an iPad it goes to the share sheet as a text file); the lock after 15 minutes, also when the tablet slept meanwhile; coming back to the same examination; how long unlocking takes on an older device; a large head scan under a password (encryption holds the whole file in memory); a locked `.dentx` opened on another device with the password and with the code. Before real patients: one full try of the recovery code. | open |
 
 ## Resolved
 
@@ -514,3 +532,4 @@ teaching protocols (`docs/PROTOCOL_GAPS.md`, `docs/ORTHO_FORMS.md`).
 | X-11 | **The congenital diagnosis belongs on Anamneza and the rest follows it.** Jakob: "for the anamneza tab, cleft and cleft types, craniosynostosis types, syndromes etc. should also be included in the tab. everything else that is tied to this, should then be wired into this tab and auto adujustzed for this (e.g. which CHASQ version etc.)" | 2026-12-16, Jakob |
 | X-12 | **"Indeks plaka", not "plakovni indeks"**, for the Silness–Löe index. | 2026-12-16, Jakob |
 | X-13 | **Customization starts, with a joiner of examinations.** Jakob: "I also want to add an item to that, namely a dataset appender/joiner. It should be able to join two or more datasets from the same person into one more complete record (if e.g. different specialists all did their own limited exam)" | 2026-12-16, Jakob |
+| X-14 | **Profiles with a password are blocked in the Excel add-in, and the app locks after 15 minutes without use by default**, settable. Jakob: "yes for blocking to excel / Yes for the default locking in 15 minutes, settable in settings." | 2026-12-17, Jakob |
