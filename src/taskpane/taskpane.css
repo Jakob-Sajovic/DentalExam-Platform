@@ -2437,6 +2437,14 @@ tr.furc-disabled {
 .plan-recall .fdi-option-btn, .plan-recall .form-input { min-height: 44px; margin: 0; }
 
 /* ===== App layers: profiles (P16) and joining examinations ===== */
+/* A popup for a tap that cannot do anything yet (start-guard.ts) */
+.notice-layer { position: fixed; inset: 0; z-index: 850; display: flex; overflow: auto; padding: 16px; background: rgba(0, 0, 0, 0.45); }
+.notice-box { width: 100%; max-width: 420px; margin: auto; padding: 20px; background: #fff; border-radius: 8px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3); font-size: 14px; line-height: 1.5; }
+.notice-box h2 { margin: 0 0 8px; font-size: 17px; }
+.notice-box p { margin: 0 0 14px; }
+.notice-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.notice-actions .btn { flex: 1 1 140px; width: auto; min-height: 44px; }
+
 .app-layer { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: #faf9f8; }
 .app-layer-bar {
   display: flex; align-items: center; gap: 8px; flex-shrink: 0; background: #fff; border-bottom: 1px solid #e1dfdd;
@@ -2479,6 +2487,17 @@ tr.furc-disabled {
 .profile-move:disabled { opacity: 0.35; }
 .profile-comps { padding: 0 12px 8px 48px; border-top: 1px solid #f3f2f1; }
 .profile-fixed { margin: 0 0 6px; }
+.profile-comp-row { display: flex; align-items: stretch; gap: 4px; }
+.profile-comp-row .profile-check { flex: 1 1 auto; min-width: 0; }
+
+/* The parts of a tab in the profile's order (components-dom.ts): only the drawing order changes */
+.panel-scroll.comp-flow { display: flex; flex-direction: column; }
+.comp-through { display: contents; }
+.comp-flow > *, .comp-through > * { flex: 0 0 auto; min-width: 0; }
+/* A flex item keeps its children's outer margins inside, where a block lets them merge with the neighbour's: without this the parts stand 16 px further apart than in the app's own order */
+.comp-flow [data-comp] > :last-child { margin-bottom: 0; }
+.comp-flow .find-first-heading { margin-top: 18px; padding-top: 12px; border-top: 1px solid #e0e0e0; }
+.comp-flow .comp-first > .anam-heading:first-child { margin-top: 4px; padding-top: 0; border-top: none; }
 .profile-save { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
 .profile-warnings { margin: 4px 0 8px; padding-left: 18px; font-size: 12px; line-height: 1.5; }
 .report-hidden { border: 1px solid #e1dfdd; border-radius: 6px; background: #fffdf5; padding: 8px 12px; font-size: 13px; }

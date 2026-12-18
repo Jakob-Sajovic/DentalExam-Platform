@@ -150,7 +150,7 @@ export class FdiTabController implements TabController {
 
     // Country input
     const countryInput = panel.querySelector("#fdi-country") as HTMLInputElement;
-    countryInput.addEventListener("change", () => {
+    countryInput.addEventListener("input", () => {
       if (!this.session.hasSession()) return;
       this.session.getFdiQuestionnaire().country = countryInput.value;
       this.session.touch();
@@ -199,7 +199,7 @@ export class FdiTabController implements TabController {
   }
 
   onDeactivate(): void {
-    // Country input saved on change, nothing else needed
+    // Country is saved as typed
   }
 
   private refreshAll(): void {

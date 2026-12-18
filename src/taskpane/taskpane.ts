@@ -4,6 +4,7 @@ import "./taskpane.css";
 import { SessionState } from "../model/session";
 import { ProfileStore } from "../storage/profile-store";
 import { wireProfiles } from "../tabs/profile-apply";
+import { wireStartGuard } from "../tabs/start-guard";
 import { TabManager } from "../tabs/tab-manager";
 import { LandingTabController } from "../tabs/tab-landing";
 import { PatientTabController } from "../tabs/tab-patient";
@@ -82,6 +83,7 @@ function initApp() {
   tabManager.registerController("save-report", saveReportCtrl);
 
   wireProfiles(tabManager, panelContainer, session, profiles);
+  wireStartGuard(tabManager, panelContainer, session);
 
   // Start on Landing tab
   tabManager.switchTo("landing");

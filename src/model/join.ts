@@ -258,7 +258,7 @@ function joinTeeth(sessions: ExaminationSession[], blank: ExaminationSession, or
     if (!marked.length) continue;
     // An examination that recorded something on the tooth says it is there, unless the mark allows it (a crown; plaque on an implant)
     const there = (i: number, mark: ToothState) =>
-      plainTooth(states[i]) && Array.from(recorded[i].get(t) || []).some((u) => (isImplantCode(mark.code) ? !["vpi", "gbi", "icdas", "silnessLoe", "ipmp", "isk", "treatmentPlan"].includes(u) : !mark.probing));
+      plainTooth(states[i]) && Array.from(recorded[i].get(t) || []).some((u) => (isImplantCode(mark.code) ? !["vpi", "gbi", "icdas", "silnessLoe", "ipmp", "isk", "planTeeth"].includes(u) : !mark.probing));
     const against = order.filter((i) => there(i, states[marked[0]]));
     const differs = marked.some((i) => !sameValue(states[i], states[marked[0]])) || against.length > 0;
     const lead = order.find((i) => marked.includes(i) || against.includes(i))!;

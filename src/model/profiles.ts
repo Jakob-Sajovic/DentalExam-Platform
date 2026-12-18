@@ -1,7 +1,7 @@
 /**
  * Profiles (plan P16, docs/PLAN_profiles_and_tabs.md §4): which tabs and
- * components are shown, the order of the tabs, what a new examination starts
- * with, and who the examiner is.
+ * components are shown, the order of the tabs and of the components inside a
+ * tab, what a new examination starts with, and who the examiner is.
  *
  * - A tab has no switch of its own: it is shown while any of its components
  *   is. Začetek, Preiskovanec and Shrani are always shown.
@@ -21,7 +21,7 @@
  */
 
 import { TABS, TabId } from "./constants";
-import { COMPONENTS, CompId, REQUIRED_TABS, checkHidden, componentsOfTab } from "./components";
+import { COMPONENTS, CompId, ComponentDef, REQUIRED_TABS, checkHidden, componentsOfTab, currentComps } from "./components";
 import type { ExaminationSession } from "./types";
 import { ProfileLock, normalizeLock } from "../crypto/lockbox";
 import { StudyKey, normalizeStudyKey } from "../crypto/study-key";
@@ -50,6 +50,8 @@ export interface Profile {
   note?: string;
   /** All tabs in their order; tabs unknown to the profile keep their usual place */
   order: TabId[];
+  /** Every component once, tab by tab; only the order inside a tab has a meaning */
+  compOrder: CompId[];
   hidden: CompId[];
   options: ProfileOptions;
   identity: ProfileIdentity;
@@ -73,6 +75,7 @@ function preset(id: string, name: string, note: string, shown: Shown | "*", opti
   return {
     id, name, note, preset: true,
     order: [...TAB_IDS],
+    compOrder: cleanCompOrder(null),
     hidden: COMPONENTS.filter((c) => !on(c.tab, c.id)).map((c) => c.id),
     options: { ...NO_OPTIONS, ...options },
     identity: emptyIdentity(),
@@ -86,63 +89,63 @@ export const PRESETS: Profile[] = [
   preset(DEFAULT_PROFILE_ID, "COMFORTage raziskava", "Vsi zavihki in vsi deli.", "*"),
   preset("preset-general", "Splošni pregled", "Anamneza, sluznica, plak, karies (poenostavljeno), parodont, načrt.", {
     anamnesis: HEALTH,
-    "dental-history": ["complaint", "pain", "previousTreatment", "hygiene", "diet", "habits"],
-    extraoral: ["face", "nodesGlands", "tmj", "trismus"],
-    mucosa: ["softTissue", "gingiva", "xerostomia"],
+    "dental-history": ["complaint", "pain", "treatmentHistory", "trauma", "hygiene", "diet", "parafunctions", "childHabits"],
+    extraoral: ["face", "nodesGlands", "tmjJoint", "chewMuscles", "trismus"],
+    mucosa: ["softTissue", "gingiva", "dryMouth", "xerostomiaInventory"],
     "plaque-bleeding": ["vpi", "gbi"],
     icdas: ["icdas", "dmft", "cariesRisk"],
     preservation: ["toothFindings", "patientFindings"],
     probing: "*",
     prostho: ["prosthetics", "dentures"],
-    occlusion: ["occlusion"],
+    occlusion: ["occSagittal", "occOverjet", "occMidline"],
     radiographs: "*", "treatment-plan": "*", notes: "*",
   }, { simplifiedCaries: true }),
   preset("preset-perio", "Parodontologija", "Plak in krvavitev, parodontalni status in diagnoza, RTG, FDI.", {
     anamnesis: ["bodyMeasures", ...HEALTH],
-    "dental-history": ["complaint", "pain", "previousTreatment", "hygiene", "habits", "familyHistory"],
+    "dental-history": ["complaint", "pain", "treatmentHistory", "trauma", "hygiene", "parafunctions", "childHabits", "familyHistory"],
     mucosa: ["softTissue", "gingiva"],
     "plaque-bleeding": "*",
     icdas: ["icdas", "dmft"],
     preservation: ["toothFindings", "patientFindings"],
     probing: "*", "perio-dx": "*",
     prostho: ["prosthetics", "dentures"],
-    occlusion: ["occlusion"],
+    occlusion: ["occSagittal", "occOverjet", "occMidline"],
     radiographs: "*", questionnaires: ["fdi"], "treatment-plan": "*", notes: "*",
   }, { simplifiedCaries: true }),
   preset("preset-restorative", "Zobne bolezni in endodontija", "Bolečina, zalivke, ICDAS, tveganje za karies, obraba, endodontija, RTG.", {
     anamnesis: HEALTH,
-    "dental-history": ["complaint", "pain", "previousTreatment", "hygiene", "diet", "habits"],
-    mucosa: ["softTissue", "xerostomia"],
+    "dental-history": ["complaint", "pain", "treatmentHistory", "trauma", "hygiene", "diet", "parafunctions", "childHabits"],
+    mucosa: ["softTissue", "dryMouth", "xerostomiaInventory"],
     "plaque-bleeding": ["vpi", "gbi"],
     fillings: "*", icdas: "*", preservation: "*", endo: "*",
     radiographs: "*", "treatment-plan": "*", notes: "*",
   }),
   preset("preset-prostho", "Protetika", "Sklep in mišice, greben, proteze, okluzija, parodontalni status, OHIP.", {
     anamnesis: HEALTH,
-    "dental-history": ["complaint", "pain", "previousTreatment", "hygiene", "habits"],
-    extraoral: ["face", "nodesGlands", "tmj", "trismus"],
+    "dental-history": ["complaint", "pain", "treatmentHistory", "trauma", "hygiene", "parafunctions", "childHabits"],
+    extraoral: ["face", "nodesGlands", "tmjJoint", "chewMuscles", "trismus"],
     mucosa: "*",
     icdas: ["icdas", "dmft"],
     preservation: ["toothFindings", "patientFindings"],
     probing: ["probing", "furcation"],
     prostho: "*",
-    occlusion: ["occlusion", "occlusionTeeth"],
+    occlusion: ["occSagittal", "occOverjet", "occMidline", "occlusionTeeth"],
     radiographs: "*", questionnaires: ["ohip"], "treatment-plan": "*", notes: "*",
   }, { simplifiedCaries: true }),
   preset("preset-ortho", "Ortodontija", "Razvoj in razvade, obraz, okluzija, telerentgen, fotografije, 3D.", {
     anamnesis: ["bodyMeasures", "systemic", "systemicExtra", "congenital", "allergies", "safety", "medication"],
-    "dental-history": ["complaint", "previousTreatment", "hygiene", "habits", "familyHistory", "development"],
-    extraoral: ["face", "tmj", "trismus", "orofacial"],
+    "dental-history": ["complaint", "treatmentHistory", "trauma", "hygiene", "parafunctions", "childHabits", "familyHistory", "development"],
+    extraoral: ["face", "tmjJoint", "chewMuscles", "trismus", "orofacial"],
     mucosa: ["oralStructures", "gingiva"],
     icdas: ["icdas", "dmft"],
     preservation: ["toothFindings", "patientFindings"],
-    occlusion: ["occlusion", "occlusionSpace", "occlusionTeeth", "dentalAge", "orthoDiagnosis"],
+    occlusion: ["occSagittal", "occOverjet", "occMidline", "occCrowding", "archForm", "occlusionTeeth", "dentalAge", "orthoDiagnosis"],
     radiographs: "*", ceph: "*", photos: "*", scans3d: "*", "treatment-plan": ["planGeneral"], notes: "*",
   }, { simplifiedCaries: true }),
   preset("preset-cleft", "Shize in kraniosinostoze", "Prirojene nepravilnosti, govor, okluzija s Huddart–Bodenham, telerentgen, fotografije, 3D, CHASQ, RS-14.", {
     anamnesis: ["bodyMeasures", "systemic", "systemicExtra", "congenital", "allergies", "safety", "medication"],
-    "dental-history": ["complaint", "previousTreatment", "hygiene", "habits", "familyHistory", "development"],
-    extraoral: ["face", "tmj", "trismus", "orofacial"],
+    "dental-history": ["complaint", "treatmentHistory", "trauma", "hygiene", "parafunctions", "childHabits", "familyHistory", "development"],
+    extraoral: ["face", "tmjJoint", "chewMuscles", "trismus", "orofacial"],
     mucosa: ["softTissue", "oralStructures"],
     icdas: ["icdas", "dmft"],
     preservation: ["toothFindings", "patientFindings"],
@@ -151,8 +154,8 @@ export const PRESETS: Profile[] = [
   }, { simplifiedCaries: true }),
   preset("preset-oncology", "Onkologija (glava in vrat)", "Novi pregledi so že označeni kot onkološki: zdravljenje, sluznica, kserostomija, trizmus, karies, RTG.", {
     anamnesis: HEALTH,
-    "dental-history": ["complaint", "pain", "previousTreatment", "hygiene"],
-    extraoral: ["face", "nodesGlands", "tmj", "trismus"],
+    "dental-history": ["complaint", "pain", "treatmentHistory", "trauma", "hygiene"],
+    extraoral: ["face", "nodesGlands", "tmjJoint", "chewMuscles", "trismus"],
     mucosa: "*",
     "plaque-bleeding": ["vpi", "gbi"],
     icdas: "*",
@@ -180,6 +183,24 @@ export function cleanOrder(v: unknown): TabId[] {
   return ["landing", "patient", ...out, "save-report"];
 }
 
+/**
+ * Every component once, tab by tab: the stored order inside each tab, with the
+ * components it does not know put after the one they follow in the app.
+ */
+export function cleanCompOrder(v: unknown): CompId[] {
+  const got = currentComps(Array.isArray(v) ? v : []).filter((x, i, a) => a.indexOf(x) === i);
+  const out: CompId[] = [];
+  for (const tab of TAB_IDS) {
+    const own = componentsOfTab(tab).map((c) => c.id);
+    const list = got.filter((x): x is CompId => own.includes(x as CompId));
+    own.forEach((id, i) => {
+      if (!list.includes(id)) list.splice(i ? list.indexOf(own[i - 1]) + 1 : 0, 0, id);
+    });
+    out.push(...list);
+  }
+  return out;
+}
+
 export function normalizeProfile(v: unknown): Profile | null {
   const x = obj(v);
   const name = text(x.name, 60).trim();
@@ -197,6 +218,7 @@ export function normalizeProfile(v: unknown): Profile | null {
   return {
     id, name,
     order: cleanOrder(x.order),
+    compOrder: cleanCompOrder(x.compOrder),
     hidden: cleanHidden(x.hidden),
     options: { simplifiedCaries: o.simplifiedCaries === true, oncologyPatient: o.oncologyPatient === true },
     identity: { firstName: text(who.firstName), lastName: text(who.lastName), position: text(who.position), institution: text(who.institution) },
@@ -206,7 +228,7 @@ export function normalizeProfile(v: unknown): Profile | null {
 }
 
 export function cleanHidden(v: unknown): CompId[] {
-  const got = new Set(Array.isArray(v) ? v : []);
+  const got = new Set(currentComps(Array.isArray(v) ? v : []));
   return COMPONENTS.filter((c) => got.has(c.id)).map((c) => c.id);
 }
 
@@ -234,12 +256,29 @@ export function moveTab(order: TabId[], tab: TabId, dir: -1 | 1): TabId[] {
   return out;
 }
 
+/** The components of a tab in the profile's order. */
+export function compsInOrder(p: Pick<Profile, "compOrder">, tab: TabId): ComponentDef[] {
+  const at = (c: ComponentDef) => p.compOrder.indexOf(c.id);
+  return componentsOfTab(tab).sort((a, b) => at(a) - at(b));
+}
+
+/** Move a component by one place inside its tab. */
+export function moveComp(compOrder: CompId[], comp: CompId, dir: -1 | 1): CompId[] {
+  const order = cleanCompOrder(compOrder);
+  const i = order.indexOf(comp);
+  const j = i + dir;
+  const tabOf = (id: CompId | undefined) => COMPONENTS.find((c) => c.id === id)?.tab;
+  if (i < 0 || !order[j] || tabOf(order[j]) !== tabOf(comp)) return order;
+  [order[i], order[j]] = [order[j], order[i]];
+  return order;
+}
+
 /** Blocking problems (the profile cannot be saved) and warnings for the editor. */
 export function profileProblems(p: Profile, others: Profile[] = []): { blocking: string[]; warnings: string[] } {
   const { blocking, warnings } = checkHidden(p.hidden);
   if (!p.name.trim()) blocking.unshift("Vpišite ime profila.");
   else if (others.some((x) => x.id !== p.id && x.name.trim().toLowerCase() === p.name.trim().toLowerCase())) blocking.unshift("Profil s tem imenom že obstaja.");
-  if (p.options.oncologyPatient && p.hidden.includes("oncology")) warnings.push("Novi pregledi bodo označeni kot onkološki, zavihek Onkologija pa je skrit.");
+  if (p.options.oncologyPatient && !tabShown(p, "oncology")) warnings.push("Novi pregledi bodo označeni kot onkološki, zavihek Onkologija pa je skrit.");
   return { blocking, warnings };
 }
 
@@ -249,8 +288,8 @@ const FILE_FORMAT = "dentalexam-profile";
 
 /** The profile as a file to share: never its password, the examiner's data only when asked for. */
 export function profileToFile(p: Profile, withIdentity: boolean): string {
-  const { name, order, hidden, options, study } = p;
-  return JSON.stringify({ format: FILE_FORMAT, version: 1, name, order, hidden, options, ...(study ? { study } : {}), ...(withIdentity ? { identity: p.identity } : {}) }, null, 2);
+  const { name, order, compOrder, hidden, options, study } = p;
+  return JSON.stringify({ format: FILE_FORMAT, version: 1, name, order, compOrder, hidden, options, ...(study ? { study } : {}), ...(withIdentity ? { identity: p.identity } : {}) }, null, 2);
 }
 
 /** A profile from a file, as a new one with a free name; throws with a reason. */

@@ -118,6 +118,7 @@ export class RadiographsTabController implements TabController {
     this.opinionTextarea.addEventListener("input", () => {
       if (!this.session.hasSession()) return;
       this.session.getRadiographs().opinion = this.opinionTextarea?.value || "";
+      this.session.touch();
       this.renderIssues();
     });
 
@@ -396,9 +397,10 @@ export class RadiographsTabController implements TabController {
     wrap.querySelectorAll<HTMLTextAreaElement>("textarea[data-field]").forEach((ta) => {
       ta.addEventListener("input", () => {
         const f = this.figureAt(ta.dataset.jaw as RadiographJaw, Number(ta.dataset.idx));
-        if (f) f.annotation = ta.value;
+        if (!f) return;
+        f.annotation = ta.value;
+        this.session.touch();
       });
-      ta.addEventListener("change", () => this.session.touch());
     });
 
     this.renderDetail(host.querySelector("#rtg-detail") as HTMLElement);

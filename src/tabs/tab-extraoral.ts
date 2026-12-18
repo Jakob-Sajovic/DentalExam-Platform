@@ -76,8 +76,8 @@ const TOP = `
     ${show("fistula", textIn("fistula.text", "Mesto", "Ekstraoralna fistula: mesto"))}
     </section>
 
-    <section data-comp="tmj">
-    <h3 class="anam-heading">Čeljustni sklep in žvečne mišice</h3>
+    <section data-comp="tmjJoint">
+    <h3 class="anam-heading">Čeljustni sklep</h3>
     <div class="anam-chips">${tog("tmjNormal", "Sklep brez posebnosti")}</div>
     <p class="form-hint">D = desno, L = levo (preiskovančeva stran).</p>
     ${TMJ_SIGNS.map((s) => sideRow(`tmj.${s}`, TMJ_SIGN_LABELS[s])).join("")}
@@ -85,7 +85,12 @@ const TOP = `
       ${textIn("tmjText", "", "Opombe o čeljustnem sklepu")}</label></div>
     ${chipRow("pick", "openingPath", "Pot odpiranja ust", OPENING_PATH_LABELS)}
     ${show("openingSide", chipRow("pick", "openingPathSide", "Odklon", SIDE_CHOICE), "")}
+    </section>
+
+    <section data-comp="chewMuscles">
+    <h3 class="anam-heading">Žvečne mišice</h3>
     ${chipRow("pick", "muscleTone", "Tonus žvečnih mišic", MUSCLE_TONE_LABELS)}
+    <p class="form-hint">D = desno, L = levo (preiskovančeva stran).</p>
     ${sideRow("musclesTender", "Mišice boleče na otip")}
     <div class="form-group" style="margin-top:8px;"><label class="form-label">Opombe o mišicah
       ${textIn("musclesText", "", "Opombe o žvečnih mišicah")}</label></div>

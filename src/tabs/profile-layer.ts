@@ -2,7 +2,7 @@
 
 import { TABS, TabId } from "../model/constants";
 import { COMPONENTS, CompId, REQUIRED_TABS, componentsOfTab } from "../model/components";
-import { Profile, copyProfile, moveTab, profileProblems, profileToFile, tabShown } from "../model/profiles";
+import { Profile, compsInOrder, copyProfile, moveComp, moveTab, profileProblems, profileToFile, tabShown } from "../model/profiles";
 import { ProfileStore } from "../storage/profile-store";
 import { fingerprint } from "../crypto/study-key";
 import { AppLayer, downloadFile, escHtml, openAppLayer } from "./app-layer";
@@ -180,7 +180,7 @@ class ProfileLayer {
       ${opt("simplifiedCaries", "Karies začni s poenostavljenim vnosom (KEP) namesto polne karte ICDAS")}
       ${opt("oncologyPatient", "Preiskovanca označi kot onkološkega (glava in vrat)")}
       <h3 class="anam-heading">Zavihki in deli</h3>
-      <p class="form-hint">Odkljukajte, kar potrebujete; s puščicama spremenite vrstni red. Dotik imena pokaže dele zavihka.</p>
+      <p class="form-hint">Odkljukajte, kar potrebujete; s puščicama spremenite vrstni red zavihkov. Dotik imena pokaže dele zavihka, ki jih prav tako lahko odkljukate in jim s puščicama spremenite vrstni red.</p>
       <div id="profile-tabs"></div>
       <div id="profile-problems"></div>
       <div class="profile-save">
@@ -196,10 +196,17 @@ class ProfileLayer {
     const movable = p.order.filter((id) => !REQUIRED_TABS.includes(id));
     const row = (id: TabId) => {
       const t = tabDef(id);
-      const comps = componentsOfTab(id);
+      const comps = compsInOrder(p, id);
       const shown = comps.filter((c) => !p.hidden.includes(c.id)).length;
       const open = this.open.has(id);
       const i = movable.indexOf(id);
+      const move = (c: (typeof comps)[number], act: string, text: string, word: string, off: boolean) =>
+        `<button type="button" class="btn btn-secondary profile-move" data-act="${act}" aria-label="${escHtml(c.label)}: premakni ${word}"${off ? " disabled" : ""}>${text}</button>`;
+      const compRow = (c: (typeof comps)[number], k: number) => `
+            <div class="profile-comp-row" data-pcomp="${c.id}">
+              <label class="profile-check"><input type="checkbox" data-comp-check="${c.id}"${p.hidden.includes(c.id) ? "" : " checked"} /><span>${c.label}</span></label>
+              ${comps.length > 1 ? move(c, "comp-up", "↑", "naprej", k === 0) + move(c, "comp-down", "↓", "nazaj", k === comps.length - 1) : ""}
+            </div>`;
       return `
         <div class="profile-tab${shown ? "" : " off"}" data-ptab="${id}">
           <div class="profile-tab-row">
@@ -209,7 +216,7 @@ class ProfileLayer {
             <button type="button" class="btn btn-secondary profile-move" data-act="up" aria-label="${t.label}: premakni naprej"${i === 0 ? " disabled" : ""}>↑</button>
             <button type="button" class="btn btn-secondary profile-move" data-act="down" aria-label="${t.label}: premakni nazaj"${i === movable.length - 1 ? " disabled" : ""}>↓</button>
           </div>
-          ${open ? `<div class="profile-comps">${comps.map((c) => `<label class="profile-check"><input type="checkbox" data-comp-check="${c.id}"${p.hidden.includes(c.id) ? "" : " checked"} /><span>${c.label}</span></label>`).join("")}</div>` : ""}
+          ${open ? `<div class="profile-comps">${comps.map(compRow).join("")}</div>` : ""}
         </div>`;
     };
     const host = this.layer.body.querySelector("#profile-tabs") as HTMLElement;
@@ -294,6 +301,11 @@ class ProfileLayer {
         this.renderTabs(p);
         // Keep the finger and the keyboard on the same tab
         (this.layer.body.querySelector(`[data-ptab="${tab}"] [data-act="${act}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+      } else if (act === "comp-up" || act === "comp-down") {
+        const comp = (b.closest("[data-pcomp]") as HTMLElement).dataset.pcomp as CompId;
+        p.compOrder = moveComp(p.compOrder, comp, act === "comp-up" ? -1 : 1);
+        this.renderTabs(p);
+        (this.layer.body.querySelector(`[data-pcomp="${comp}"] [data-act="${act}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
       } else if (act === "save" || act === "save-use") {
         p.name = p.name.trim();
         this.store.save(p);

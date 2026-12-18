@@ -53,7 +53,7 @@ const HTML = `
   <div class="tab-content-inner">
     <h2>Okluzija</h2>
 
-    <section data-comp="occlusion">
+    <section data-comp="occSagittal">
     <h3 class="anam-heading find-first-heading">Sagitalni odnosi</h3>
     <div id="oc-legacy-angle" class="oc-legacy"></div>
     ${chipRow("pick", "molar.right", "Molarji desno", SIDE_CLASS_LABELS, "oc-five")}
@@ -65,6 +65,9 @@ const HTML = `
     ${show("terminalRight", chipRow("pick", "terminalPlane.right", "Končna ravnina mlečnih molarjev desno", TERMINAL_PLANE_LABELS), "")}
     ${show("terminalLeft", chipRow("pick", "terminalPlane.left", "Končna ravnina mlečnih molarjev levo", TERMINAL_PLANE_LABELS), "")}
 
+    </section>
+
+    <section data-comp="occOverjet">
     <h3 class="anam-heading">Sagitalna stopnica in incizalni previs</h3>
     <div class="demo-grid">
       ${numField("overjetMm", "Sagitalna stopnica (mm)", 'min="-15" max="20" step="0.5"', true)}
@@ -76,6 +79,9 @@ const HTML = `
     <div id="oc-legacy-bite" class="oc-legacy"></div>
     <div id="oc-3d" class="perio-wound-note"></div>
 
+    </section>
+
+    <section data-comp="occMidline">
     <h3 class="anam-heading">Središčnica in vodenje</h3>
     <p class="form-hint">Zamik zobne središčnice glede na sredino obraza, preiskovančeva stran.</p>
     ${shiftRow("midlineUpper", "Zgornja središčnica")}
@@ -86,13 +92,16 @@ const HTML = `
     ${chipRow("pick", "guidance.left", "Vodenje levo", GUIDANCE_LABELS, "oc-three")}
     </section>
 
-    <section data-comp="occlusionSpace">
+    <section data-comp="occCrowding">
     <h3 class="anam-heading">Prostor in menjava zob</h3>
     <p class="form-hint">IKS = interkanini (sprednji) segment, TKS = transkanini (stranski) segment.</p>
     ${JAWS.flatMap((j) => SEGMENTS.map((g) => chipRow("pick", `crowding.${j}.${g}`, `Tesnoba ${JAW_LABELS[j]}, ${SEGMENT_SHORT[g]}`, SEVERITY_LABELS, "oc-three"))).join("")}
     ${chipRow("tog", "spacing", "Vrzeli", SPACE_SPOT_LABELS)}
     ${chipRow("tog", "collapsedSupport", "Kolabirana podporna cona (kvadrant)", QUADRANT_LABELS)}
     ${show("exchange", chipRow("pick", "toothExchange", "Potek menjave zob", TOOTH_EXCHANGE_LABELS), "")}
+    </section>
+
+    <section data-comp="archForm">
     <h3 class="anam-heading">Oblika zobnih lokov</h3>
     ${chipRow("pick", "archUpper", "Zgornji lok", UPPER_ARCH_LABELS)}
     ${chipRow("pick", "archLower", "Spodnji lok", LOWER_ARCH_LABELS)}

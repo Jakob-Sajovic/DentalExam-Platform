@@ -49,7 +49,7 @@ export class TreatmentPlanTabController implements TabController {
     panel.innerHTML = `
       <div class="tab-content-inner">
         <h2>Načrt zdravljenja</h2>
-        <section data-comp="treatmentPlan">
+        <section data-comp="planTeeth">
         <h3 class="anam-heading find-first-heading">Načrt po zobeh</h3>
         <p class="icdas-help-text">Tapnite zob in izberite načrtovane posege; pri enem zobu jih je lahko več. Na mestu manjkajočega zoba
           lahko načrtujete implantat ali prevleko (člen mostička). Program načrta ne izpolnjuje sam.</p>
@@ -66,6 +66,9 @@ export class TreatmentPlanTabController implements TabController {
         <div id="plan-warnings"></div>
         <div id="plan-summary" class="perio-summary-box"></div>
 
+        </section>
+
+        <section data-comp="planRemovable">
         <h3 class="anam-heading">Snemna protetika</h3>
         ${removable}
         </section>

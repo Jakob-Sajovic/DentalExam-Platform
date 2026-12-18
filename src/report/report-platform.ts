@@ -94,7 +94,7 @@ import { RESTORATION_BRUSHES, SURFACE_ABBR, summarizeRestorations } from "../mod
 import { computePerioWound } from "../model/perio-wound";
 import { computePerioSummary, BandCount, ToothShare } from "../model/perio-summary";
 import { computeCpitn, CpitnResult, CPITN_SEXTANTS } from "../model/cpitn";
-import { SHOW_ALL, ShowComp } from "../model/components";
+import { CompId, SHOW_ALL, ShowComp } from "../model/components";
 import { DMFT_D_THRESHOLD, KEP_ACTIVITY_LABELS, KepTotals, kepActivityTeeth, kepChartOrder, kepTooth, kepTotals } from "../model/dmft";
 import { RISK_HIGH_LESIONS, SUGAR_FREQUENT_ABOVE, hasCariesRisk, normalizeCariesRisk, riskLevelText, riskMissingText, suggestCariesRisk } from "../model/caries-risk";
 import {
@@ -323,7 +323,7 @@ export function buildDentalHistorySection(s: ExaminationSession, show: ShowComp 
     }
   }
 
-  if (show("previousTreatment")) {
+  if (show("treatmentHistory")) {
     const yes: string[] = [];
     const no: string[] = [];
     const add = (label: string, had: boolean | null, detail: string) => {
@@ -338,6 +338,9 @@ export function buildDentalHistorySection(s: ExaminationSession, show: ShowComp 
     }
     if (yes.length) rows.push(["Dosedanje zdravljenje", yes.join("; ")]);
     if (no.length) rows.push(["Dosedanje zdravljenje — ne", no.join("; ")]);
+  }
+
+  if (show("trauma")) {
     if (d.trauma.had !== null) {
       const detail = [d.trauma.ageYears !== null ? `v starosti ${ageYearsText(d.trauma.ageYears)}` : "", d.trauma.text.trim()].filter(Boolean).join(" — ");
       rows.push(["Poškodbe zob, čeljusti ali glave", d.trauma.had ? `Da${detail ? `, ${detail}` : ""}` : "Ne"]);
@@ -355,7 +358,7 @@ export function buildDentalHistorySection(s: ExaminationSession, show: ShowComp 
     if (d.dietNotes.trim()) rows.push(["Opombe o prehrani", d.dietNotes.trim()]);
   }
 
-  if (show("habits")) {
+  if (show("parafunctions")) {
     const bx = normalizeFindings(s.findings).flags.bruxism;
     if (bx !== null) {
       const when = [d.bruxismNight ? "nočno" : "", d.bruxismDay ? "dnevno" : ""].filter(Boolean).join(", ");
@@ -363,6 +366,9 @@ export function buildDentalHistorySection(s: ExaminationSession, show: ShowComp 
     }
     if (d.nailBiting !== null) rows.push(["Grizenje nohtov", yesNo(d.nailBiting)]);
     if (d.otherHabits.trim()) rows.push(["Druge razvade", d.otherHabits.trim()]);
+  }
+
+  if (show("childHabits")) {
     const child = CHILD_HABITS.filter((h) => d.childHabits[h].had !== null).map((h) => childHabitText(CHILD_HABIT_LABELS[h], d.childHabits[h]));
     if (child.length) rows.push(["Navade v otroštvu", child.join("; ")]);
   }
@@ -727,7 +733,7 @@ export function buildTreatmentPlanSection(s: ExaminationSession, show: ShowComp 
   const s2 = { ...s, treatmentPlan: d };
   const x = summarizePlan(s2);
   let body = "";
-  if (show("treatmentPlan") && x.teeth.length) {
+  if (show("planTeeth") && x.teeth.length) {
     const teeth = kepOrder(s2, x.teeth) as FdiToothNumber[];
     const groups = PLAN_GROUPS.filter((g) => x.byGroup[g].length);
     const notes = teeth.some((t) => getPlanTooth(s2, t).note);
@@ -744,7 +750,7 @@ export function buildTreatmentPlanSection(s: ExaminationSession, show: ShowComp 
     if (legend) body += `<p class="report-note">${legend}.</p>`;
   }
   const rows: string[] = [];
-  if (show("treatmentPlan")) {
+  if (show("planRemovable")) {
     for (const j of JAWS) {
       const r = planRemovableText(s2, j);
       if (r) rows.push(row2(`Snemna protetika, ${JAW_SHORT[j]}`, r));
@@ -757,7 +763,8 @@ export function buildTreatmentPlanSection(s: ExaminationSession, show: ShowComp 
   }
   if (rows.length) body += `<table><tbody>${rows.join("")}</tbody></table>`;
   if (!body) return "";
-  const warnings = show("treatmentPlan") ? planWarnings(s2) : [];
+  // The warning about a complete prosthesis belongs to the prosthesis, the others to the teeth
+  const warnings = planWarnings(s2).filter((w) => show(/^(ZTP|STP)/.test(w) ? "planRemovable" : "planTeeth"));
   return `
   <section class="section">
     <h2>Načrt zdravljenja</h2>
@@ -784,7 +791,7 @@ export function buildOcclusionSection(s: ExaminationSession, show: ShowComp = SH
     OC_SIDES.filter((x) => r[x]).map((x) => `${OC_SIDE_LABELS[x]} ${low ? lower(labels[r[x] as T]) : labels[r[x] as T]}`).join(", ");
   let hint = "";
 
-  if (show("occlusion")) {
+  if (show("occSagittal")) {
     if (d.molar.right || d.molar.left) {
       const w = worseMolarClass(d);
       add("Molarni odnos (Angle)", bySide(d.molar, SIDE_CLASS_LABELS) +
@@ -793,6 +800,9 @@ export function buildOcclusionSection(s: ExaminationSession, show: ShowComp = SH
     if (d.class2Division) add("Razdelek razreda II", CLASS2_DIVISION_LABELS[d.class2Division]);
     if (d.canine.right || d.canine.left) add("Odnos podočnikov", bySide(d.canine, SIDE_CLASS_LABELS));
     if (d.terminalPlane.right || d.terminalPlane.left) add("Končna ravnina mlečnih molarjev", bySide(d.terminalPlane, TERMINAL_PLANE_LABELS, true));
+  }
+
+  if (show("occOverjet")) {
     const ojCat = overjetCatEffective(d), obCat = overbiteCatEffective(d);
     if (d.overjetMm !== null) add("Sagitalna stopnica", `${sdec(d.overjetMm)} mm, ${lower(OVERJET_CAT_LABELS[ojCat!])}`);
     else if (ojCat) add("Sagitalna stopnica", lower(OVERJET_CAT_LABELS[ojCat]));
@@ -802,6 +812,11 @@ export function buildOcclusionSection(s: ExaminationSession, show: ShowComp = SH
       if (f.openBiteMm !== null) add("Odprti griz", `${num(f.openBiteMm)} mm`);
       if (f.deepBiteMm !== null) add("Globoki griz", `${num(f.deepBiteMm)} mm`);
     }
+    const h = biteHintsFrom3D(s);
+    if (h) hint = `<p class="report-note">Iz 3D posnetka: ${esc(biteHintsText(h, sdec))}.</p>`;
+  }
+
+  if (show("occMidline")) {
     const shift = (label: string, m: { side: OcSide | null; mm: number | null }) =>
       m.mm === null && !m.side ? "" : m.mm === 0 ? `${label} na sredini` : `${label}${m.side ? ` v ${OC_SIDE_LABELS[m.side]}` : ""}${m.mm !== null ? ` ${num(m.mm)} mm` : ""}`;
     const disc = midlineDiscrepancyEffective(d);
@@ -809,11 +824,9 @@ export function buildOcclusionSection(s: ExaminationSession, show: ShowComp = SH
       disc !== null ? `neskladje ${num(disc)} mm${d.midlineDiscrepancyMm === null ? " (iz zamikov)" : ""}` : ""].filter(Boolean);
     if (mid.length) add("Središčnica", mid.join("; "));
     if (d.guidance.right || d.guidance.left) add("Vodenje", bySide(d.guidance, GUIDANCE_LABELS, true));
-    const h = biteHintsFrom3D(s);
-    if (h) hint = `<p class="report-note">Iz 3D posnetka: ${esc(biteHintsText(h, sdec))}.</p>`;
   }
 
-  if (show("occlusionSpace")) {
+  if (show("occCrowding")) {
     const crowd = OC_JAWS.flatMap((j) => SEGMENTS.filter((g) => d.crowding[j][g]).map((g) => `${JAW_LABELS[j]} ${SEGMENT_SHORT[g]} ${lower(SEVERITY_LABELS[d.crowding[j][g]!])}`));
     if (crowd.length) add("Tesnoba", crowd.join(", "));
     const gaps = SPACE_SPOTS.filter((k) => d.spacing[k]).map((k) => lower(SPACE_SPOT_LABELS[k]));
@@ -821,6 +834,9 @@ export function buildOcclusionSection(s: ExaminationSession, show: ShowComp = SH
     const col = QUADRANTS.filter((q) => d.collapsedSupport[q]);
     if (col.length) add("Kolabirana podporna cona", `kvadrant ${col.join(", ")}`);
     if (d.toothExchange) add("Potek menjave zob", lower(TOOTH_EXCHANGE_LABELS[d.toothExchange]));
+  }
+
+  if (show("archForm")) {
     if (d.archUpper) add("Oblika zgornjega loka", lower(UPPER_ARCH_LABELS[d.archUpper]));
     if (d.archLower) add("Oblika spodnjega loka", lower(LOWER_ARCH_LABELS[d.archLower]));
   }
@@ -1005,13 +1021,16 @@ export function buildExtraoralSection(s: ExaminationSession, show: ShowComp = SH
     if (d.fistula.had !== null) add("Ekstraoralna fistula", answer(d.fistula));
   }
 
-  if (show("tmj")) {
+  if (show("tmjJoint")) {
     const signs = TMJ_SIGNS.filter((t) => sidesOf(d.tmj[t])).map((t) => `${TMJ_SIGN_LABELS[t].toLowerCase()}: ${sidesOf(d.tmj[t])}`);
     const joint = [signs.length ? signs.join("; ") : d.tmjNormal ? "brez posebnosti" : "", d.tmjText.trim()].filter(Boolean).join(" — ");
     if (joint) add("Čeljustni sklep", joint);
     if (d.openingPath) {
       add("Pot odpiranja ust", OPENING_PATH_LABELS[d.openingPath].toLowerCase() + (d.openingPathSide ? `, v ${SIDE_LABELS[d.openingPathSide]}` : ""));
     }
+  }
+
+  if (show("chewMuscles")) {
     const muscles = [
       d.muscleTone ? `tonus ${MUSCLE_TONE_LABELS[d.muscleTone].toLowerCase()}` : "",
       sidesOf(d.musclesTender) ? `boleče na otip: ${sidesOf(d.musclesTender)}` : "",
@@ -1133,7 +1152,7 @@ export function buildMucosaSection(s: ExaminationSession, show: ShowComp = SHOW_
     if (!hasMucosaGrid(m) && f.flags.softTissue !== null) rows.push(row2(PATIENT_FLAG_LABELS.softTissue, `${f.flags.softTissue ? "da" : "ne"}${text ? ` — ${esc(text)}` : ""}`));
     else if (text) rows.push(row2(hasMucosaGrid(m) ? "Opis in opombe" : PATIENT_FLAG_LABELS.softTissue, esc(text)));
   }
-  if (show("xerostomia")) {
+  if (show("dryMouth")) {
   if (xe.dryMouth !== null || xe.severity !== null)
     rows.push(row2("Občutek suhih ust", `${xe.dryMouth === null ? "–" : xe.dryMouth ? "da" : "ne"}${xe.severity !== null ? ` · izrazitost ${xe.severity}/10` : ""}`));
   const sc = codsScore(xe);
@@ -1146,6 +1165,8 @@ export function buildMucosaSection(s: ExaminationSession, show: ShowComp = SHOW_
       xe.flowUnstimulated !== null ? `nestimulirana ${num(xe.flowUnstimulated, 2)} ml/min` : "",
       xe.flowStimulated !== null ? `stimulirana ${num(xe.flowStimulated, 2)} ml/min` : "",
     ].filter(Boolean).join(" · ")));
+  }
+  if (show("xerostomiaInventory")) {
   const xt = xiTotal(xe);
   if (xiAnswered(xe)) rows.push(row2("Vprašalnik o kserostomiji (XI)", xt !== null ? `${xt} (11–55)` : `odgovorjenih ${xiAnswered(xe)} od 11`));
   }
@@ -1159,7 +1180,7 @@ export function buildMucosaSection(s: ExaminationSession, show: ShowComp = SHOW_
 
 // ── Onkologija (slice 10a) ────────────────────────────────────────
 
-export function buildOncologySection(s: ExaminationSession): string {
+export function buildOncologySection(s: ExaminationSession, show: ShowComp = SHOW_ALL): string {
   if (!s.oncology || !s.oncology.flagged) return "";
   const o = normalizeOncology(s.oncology);
   const v = o.values;
@@ -1177,12 +1198,19 @@ export function buildOncologySection(s: ExaminationSession): string {
   const gy = (key: string) => (typeof v[key] === "number" ? `${num(v[key] as number)} Gy` : "");
   const join = (parts: string[]) => parts.filter(Boolean).join(" · ");
   const span = (a: string, b: string) => (a || b ? `${a || "?"} – ${b || "?"}` : "");
-  const rows: [string, string][] = [
+  // Every row belongs to one block of the tab (a component), so a profile can leave it out
+  const rows: [string, string, CompId][] = [];
+  const block = (comp: CompId, list: [string, string][]) => list.forEach(([k, x]) => rows.push([k, x, comp]));
+  block("oncDiagnosis", [
     ["Diagnoza", join([v.icd10 ? `MKB-10 ${esc(String(v.icd10))}` : "", esc(label("site"))])],
     ["TNM", esc(tnmText(o))],
     ["Histologija", join([esc(label("histology")), esc(String(v.histologyText || ""))])],
     ["p16 / HPV", esc(label("p16"))],
+  ]);
+  block("oncSurgery", [
     ["Operacija", join([esc(label("surgeryStatus")), date("surgeryDate"), esc(String(v.surgeryType || ""))])],
+  ]);
+  block("oncRadiation", [
     ["Obsevanje", join([
       esc(label("rtStatus")), span(date("rtStart"), date("rtEnd")), gy("rtDoseGy"),
       typeof v.rtFractions === "number" ? `${v.rtFractions} frakcij` : "",
@@ -1193,10 +1221,14 @@ export function buildOncologySection(s: ExaminationSession): string {
       v.rtParotidRMeanGy !== null || v.rtParotidLMeanGy !== null ? `obušesni slinavki povp. D ${gy("rtParotidRMeanGy") || "–"}, L ${gy("rtParotidLMeanGy") || "–"}` : "",
       v.rtOralCavityMeanGy !== null ? `ustna votlina povp. ${gy("rtOralCavityMeanGy")}` : "",
     ])],
+  ]);
+  block("oncChemo", [
     ["Kemoterapija", join([esc(label("chemoStatus")), esc(String(v.chemoAgent || "")), esc(label("chemoTiming")), span(date("chemoStart"), date("chemoEnd"))])],
+  ]);
+  block("oncCare", [
     ["Napotitev", join([esc(String(v.referringDept || "")), esc(String(v.referringPhysician || ""))])],
     ["Osebni zobozdravnik", esc(String(v.personalDentist || ""))],
-  ];
+  ]);
   const sug = suggestPhase(o, exam);
   const months = monthsSinceRtEnd(o, exam);
   const phase = join([
@@ -1204,33 +1236,46 @@ export function buildOncologySection(s: ExaminationSession): string {
     sug && sug !== v.phase ? `predlog iz datumov: ${ONC_PHASE_LABELS[sug]}` : "",
     months !== null ? `${num(months)} mesecev po koncu obsevanja` : "",
   ]);
-  if (phase) rows.push(["Faza pregleda", phase]);
+  if (phase) block("oncPhase", [["Faza pregleda", phase]]);
   // Plan charts (slice 10b)
   const x = summarizeOncPlan(s);
-  rows.push(["Ekstrakcije pred obsevanjem", EXTRACT_REASONS
+  const plan: [string, string][] = [];
+  plan.push(["Ekstrakcije pred obsevanjem", EXTRACT_REASONS
     .map((r) => [r, x.extract.filter((e) => e.reason === r).map((e) => e.tooth)] as [ExtractReason, number[]])
     .filter(([, ts]) => ts.length).map(([r, ts]) => `${ts.join(", ")} (${EXTRACT_REASON_LABELS[r]})`).join("; ")]);
-  rows.push(["Načrt po zdravljenju", x.afterTeeth.map((t) => `${t} ${(o.teeth[t]?.after || []).map((a) => AFTER_LABELS[a]).join(" + ")}`).join("; ")]);
-  rows.push([`V polju visoke doze${typeof v.hdThresholdGy === "number" ? ` (≥ ${num(v.hdThresholdGy, 0)} Gy)` : ""}`, x.highDose.join(", ")]);
+  plan.push(["Načrt po zdravljenju", x.afterTeeth.map((t) => `${t} ${(o.teeth[t]?.after || []).map((a) => AFTER_LABELS[a]).join(" + ")}`).join("; ")]);
+  plan.push([`V polju visoke doze${typeof v.hdThresholdGy === "number" ? ` (≥ ${num(v.hdThresholdGy, 0)} Gy)` : ""}`, x.highDose.join(", ")]);
+  block("oncToothPlan", plan);
   // Prevention and complications (slice 10c)
   const phaseInUse = (v.phase as OncPhase | null) || sug;
   const multi = (key: string) => {
     const f = ONC_FIELD(key);
     return oncMulti(o, key).map((m) => f.options!.find((op) => op.value === m)!.label).join(", ");
   };
-  rows.push(["Remineralizacija", join([esc(multi("reminAgents")), esc(String(v.reminText || ""))])]);
-  rows.push(["Navodila za preventivo podana", esc(label("instructionGiven"))]);
-  rows.push(["Oralni mukozitis (WHO)", typeof v.mucositis === "string" ? `${v.mucositis} — ${MUCOSITIS_LABELS[v.mucositis as keyof typeof MUCOSITIS_LABELS]}` : ""]);
-  rows.push(["Osteoradionekroza", join([esc(label("ornPresent")), esc(multi("ornSites")), v.ornStage ? `Notani ${esc(String(v.ornStage))}` : ""])]);
-  rows.push(["Kandidoza", esc(label("candidiasis"))]);
-  rows.push(["Sprememba okusa", esc(label("tasteChange"))]);
-  if (mronjRiskFromAnamnesis(s)) rows.push(["MRONJ", "antiresorptivi v anamnezi — tveganje za osteonekrozo čeljusti"]);
+  block("oncPrevention", [
+    ["Remineralizacija", join([esc(multi("reminAgents")), esc(String(v.reminText || ""))])],
+    ["Navodila za preventivo podana", esc(label("instructionGiven"))],
+  ]);
+  const comp: [string, string][] = [];
+  comp.push(["Oralni mukozitis (WHO)", typeof v.mucositis === "string" ? `${v.mucositis} — ${MUCOSITIS_LABELS[v.mucositis as keyof typeof MUCOSITIS_LABELS]}` : ""]);
+  comp.push(["Osteoradionekroza", join([esc(label("ornPresent")), esc(multi("ornSites")), v.ornStage ? `Notani ${esc(String(v.ornStage))}` : ""])]);
+  comp.push(["Kandidoza", esc(label("candidiasis"))]);
+  comp.push(["Sprememba okusa", esc(label("tasteChange"))]);
+  if (mronjRiskFromAnamnesis(s)) comp.push(["MRONJ", "antiresorptivi v anamnezi — tveganje za osteonekrozo čeljusti"]);
   const rc = radiationCariesHint(s, phaseInUse);
-  if (rc) rows.push(["Karies na gladkih ploskvah po obsevanju", `${rc.smooth.join(", ")}${rc.cavitated.length ? ` (koda 3 ali več: ${rc.cavitated.join(", ")})` : ""} — namig iz ICDAS`]);
-  rows.push(["Napotitve", join([esc(multi("referrals")), esc(String(v.referralText || ""))])]);
-  rows.push(["Mnenje in navodila", esc(String(v.opinion || "")).replace(/\n/g, " <br>")]); // the PDF walker reads cell text: keep a space between lines
-  const shown = rows.filter(([, x]) => x);
-  const warn = [...oncologyWarnings(o, exam), ...oncPlanWarnings(s, exam, phaseInUse), ...oncCareWarnings(o, phaseInUse)];
+  if (rc) comp.push(["Karies na gladkih ploskvah po obsevanju", `${rc.smooth.join(", ")}${rc.cavitated.length ? ` (koda 3 ali več: ${rc.cavitated.join(", ")})` : ""} — namig iz ICDAS`]);
+  block("oncComplications", comp);
+  block("oncOpinion", [
+    ["Napotitve", join([esc(multi("referrals")), esc(String(v.referralText || ""))])],
+    ["Mnenje in navodila", esc(String(v.opinion || "")).replace(/\n/g, " <br>")], // the PDF walker reads cell text: keep a space between lines
+  ]);
+  const shown = rows.filter(([, x, c]) => x && show(c));
+  // Warnings stand where the tab shows them: with the phase, the tooth plan and the complications
+  const warn = [
+    ...(show("oncPhase") ? oncologyWarnings(o, exam) : []),
+    ...(show("oncToothPlan") ? oncPlanWarnings(s, exam, phaseInUse) : []),
+    ...(show("oncComplications") ? oncCareWarnings(o, phaseInUse) : []),
+  ];
   return `
   <section class="section">
     <h2>Onkološki bolnik — glava in vrat</h2>

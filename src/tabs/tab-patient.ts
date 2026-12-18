@@ -184,6 +184,11 @@ export class PatientTabController implements TabController {
     this.lastNameInput.addEventListener("input", validate);
     this.codeInput.addEventListener("input", validate);
 
+    // Saved as typed: the app may be closed or lock itself while this tab is open
+    for (const id of ["patient-date", "patient-firstname", "patient-lastname", "patient-code", "examiner-firstname", "examiner-lastname", "examiner-position", "examiner-institution"]) {
+      this.field<HTMLInputElement>(id).addEventListener("input", () => this.writeToSession());
+    }
+
     for (const id of ["demo-sex", "demo-birth", "demo-age", "demo-residence", "demo-municipality", "demo-settlement", "demo-region", "demo-degurba", "demo-surs-type"]) {
       const el = panel.querySelector(`#${id}`) as HTMLInputElement;
       el.addEventListener(el.tagName === "SELECT" ? "change" : "input", () => this.writeDemographics(id));
@@ -414,11 +419,11 @@ export class PatientTabController implements TabController {
   }
 
   onDeactivate(): void {
-    if (!this.session.hasSession()) return;
     this.writeToSession();
   }
 
   private writeToSession(): void {
+    if (!this.session.hasSession()) return;
     const patient = this.session.getPatient();
     const before = JSON.stringify([patient, this.session.getExaminer()]);
     patient.date = this.dateInput?.value || patient.date;

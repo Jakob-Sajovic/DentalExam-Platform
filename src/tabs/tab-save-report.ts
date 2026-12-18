@@ -142,11 +142,11 @@ export class SaveReportTabController implements TabController {
   }
 
   /** What the report shows: the profile's parts in its order, and the hidden ones with data when asked for. */
-  private reportShow(): { show: ShowComp; order: TabId[] | undefined } {
-    if (!this.profiles) return { show: SHOW_ALL, order: undefined };
+  private reportShow(): { show: ShowComp; order: TabId[] | undefined; compOrder: CompId[] | undefined } {
+    if (!this.profiles) return { show: SHOW_ALL, order: undefined, compOrder: undefined };
     const p = this.profiles.active();
     const also = (this.panel?.querySelector("#report-print-hidden") as HTMLInputElement | null)?.checked ? this.hiddenWithData() : [];
-    return { show: showFrom(p.hidden.filter((c) => !also.includes(c))), order: p.order };
+    return { show: showFrom(p.hidden.filter((c) => !also.includes(c))), order: p.order, compOrder: p.compOrder };
   }
 
   onDeactivate(): void {
@@ -220,7 +220,7 @@ export class SaveReportTabController implements TabController {
     // The PWA (the store with local sessions) shows the report in-app and builds
     // the PDF itself — window.open and window.print() both fail in an installed
     // iOS app. The add-in keeps its print window.
-    const { show, order } = this.reportShow();
+    const { show, order, compOrder } = this.reportShow();
     if (this.store.local) {
       const files = this.store.scanFiles;
       openReportLayer(this.session.getSession(), async (m) => {
@@ -232,13 +232,13 @@ export class SaveReportTabController implements TabController {
         if (!lib) return null;
         const res = await fetch(lib.url);
         return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
-      }, show, order);
+      }, show, order, compOrder);
       if (this.statusMsg) this.statusMsg.textContent = "";
       return;
     }
 
     try {
-      generateReport(this.session.getSession(), show, order);
+      generateReport(this.session.getSession(), show, order, compOrder);
       if (this.statusMsg) {
         this.statusMsg.textContent = "Poročilo ustvarjeno v novem oknu. Uporabite Ctrl+P za tisk ali shranjevanje v PDF.";
         this.statusMsg.style.color = "#0b6a0b";

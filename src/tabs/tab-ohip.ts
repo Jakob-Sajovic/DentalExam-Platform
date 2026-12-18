@@ -66,9 +66,7 @@ export class OhipTabController implements TabController {
       el.addEventListener("input", () => {
         if (!this.session.hasSession()) return;
         this.session.getOhipExtra()[key] = el.value;
-      });
-      el.addEventListener("change", () => {
-        if (this.session.hasSession()) this.session.touch();
+        this.session.touch();
       });
     };
     bindText(this.healthInput, "healthRating");

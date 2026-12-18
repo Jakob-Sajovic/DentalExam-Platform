@@ -1,7 +1,7 @@
 import { ExaminationSession } from "../model/types";
 import { buildReportBody, REPORT_CSS, reportFileTitle } from "./report-generator";
 import { PatientMaterial, materialTitle, normalizeMaterials } from "../model/materials";
-import { SHOW_ALL, ShowComp } from "../model/components";
+import { CompId, SHOW_ALL, ShowComp } from "../model/components";
 import { TabId } from "../model/constants";
 
 /** Reads a chosen leaflet's PDF bytes; null when it is not on this device. */
@@ -24,7 +24,7 @@ export function isIOS(): boolean {
  * file goes to the share sheet (Save to Files, Print, Mail). Elsewhere it
  * downloads, and printing the layer itself stays available.
  */
-export function openReportLayer(session: ExaminationSession, loadMaterial?: MaterialLoader, show: ShowComp = SHOW_ALL, order?: TabId[]): void {
+export function openReportLayer(session: ExaminationSession, loadMaterial?: MaterialLoader, show: ShowComp = SHOW_ALL, order?: TabId[], compOrder?: readonly CompId[]): void {
   closeActive?.();
 
   const ios = isIOS();
@@ -45,7 +45,7 @@ export function openReportLayer(session: ExaminationSession, loadMaterial?: Mate
   // Shadow root keeps the report's styles and the app's styles apart.
   const sheet = overlay.querySelector(".report-sheet") as HTMLElement;
   const root = sheet.attachShadow({ mode: "open" });
-  root.innerHTML = `<style>${REPORT_CSS}</style>${buildReportBody(session, show, order)}`;
+  root.innerHTML = `<style>${REPORT_CSS}</style>${buildReportBody(session, show, order, compOrder)}`;
 
   const previousTitle = document.title;
   // The print dialog proposes the document title as the PDF file name.

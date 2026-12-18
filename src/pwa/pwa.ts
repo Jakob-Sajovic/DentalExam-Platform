@@ -32,6 +32,7 @@ import { TreatmentPlanTabController } from "../tabs/tab-treatment-plan";
 import { SaveReportTabController } from "../tabs/tab-save-report";
 import { ProfileStore } from "../storage/profile-store";
 import { wireProfiles } from "../tabs/profile-apply";
+import { wireStartGuard } from "../tabs/start-guard";
 import { PwaStore } from "./pwa-store";
 import { AppLock } from "./app-lock";
 import { isIOS } from "../report/report-layer";
@@ -105,6 +106,7 @@ function initApp(): void {
   tabManager.registerController("notes", new NotesTabController(session, store.scanFiles));
   tabManager.registerController("save-report", new SaveReportTabController(session, store, profiles));
   wireProfiles(tabManager, panelContainer, session, profiles);
+  wireStartGuard(tabManager, panelContainer, session);
 
   const buildEl = document.getElementById("build-id");
   if (buildEl) buildEl.textContent = `platforma · različica ${__PWA_BUILD_ID__}`;

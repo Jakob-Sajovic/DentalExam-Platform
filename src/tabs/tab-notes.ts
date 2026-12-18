@@ -66,13 +66,15 @@ export class NotesTabController implements TabController {
         </section>
         ${materials}
         <p class="tab-help-footer">
-          Vnesite diagnostične in kvalitativne opombe o pregledu. Besedilo se samodejno shrani ob prehodu na drug zavihek.
+          Vnesite diagnostične in kvalitativne opombe o pregledu. Besedilo se shranjuje sproti.
         </p>
       </div>
     `;
 
     this.diagnosticTextarea = panel.querySelector("#notes-diagnostic") as HTMLTextAreaElement;
     this.qualitativeTextarea = panel.querySelector("#notes-qualitative") as HTMLTextAreaElement;
+    // Saved as typed: the app may be closed or lock itself while this tab is open
+    for (const el of [this.diagnosticTextarea, this.qualitativeTextarea]) el.addEventListener("input", () => this.writeToSession());
 
     const resetBtn = panel.querySelector("#notes-reset-btn") as HTMLButtonElement;
     if (resetBtn) {
@@ -205,6 +207,10 @@ export class NotesTabController implements TabController {
   }
 
   onDeactivate(): void {
+    this.writeToSession();
+  }
+
+  private writeToSession(): void {
     if (!this.session.hasSession()) return;
     const notes = this.session.getNotes();
     const diagnostic = this.diagnosticTextarea?.value || "";

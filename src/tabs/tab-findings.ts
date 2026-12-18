@@ -128,7 +128,7 @@ export class FindingsTabController implements TabController {
         <div id="tr-result" class="perio-wound-bar"></div>
         </section>`,
       mucosa: `
-        <section data-comp="xerostomia">
+        <section data-comp="dryMouth">
         <h3 class="anam-heading">Kserostomija</h3>
         <div class="anam-yn-row"><span class="anam-yn-label">Občutek suhih ust <span class="anam-src" title="Navede preiskovanec">P</span></span>
           <button type="button" class="fdi-option-btn" data-xdry="1">Da</button>
@@ -146,6 +146,8 @@ export class FindingsTabController implements TabController {
           ${numInput("xe-flow-u", "Nestimulirana slina (ml/min)", 'min="0" max="10" step="0.01"', "neobvezno")}
           ${numInput("xe-flow-s", "Stimulirana slina (ml/min)", 'min="0" max="10" step="0.01"', "neobvezno")}
         </div>
+        </section>
+        <section data-comp="xerostomiaInventory" class="find-xi-part">
         <button type="button" class="btn btn-secondary find-xi-toggle" id="xe-xi-toggle" aria-expanded="false" aria-controls="xe-xi">
           📝 Vprašalnik o kserostomiji (suhosti ust)</button>
         <div class="find-xi" id="xe-xi" hidden>

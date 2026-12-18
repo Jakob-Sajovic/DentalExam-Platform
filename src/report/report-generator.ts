@@ -89,8 +89,8 @@ import {
  * Generate a print-friendly HTML report and open it in a new window.
  * The user can then use Ctrl+P / browser print → "Save as PDF".
  */
-export function generateReport(session: ExaminationSession, show: ShowComp = SHOW_ALL, order: TabId[] = reportTabOrder()): void {
-  const html = buildReportHtml(session, show, order);
+export function generateReport(session: ExaminationSession, show: ShowComp = SHOW_ALL, order: TabId[] = reportTabOrder(), compOrder: readonly CompId[] = []): void {
+  const html = buildReportHtml(session, show, order, compOrder);
   const win = window.open("", "_blank");
   if (!win) {
     throw new Error("Brskalnik je blokiral odpiranje novega okna. Dovolite pojavna okna za ta dodatek.");
@@ -140,7 +140,7 @@ export function reportFileTitle(s: ExaminationSession): string {
   return `Porocilo_${who}_${examFileTag(s.patient)}_${s.patient.date || "brez-datuma"}`;
 }
 
-function buildReportHtml(s: ExaminationSession, show: ShowComp, order: TabId[]): string {
+function buildReportHtml(s: ExaminationSession, show: ShowComp, order: TabId[], compOrder: readonly CompId[]): string {
   return `<!DOCTYPE html>
 <html lang="sl">
 <head>
@@ -151,7 +151,7 @@ ${REPORT_CSS}
 </style>
 </head>
 <body>
-${buildReportBody(s, show, order)}
+${buildReportBody(s, show, order, compOrder)}
 <script>window.onload = function() { window.print(); }<\/script>
 </body>
 </html>`;
@@ -185,7 +185,7 @@ export function markToothMidlines(html: string): string {
   return doc.body.innerHTML;
 }
 
-export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL, order: TabId[] = reportTabOrder()): string {
+export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL, order: TabId[] = reportTabOrder(), compOrder: readonly CompId[] = []): string {
   const patient = s.patient;
   const patientName = patientDisplayName(s);
 
@@ -209,7 +209,7 @@ export function buildReportBody(s: ExaminationSession, show: ShowComp = SHOW_ALL
     </div>
   </header>
 
-  ${order.map((id) => REPORT_SECTIONS[id].filter((p) => p.comps.some(show)).map((p) => p.build(s, show)).join("")).join("")}
+  ${order.map((id) => partsInOrder(REPORT_SECTIONS[id], compOrder).filter((p) => p.comps.some(show)).map((p) => p.build(s, show)).join("")).join("")}
 
   ${buildSignatureSection([examinerName, examiner.position].filter(Boolean).join(", "))}
   ${buildAdditionalNotesPage()}
@@ -247,10 +247,10 @@ export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
   patient: [], // the report header
   anamnesis: [part(["bodyMeasures", "social", "smoking", "diabetes", "systemic", "systemicExtra", "congenital", "allergies", "safety", "medication"], buildAnamnesisSection)],
   "dental-history": [
-    part(["complaint", "pain", "previousTreatment", "hygiene", "diet", "habits", "familyHistory", "development"], buildDentalHistorySection),
+    part(["complaint", "pain", "treatmentHistory", "trauma", "hygiene", "diet", "parafunctions", "childHabits", "familyHistory", "development"], buildDentalHistorySection),
   ],
-  extraoral: [part(["vitalSigns", "face", "nodesGlands", "tmj", "trismus", "orofacial"], buildExtraoralSection)],
-  mucosa: [part(["softTissue", "oralStructures", "gingiva", "xerostomia"], buildMucosaSection)],
+  extraoral: [part(["vitalSigns", "face", "nodesGlands", "tmjJoint", "chewMuscles", "trismus", "orofacial"], buildExtraoralSection)],
+  mucosa: [part(["softTissue", "oralStructures", "gingiva", "dryMouth", "xerostomiaInventory"], buildMucosaSection)],
   "plaque-bleeding": [
     part("vpi", (s) => buildPBSection(s, "Indeks zobnih oblog — VPI", s.plaque, "#ffd335")),
     part("gbi", (s) => buildPBSection(s, "Indeks krvavitve dlesni — GBI", s.bleeding, "#ff6b6b")),
@@ -276,17 +276,28 @@ export const REPORT_SECTIONS: Record<TabId, ReportPart[]> = {
     part("prognosis", buildPrognosisSection),
   ],
   prostho: [part(["kennedy", "prosthetics", "dentures", "ridge", "freeway"], buildProsthoSection)],
-  occlusion: [part(["occlusion", "occlusionSpace", "occlusionTeeth", "hb", "dentalAge", "orthoDiagnosis"], buildOcclusionSection)],
-  oncology: [part("oncology", buildOncologySection)],
+  occlusion: [part(["occSagittal", "occOverjet", "occMidline", "occCrowding", "archForm", "occlusionTeeth", "hb", "dentalAge", "orthoDiagnosis"], buildOcclusionSection)],
+  oncology: [part(["oncDiagnosis", "oncSurgery", "oncRadiation", "oncChemo", "oncCare", "oncPhase", "oncToothPlan", "oncPrevention", "oncComplications", "oncOpinion"], buildOncologySection)],
   radiographs: [part("radiographs", buildRadiographSection)],
   ceph: [part("ceph", buildCephSection)],
   photos: [part("photos", buildPhotoSection)],
   scans3d: [part("scans3d", buildScans3DSection)],
   questionnaires: [part("ohip", buildOhipSection), part("fdi", buildFdiSection), part("chasq", buildChasqSection), part("rs14", buildRs14Section)],
-  "treatment-plan": [part(["treatmentPlan", "planGeneral"], buildTreatmentPlanSection)],
+  "treatment-plan": [part(["planTeeth", "planRemovable", "planGeneral"], buildTreatmentPlanSection)],
   notes: [part(["notes", "materials"], buildNotesSection)],
   "save-report": [],
 };
+
+/**
+ * The parts of one tab in the profile's order of its components (a part goes
+ * where its first component is). A part that prints several components as one
+ * section keeps its own order inside.
+ */
+export function partsInOrder(parts: ReportPart[], compOrder: readonly CompId[]): ReportPart[] {
+  if (!compOrder.length) return parts;
+  const at = (p: ReportPart) => Math.min(...p.comps.map((c) => (compOrder.includes(c) ? compOrder.indexOf(c) : Infinity)));
+  return parts.map((p, i) => ({ p, i })).sort((a, b) => at(a.p) - at(b.p) || a.i - b.i).map((x) => x.p);
+}
 
 /** Tab ids in report order: the tab bar's order. */
 export function reportTabOrder(): TabId[] {

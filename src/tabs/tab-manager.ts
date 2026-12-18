@@ -90,6 +90,13 @@ export class TabManager {
     return !!this.tabBar.querySelector(`[data-tab-id="${tabId}"]`);
   }
 
+  /** Told after the user chose a tab on the bar (not after the app changed the tab itself). */
+  private userSwitch: ((tabId: string) => void)[] = [];
+
+  onUserSwitch(fn: (tabId: string) => void): void {
+    this.userSwitch.push(fn);
+  }
+
   getActiveTabId(): string | null {
     return this.activeTabId;
   }
@@ -102,7 +109,10 @@ export class TabManager {
       btn.className = "tab-btn";
       btn.dataset.tabId = tab.id;
       btn.innerHTML = `<span class="tab-icon">${tab.icon}</span><span class="tab-label">${tab.label}</span>`;
-      btn.addEventListener("click", () => this.switchTo(tab.id));
+      btn.addEventListener("click", () => {
+        this.switchTo(tab.id);
+        this.userSwitch.forEach((f) => f(tab.id));
+      });
       this.tabBar.appendChild(btn);
     }
   }

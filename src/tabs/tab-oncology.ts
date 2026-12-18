@@ -73,10 +73,11 @@ export class OncologyTabController implements TabController {
     const diag = section("diagnosis");
     const tnm = diag.filter((f) => ["tnmPrefix", "t", "n", "m", "tnmEdition"].indexOf(f.key) >= 0);
     panel.innerHTML = `
-      <div class="tab-content-inner" data-comp="oncology">
+      <div class="tab-content-inner">
         <h2>Onkološki bolnik — glava in vrat</h2>
         <div id="onc-unflagged" class="validation-banner">Bolnik na zavihku Anamneza ni označen kot onkološki; podatki se shranijo, v poročilu pa niso prikazani.</div>
 
+        <section data-comp="oncDiagnosis">
         <h3 class="anam-heading find-first-heading">Diagnoza</h3>
         <div class="demo-grid">${fieldHtml(ONC_FIELD("icd10"))}${fieldHtml(ONC_FIELD("site"))}</div>
         <div id="onc-icd-hint" class="form-hint find-hint"></div>
@@ -85,9 +86,15 @@ export class OncologyTabController implements TabController {
         <div id="onc-tnm-text" class="perio-wound-bar"></div>
         ${grid(diag.filter((f) => ["histology", "histologyText", "p16"].indexOf(f.key) >= 0))}
 
+        </section>
+
+        <section data-comp="oncSurgery">
         <h3 class="anam-heading">Operacija</h3>
         ${grid(section("surgery"))}
 
+        </section>
+
+        <section data-comp="oncRadiation">
         <h3 class="anam-heading">Obsevanje</h3>
         ${grid(section("rt"))}
         <div id="onc-dpf" class="form-hint find-hint"></div>
@@ -96,18 +103,30 @@ export class OncologyTabController implements TabController {
           <div class="demo-grid">${section("dosimetry").map(fieldHtml).join("")}</div>
         </details>
 
+        </section>
+
+        <section data-comp="oncChemo">
         <h3 class="anam-heading">Kemoterapija</h3>
         ${grid(section("chemo"))}
 
+        </section>
+
+        <section data-comp="oncCare">
         <h3 class="anam-heading">Napotitev</h3>
         ${grid(section("care"))}
         <p class="form-hint">Kontaktnih podatkov bolnika aplikacija ne shranjuje.</p>
 
+        </section>
+
+        <section data-comp="oncPhase">
         <h3 class="anam-heading">Faza tega pregleda</h3>
         ${grid(section("phase"))}
         <div id="onc-phase-result" class="perio-wound-bar"></div>
         <div id="onc-warnings"></div>
 
+        </section>
+
+        <section data-comp="oncToothPlan">
         <h3 class="anam-heading">Načrt po zobeh</h3>
         <p class="icdas-help-text">Tapnite zob: ekstrakcija pred obsevanjem z razlogom, načrt po zdravljenju, polje visoke doze.
           Oznake: <strong class="onc-key-ex">EX</strong> ekstrakcija pred obsevanjem; <span class="onc-key-after">Z</span> zalivka,
@@ -123,9 +142,15 @@ export class OncologyTabController implements TabController {
         <div id="onc-plan-summary" class="perio-summary-box"></div>
         <div id="onc-plan-warnings"></div>
 
+        </section>
+
+        <section data-comp="oncPrevention">
         <h3 class="anam-heading">Preventiva</h3>
         ${grid(section("prevention"))}
 
+        </section>
+
+        <section data-comp="oncComplications">
         <h3 class="anam-heading">Zapleti</h3>
         <div id="onc-mronj"></div>
         <div id="onc-muc">
@@ -138,8 +163,12 @@ export class OncologyTabController implements TabController {
         <div id="onc-rcaries"></div>
         <div id="onc-care-warnings"></div>
 
+        </section>
+
+        <section data-comp="oncOpinion">
         <h3 class="anam-heading">Napotitve in mnenje</h3>
         ${grid(section("instructions"))}
+        </section>
 
         <p class="tab-help-footer">Faza se predlaga iz datuma pregleda (zavihek Preiskovanec) in datumov obsevanja;
           predlog je obrobljen črtkano in ga potrdite ali spremenite. Načrt ekstrakcij in načrt po zdravljenju veljata

@@ -14,6 +14,7 @@
 
 import type { ExaminationSession } from "./types";
 import type { CompId } from "./components";
+import { ONC_FIELDS, OncField } from "./oncology";
 
 /**
  * fields: every field by itself ("not answered" is told apart from an answer);
@@ -37,6 +38,8 @@ const an = (keys: string) => `anamnesis.{${keys}}`;
 const dh = (keys: string) => `dentalHistory.{${keys}}`;
 const eo = (keys: string) => `extraoral.{${keys}}`;
 const oc = (keys: string) => `occlusion.{${keys}}`;
+/** The oncology answers of the given blocks of its tab (the field table's `section`). */
+const onc = (...sections: OncField["section"][]) => `oncology.values.{${ONC_FIELDS.filter((f) => sections.includes(f.section)).map((f) => f.key).join(",")}}`;
 const SITES = "{distoBuccal,buccal,mesioBuccal,distoLingual,lingual,mesioLingual}";
 const SURFACES = "{mesial,distal,buccal,lingual}";
 
@@ -63,7 +66,8 @@ export const DATA_UNITS: DataUnit[] = [
   unit("smoking", "Kajenje", "fields", [an("smoking,cigarettesPerDay,smokingYears,yearsSinceQuit")]),
   unit("diabetes", "Sladkorna bolezen", "fields", [an("diabetes,diabetesType,diabetesControlled,hba1cPct,hba1cDate,glucoseEverMeasured")],
     { atomic: [["anamnesis.hba1cPct", "anamnesis.hba1cDate"]] }),
-  unit("systemic", "Sistemske bolezni", "fields", [an("conditions,pregnant,dueDate,otherDiseases")]),
+  // The mark "onkološki bolnik" is given here; it shows the Onkologija tab
+  unit("systemic", "Sistemske bolezni", "fields", [an("conditions,pregnant,dueDate,otherDiseases"), "oncology.flagged"]),
   unit("systemicExtra", "Razširjen seznam bolezni", "fields", [an("extraConditions")]),
   unit("congenital", "Prirojene nepravilnosti", "fields", [an("congenital")],
     { atomic: [["anamnesis.congenital.cleftClass", "anamnesis.congenital.cleftSide", "anamnesis.congenital.lahshal"], ["anamnesis.congenital.sutures"]] }),
@@ -73,12 +77,14 @@ export const DATA_UNITS: DataUnit[] = [
   // Stomatološka anamneza
   unit("complaint", "Glavna težava in sedanja bolezen", "fields", [dh("chiefComplaint,presentIllness"), an("complaintYears")]),
   unit("pain", "Anamneza bolečine", "fields", [dh("pain")], { atomic: [["dentalHistory.pain.duration", "dentalHistory.pain.durationUnit"]] }),
-  unit("previousTreatment", "Dosedanje zdravljenje", "fields", [dh("previous,orthoAppliance,periodontalText,trauma"), an("periodontistBefore")]),
+  unit("treatmentHistory", "Dosedanje zdravljenje", "fields", [dh("previous,orthoAppliance,periodontalText"), an("periodontistBefore")]),
+  unit("trauma", "Poškodbe zob, čeljusti ali glave", "fields", [dh("trauma")]),
   unit("hygiene", "Ustna higiena in oskrba", "fields",
     [an("brushingPerDay,fluorideToothpaste,mouthwash,interdentalBrush,floss,dentistVisitsPerYear,dentistOnlyWhenNeeded,cleaningsPerYear,gpVisitsPerYear,handedness")],
     { atomic: [["anamnesis.dentistVisitsPerYear", "anamnesis.dentistOnlyWhenNeeded"]] }),
   unit("diet", "Prehrana", "fields", [dh("mealsPerDay,sugarSnacksPerDay,sweetDrinksPerDay,dietNotes")]),
-  unit("habits", "Navade in parafunkcije", "fields", [dh("bruxismNight,bruxismDay,nailBiting,otherHabits,childHabits"), "findings.flags.bruxism"],
+  unit("parafunctions", "Navade in parafunkcije", "fields", [dh("bruxismNight,bruxismDay,nailBiting,otherHabits"), "findings.flags.bruxism"]),
+  unit("childHabits", "Navade v otroštvu", "fields", [dh("childHabits")],
     { atomic: ["breastfeeding", "bottle", "pacifier", "thumbSucking"].map((h) => [`dentalHistory.childHabits.${h}`]) }),
   unit("familyHistory", "Družinska anamneza", "fields", [dh("family,sistersCount,brothersCount,childrenInFamily,familyNotes")]),
   unit("development", "Razvoj in otroške bolezni", "fields",
@@ -87,8 +93,9 @@ export const DATA_UNITS: DataUnit[] = [
   unit("vitalSigns", "Vitalni znaki", "fields", [eo("systolic,diastolic,pulse,temperatureC")], { atomic: [["extraoral.systolic", "extraoral.diastolic"]] }),
   unit("face", "Obraz", "fields", [eo("faceShape,asymmetry,profile,otherFindings")], { atomic: [["extraoral.faceShape"]] }),
   unit("nodesGlands", "Vrat in žleze", "fields", [eo("lymphNodes,lymphNodesText,thyroid,salivaryGlands,salivaryGlandsText,swelling,fistula")]),
-  unit("tmj", "Čeljustni sklep in žvečne mišice", "fields", [eo("tmjNormal,tmj,tmjText,openingPath,openingPathSide,muscleTone,musclesTender,musclesText")],
+  unit("tmjJoint", "Čeljustni sklep in pot odpiranja ust", "fields", [eo("tmjNormal,tmj,tmjText,openingPath,openingPathSide")],
     { atomic: [["extraoral.tmjNormal", "extraoral.tmj"], ["extraoral.openingPath", "extraoral.openingPathSide"]] }),
+  unit("chewMuscles", "Žvečne mišice", "fields", [eo("muscleTone,musclesTender,musclesText")]),
   unit("trismus", "Gibi čeljusti in trizmus", "fields", ["findings.trismus"]),
   unit("orofacial", "Orofacialne funkcije", "fields",
     [eo("lipClosure,breathing,openMouthPosture,swallowing,chewing,speechDisorder,speechSounds,oralHabits,oralHabitsOther,forcedBite")]),
@@ -98,7 +105,9 @@ export const DATA_UNITS: DataUnit[] = [
     ["mucosa.{frenulumUpper,frenulumLower,buccalVariants,torusPalatinus,incisivePapilla,softPalate,gagReflex,tonsils,tongueSize,tongueSigns,tonguePapillae,lingualFrenulum,torusMandibularis,floorPalpation}"],
     { atomic: [["mucosa.floorPalpation"]] }),
   unit("gingiva", "Dlesen", "fields", ["mucosa.{gingivaPhenotype,gingivaSurface,gingivaDeposits}"]),
-  unit("xerostomia", "Kserostomija", "fields", ["findings.xerostomia"], { atomic: [["findings.xerostomia.cods", "findings.xerostomia.codsChecked"]] }),
+  unit("dryMouth", "Kserostomija (občutek, znaki, pretok sline)", "fields", ["findings.xerostomia.{dryMouth,severity,cods,codsChecked,flowUnstimulated,flowStimulated}"],
+    { atomic: [["findings.xerostomia.cods", "findings.xerostomia.codsChecked"]] }),
+  unit("xerostomiaInventory", "Vprašalnik o kserostomiji (XI)", "whole", ["findings.xerostomia.xi"]),
   // VPI/GBI
   unit("vpi", "Plak (VPI)", "whole", [`plaque.*.${SURFACES}`]),
   unit("gbi", "Krvavitev (GBI)", "whole", [`bleeding.*.${SURFACES}`]),
@@ -127,16 +136,28 @@ export const DATA_UNITS: DataUnit[] = [
   unit("dentures", "Obstoječe proteze", "fields", ["prostho.denture"]),
   unit("ridge", "Brezzobi greben", "fields", ["prostho.ridge"]),
   unit("freeway", "Interokluzalni prostor", "fields", ["prostho.freewayMm"]),
-  unit("occlusion", "Medčeljustni odnosi", "fields",
-    [oc("molar,canine,class2Division,terminalPlane,overjetMm,overjetCat,overbiteMm,overbiteCat,midlineUpper,midlineLower,midlineDiscrepancyMm,guidance"), "findings.{angleClass,openBiteMm,deepBiteMm}"],
-    { atomic: [["occlusion.midlineUpper"], ["occlusion.midlineLower"], ["occlusion.overjetMm", "occlusion.overjetCat"], ["occlusion.overbiteMm", "occlusion.overbiteCat"]] }),
-  unit("occlusionSpace", "Prostor, menjava zob in oblika lokov", "fields", [oc("crowding,spacing,collapsedSupport,toothExchange,archUpper,archLower")]),
+  unit("occSagittal", "Sagitalni odnosi (Angleov razred, končna ravnina)", "fields", [oc("molar,canine,class2Division,terminalPlane"), "findings.angleClass"]),
+  unit("occOverjet", "Sagitalna stopnica in incizalni previs", "fields", [oc("overjetMm,overjetCat,overbiteMm,overbiteCat"), "findings.{openBiteMm,deepBiteMm}"],
+    { atomic: [["occlusion.overjetMm", "occlusion.overjetCat"], ["occlusion.overbiteMm", "occlusion.overbiteCat"]] }),
+  unit("occMidline", "Središčnica in vodenje", "fields", [oc("midlineUpper,midlineLower,midlineDiscrepancyMm,guidance")],
+    { atomic: [["occlusion.midlineUpper"], ["occlusion.midlineLower"]] }),
+  unit("occCrowding", "Prostor in menjava zob", "fields", [oc("crowding,spacing,collapsedSupport,toothExchange")]),
+  unit("archForm", "Oblika zobnih lokov", "fields", [oc("archUpper,archLower")]),
   unit("occlusionTeeth", "Odnosi po zobeh", "fields", [oc("crossbite,sagittal,transverse,openBite")]),
   unit("hb", "Huddart–Bodenham", "whole", [oc("hbVersion,hbCleftSide,hbScores")]),
   unit("dentalAge", "Zobna starost", "whole", [oc("dentalAgeYears,dentalAgeMethod")]),
   unit("orthoDiagnosis", "Ortopan, diagnoza in nadaljnja obravnava", "fields", [oc("panoramicNotes,summaryDiagnosis,triage,triageEf"), "findings.functionalDiagnosis"]),
   // Oncology, imaging
-  unit("oncology", "Onkologija", "fields", ["oncology"]),
+  unit("oncDiagnosis", "Onkologija: diagnoza", "fields", [onc("diagnosis")]),
+  unit("oncSurgery", "Onkologija: operacija", "fields", [onc("surgery")]),
+  unit("oncRadiation", "Onkologija: obsevanje in dozimetrija", "fields", [onc("rt", "dosimetry")]),
+  unit("oncChemo", "Onkologija: kemoterapija", "fields", [onc("chemo")]),
+  unit("oncCare", "Onkologija: napotitev", "fields", [onc("care")]),
+  unit("oncPhase", "Onkologija: faza pregleda", "fields", [onc("phase")]),
+  unit("oncToothPlan", "Onkologija: načrt po zobeh", "fields", [onc("plan"), "oncology.teeth"]),
+  unit("oncPrevention", "Onkologija: preventiva", "fields", [onc("prevention")]),
+  unit("oncComplications", "Onkologija: zapleti", "fields", [onc("complications", "orn")]),
+  unit("oncOpinion", "Onkologija: napotitve in mnenje", "fields", [onc("instructions")]),
   unit("radiographs", "Rentgenske slike", "whole", ["radiographs"]),
   unit("ceph", "Telerentgen", "whole", ["ceph"]),
   unit("photos", "Fotografije", "fields", ["photos"]),
@@ -154,7 +175,8 @@ export const DATA_UNITS: DataUnit[] = [
   { id: "rs14Parent1", label: "RS-14: starš 1", comps: ["rs14"], mode: "whole", paths: ["rs14.parent1"] },
   { id: "rs14Parent2", label: "RS-14: starš 2", comps: ["rs14"], mode: "whole", paths: ["rs14.parent2"] },
   // Plan, notes
-  unit("treatmentPlan", "Načrt po zobeh in snemna protetika", "fields", ["treatmentPlan.{teeth,removable}"]),
+  unit("planTeeth", "Načrt po zobeh", "fields", ["treatmentPlan.teeth"]),
+  unit("planRemovable", "Načrt snemne protetike", "fields", ["treatmentPlan.removable"]),
   unit("planGeneral", "Sistemska faza, opis načrta in kontrola", "fields", ["treatmentPlan.{systemic,text,recall}"]),
   unit("notes", "Opombe", "fields", ["notes.{diagnosticNotes,qualitativeNotes}"]),
   unit("materials", "Gradiva za pacienta", "fields", ["notes.materials"]),

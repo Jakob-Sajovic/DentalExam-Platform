@@ -4,7 +4,10 @@
  * description, the recall interval).
  *
  * Source: the per-tooth grid "NAČRT ZDRAVLJENJA" of the SKUPNI ZOBNE PROTOKOL
- * 2021 (6th year): eight columns and the legend codes written under them. The
+ * 2021 (6th year): eight columns and the legend codes written under them.
+ * One code is not on the paper: the supragingival removal of soft and hard
+ * deposits (SOO), asked for by the users on 2026-12-18; it stands first in the
+ * hygiene column, alone or with the others. The
  * periodontal protocol has the same grid without the preventive column. The
  * recall interval is the last line of the Plombe protocol ("Kontrola čez tri
  * mesece / pol leta / 1 leto").
@@ -53,7 +56,7 @@ export const PLAN_GROUP_LABELS: Record<PlanGroup, string> = {
 };
 
 export type PlanCode =
-  | "scaling" | "overhang"
+  | "supragingival" | "scaling" | "overhang"
   | "extract"
   | "polish" | "sealant" | "odontomy" | "desensitise" | "fluoride" | "occlusalTrauma"
   | "amalgam" | "inlay" | "composite" | "temporary" | "repair"
@@ -71,6 +74,7 @@ interface CodeDef {
 
 /** In the order of the paper legend. */
 export const PLAN_CODES: CodeDef[] = [
+  { code: "supragingival", group: "hygiene", short: "SOO", label: "supragingivalno odstranjevanje mehkih in trdih oblog" },
   { code: "scaling", group: "hygiene", short: "LGK", label: "luščenje in glajenje korenin" },
   { code: "overhang", group: "hygiene", short: "P", label: "odstranitev previsov" },
   { code: "extract", group: "extraction", short: "●", label: "potrebna ekstrakcija" },
@@ -208,8 +212,8 @@ const ALLOWED: Record<PlanPlace, PlanCode[]> = {
   tooth: CODE_KEYS,
   root: CODE_KEYS,
   unerupted: ["extract", "implant", ...CROWNS],
-  implant: ["occlusalTrauma", "gingivotomy", "gingivoplasty", "mucogingival", "flap", "grinding", "gtr", ...CROWNS],
-  pontic: ["implant", ...CROWNS],
+  implant: ["supragingival", "occlusalTrauma", "gingivotomy", "gingivoplasty", "mucogingival", "flap", "grinding", "gtr", ...CROWNS],
+  pontic: ["supragingival", "implant", ...CROWNS],
   gap: ["implant", ...CROWNS],
 };
 
@@ -313,7 +317,8 @@ const CONSERVATIVE: PlanGroup[] = ["hygiene", "preventive", "filling", "endo"];
 export function planToothHints(s: ExaminationSession, t: FdiToothNumber): string[] {
   const codes = getPlanTooth(s, t).codes || [];
   const out: string[] = [];
-  if (codes.includes("extract") && codes.some((c) => CONSERVATIVE.includes(planCodeDef(c).group)))
+  // Deposits are removed from a tooth that is to be extracted as well
+  if (codes.includes("extract") && codes.some((c) => c !== "supragingival" && CONSERVATIVE.includes(planCodeDef(c).group)))
     out.push("Zob je načrtovan za ekstrakcijo in hkrati za zdravljenje, ki ga ohranja.");
   if (codes.includes("rct") && getEndoTooth(s, t).rootFilled)
     out.push("Zob je na zavihku Endodontija že označen kot koreninsko polnjen; za ponovno zdravljenje je koda PEZ.");

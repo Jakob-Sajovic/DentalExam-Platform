@@ -111,11 +111,14 @@ const TOP = `
     </div>
     </section>
 
-    <section data-comp="previousTreatment">
+    <section data-comp="treatmentHistory">
     <h3 class="anam-heading">Dosedanje zdravljenje${P}</h3>
     <div id="dh-previous">${PREVIOUS_ORDER.map(previousRow).join("")}</div>
     <button type="button" class="btn btn-sm" id="dh-previous-rest-no" style="margin-top:8px;">Ostalo: ne</button>
-    <h4 class="anam-subheading">Poškodbe</h4>
+    </section>
+
+    <section data-comp="trauma">
+    <h3 class="anam-heading">Poškodbe${P}</h3>
     ${yn("trauma.had", "Poškodbe zob, čeljusti ali glave")}
     <div class="anam-yn-detail" data-dh-show="trauma"><div class="dh-pair">
       ${numIn("trauma.ageYears", 'min="0" max="120" step="0.5" placeholder="Starost (let)"', "Poškodba: starost v letih")}
@@ -137,7 +140,7 @@ const BOTTOM = `
     ${textGroup("dietNotes", "Opombe o prehrani", 2, "", "(npr. prigrizki pred spanjem, nočno hranjenje)")}
     </section>
 
-    <section data-comp="habits">
+    <section data-comp="parafunctions">
     <h3 class="anam-heading">Navade in parafunkcije${P}</h3>
     <div class="anam-yn-row" data-row="bruxism"><span class="anam-yn-label">Bruksizem (škripanje ali stiskanje zob)</span>
       <button type="button" class="fdi-option-btn" data-dh-bx="1">Da</button>
@@ -148,7 +151,10 @@ const BOTTOM = `
     ${yn("nailBiting", "Grizenje nohtov")}
     <div class="form-group" style="margin-top:8px;"><label class="form-label">Druge razvade
       ${textIn("otherHabits", "npr. grizenje svinčnika, ustnic", "Druge razvade")}</label></div>
-    <h4 class="anam-subheading">Navade v otroštvu</h4>
+    </section>
+
+    <section data-comp="childHabits">
+    <h3 class="anam-heading">Navade v otroštvu${P}</h3>
     ${CHILD_HABITS.map(
       (h) => `${yn(`childHabits.${h}.had`, CHILD_HABIT_LABELS[h])}
       <div class="anam-yn-detail" data-dh-show="childHabits.${h}"><div class="dh-until">
